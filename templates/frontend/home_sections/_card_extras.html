@@ -1,0 +1,13 @@
+{% comment %}Extras over a homepage card's photo (sale badge, wishlist heart). They float over the photo, so the
+original card layout is unchanged. Clicks here don't open the product page.{% endcomment %}
+<div class="card-extras">
+    {% if p.is_on_sale %}<span class="card-badge">Sale</span>{% endif %}
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'wishlist:toggle' p.pk %}" class="card-wish">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" aria-label="{% if p.pk in wishlist_ids %}Remove from{% else %}Save to{% endif %} wishlist" title="Wishlist"><i class="fa-{% if p.pk in wishlist_ids %}solid{% else %}regular{% endif %} fa-heart"></i></button>
+    </form>
+    {% else %}
+    <a class="card-wish" href="{% url 'customers:login' %}?next={{ p.get_absolute_url|urlencode }}" aria-label="Sign in to save to your wishlist" title="Wishlist"><i class="fa-regular fa-heart"></i></a>
+    {% endif %}
+</div>

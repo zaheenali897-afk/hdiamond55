@@ -1,0 +1,192 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+{% block title %}{% if is_edit %}Edit {{ product.name }}{% else %}Add product{% endif %}{% endblock %}
+{% block main_class %} wp-screen{% endblock %}
+{% block content %}
+{% comment %} Product editor laid out like WooCommerce: main column (name, description, Product data, short description)
+   and a sidebar (Publish, Product image, Product gallery, Categories, Tags, Brand, Labels). {% endcomment %}
+<div class="wp-heading">
+    <h1>{% if is_edit %}Edit product{% else %}Add new product{% endif %}</h1>
+    {% if is_edit %}<a class="wp-btn" href="{% url 'dashboard:product_add' %}">Add new product</a>{% endif %}
+    <a class="wp-back" href="{% url 'dashboard:product_list' %}">← All products</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" novalidate class="wc-edit">
+    {% csrf_token %}
+    {{ formset.management_form }}
+    {{ variation_formset.management_form }}
+    {% if form.non_field_errors %}<ul class="messages"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
+
+    <div class="wc-layout">
+        {# ================= Main column ================= #}
+        <div class="wc-main">
+            <div class="wc-title">
+                <label for="{{ form.name.id_for_label }}" class="visually-hidden">Product name</label>
+                <input type="text" name="{{ form.name.html_name }}" id="{{ form.name.id_for_label }}" value="{{ form.name.value|default:'' }}" class="input wc-title-input" placeholder="Product name" maxlength="{{ form.name.field.max_length }}" required>
+                {{ form.name.errors }}
+                <div class="wc-permalink">
+                    <span>Permalink:</span>
+                    {% if is_edit %}<a href="{{ product.get_absolute_url }}" target="_blank" rel="noopener">{{ request.scheme }}://{{ request.get_host }}{{ product.get_absolute_url }}</a>{% endif %}
+                    <label for="{{ form.slug.id_for_label }}" class="muted">Slug</label>
+                    <input type="text" name="{{ form.slug.html_name }}" id="{{ form.slug.id_for_label }}" value="{{ form.slug.value|default:'' }}" class="input input-sm" placeholder="made from the name">
+                    {{ form.slug.errors }}
+                </div>
+            </div>
+
+            <div class="card wc-box">
+                <div class="card-head"><h2>Product description</h2></div>
+                <div class="card-body">
+                    <textarea name="{{ form.description.html_name }}" id="{{ form.description.id_for_label }}" class="input" rows="9" aria-label="Product description">{{ form.description.value|default:'' }}</textarea>
+                    <div class="help">The first paragraph is shown beside the photos; the rest underneath. Leave an empty line between paragraphs.</div>
+                    {{ form.description.errors }}
+                </div>
+            </div>
+
+{% include 'dashboard/products/_product_data.html' %}
+
+            <div class="card wc-box">
+                <div class="card-head"><h2>Product short description</h2></div>
+                <div class="card-body">
+                    <textarea name="{{ form.short_description.html_name }}" id="{{ form.short_description.id_for_label }}" class="input" rows="3" aria-label="Product short description">{{ form.short_description.value|default:'' }}</textarea>
+                    <div class="help">{{ form.short_description.help_text|default:"Shown on product cards." }}</div>
+                    {{ form.short_description.errors }}
+                </div>
+            </div>
+
+            <div class="card wc-box">
+                <div class="card-head"><h2>Product page information</h2><span class="muted">Accordions under the buttons</span></div>
+                <div class="card-body fields">
+                    {% include 'dashboard/_field.html' with field=form.details full=True %}
+                    {% include 'dashboard/_field.html' with field=form.shipping_info %}
+                    {% include 'dashboard/_field.html' with field=form.returns_info %}
+                </div>
+            </div>
+        </div>
+
+        {# ================= Sidebar ================= #}
+        <aside class="wc-side">
+            <div class="card wc-box wc-publish">
+                <div class="card-head"><h2>Publish</h2></div>
+                <div class="card-body">
+                    <div class="wc-publish-actions">
+                        <button type="submit" name="save_draft" class="btn btn-outline btn-sm" title="Saves without showing it on the website">Save draft</button>
+                        {% if is_edit %}<a class="btn btn-outline btn-sm" href="{{ product.get_absolute_url }}" target="_blank" rel="noopener">{% if product.is_active %}View{% else %}Preview{% endif %}</a>{% endif %}
+                    </div>
+                    <ul class="wc-meta">
+                        <li><i class="fa-solid fa-thumbtack"></i> Status: <strong>{% if not is_edit %}New{% elif product.is_active %}Published{% else %}Draft (hidden){% endif %}</strong></li>
+                        <li><label class="check">{{ form.is_active }} Visible on the website</label></li>
+                        {% if is_edit %}
+                        <li><i class="fa-regular fa-calendar"></i> Published on <strong>{{ product.created_at|date:"j M Y, H:i" }}</strong></li>
+                        <li><i class="fa-regular fa-clock"></i> Last updated <strong>{{ product.updated_at|date:"j M Y, H:i" }}</strong></li>
+                        {% endif %}
+                    </ul>
+                    {% if is_edit %}<button class="link-btn" type="submit" form="duplicateForm">Copy to a new draft</button>{% endif %}
+                </div>
+                <div class="wc-publish-foot">
+                    {% if is_edit %}<a href="{% url 'dashboard:product_delete' product.pk %}" class="link-danger">Delete</a>{% else %}<span></span>{% endif %}
+                    <button type="submit" name="publish" class="btn btn-gold">{% if is_edit and product.is_active %}Update{% else %}Publish{% endif %}</button>
+                </div>
+            </div>
+
+            <div class="card wc-box">
+                <div class="card-head"><h2>Product image</h2></div>
+                <div class="card-body wc-image">
+                    {% if product.main_image %}<img src="{{ product.main_image.url }}" alt="" class="wc-image-preview">{% endif %}
+                    <label class="btn btn-outline btn-sm wc-file">
+                        <input type="file" name="{{ form.main_image.html_name }}" id="{{ form.main_image.id_for_label }}" accept="image/*" data-preview-target="mainImagePreview">
+                        {% if product.main_image %}Replace product image{% else %}Set product image{% endif %}
+                    </label>
+                    <img id="mainImagePreview" class="wc-image-preview" alt="" hidden>
+                    {% if product.main_image %}<label class="check wc-remove"><input type="checkbox" name="{{ form.main_image.html_name }}-clear"> Remove product image</label>{% endif %}
+                    <div class="help">Used on product cards unless a gallery photo is marked “Featured”.</div>
+                    {{ form.main_image.errors }}
+                </div>
+            </div>
+
+            <div class="card wc-box">
+                <div class="card-head"><h2>Product gallery</h2></div>
+                <div class="card-body">
+                    {% if formset.non_form_errors %}<ul class="errorlist">{{ formset.non_form_errors }}</ul>{% endif %}
+                    {% if formset.forms %}
+                    <p class="help">Drag to reorder. Each photo can belong to a metal colour: customers see that colour's photos when they choose it.</p>
+                    <ul class="wc-gallery" id="galleryGrid">
+                        {% for f in formset %}
+                        <li class="wc-gallery-item{% if f.instance.is_featured %} is-featured{% endif %}" draggable="true" data-gallery-item>
+                            {{ f.id }}<span class="gi-sort-input" hidden>{{ f.sort_order }}</span>
+                            <div class="wc-gallery-photo">
+                                <img src="{{ f.instance.image.url }}" alt="{{ f.instance.alt_text }}">
+                                <span class="gi-badge" data-featured-badge>Featured</span>
+                            </div>
+                            <div class="wc-gallery-body">
+                                <label class="visually-hidden" for="{{ f.metal_colour.id_for_label }}">Colour</label>{{ f.metal_colour }}
+                                <label class="check gi-featured">{{ f.is_featured }} Featured</label>
+                                <div class="wc-gallery-links">
+                                    <label class="link-btn wc-file">{{ f.image }}Replace</label>
+                                    <label class="link-danger">{{ f.DELETE }} Remove</label>
+                                </div>
+                                <details class="wc-alt"><summary>Alt text</summary>{{ f.alt_text }}</details>
+                                {{ f.errors }}
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                    {% if colours_without_photos %}
+                    <p class="wc-colour-note" data-colour-note><i class="fa-solid fa-circle-info"></i>
+                        No photos of: <b>{{ colours_without_photos|join:", " }}</b>. On the website these colours show the
+                        shared photos, so the picture doesn’t change when they are clicked. Add photos of each colour here
+                        and pick the colour under “These new images show the colour” (or set “Colour” on an existing photo).</p>
+                    {% endif %}
+                    <div class="wc-upload">
+                        <label class="btn btn-outline btn-sm wc-file">{{ form.gallery_upload }}<i class="fa-solid fa-plus"></i> Add product gallery images</label>
+                        <div class="field">
+                            <label for="{{ form.gallery_colour.id_for_label }}">{{ form.gallery_colour.label }}</label>
+                            {{ form.gallery_colour }}
+                        </div>
+                        {{ form.gallery_upload.errors }}
+                        <div class="upload-preview" id="uploadPreview"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card wc-box">
+                <div class="card-head"><h2>Product categories</h2></div>
+                <div class="card-body">
+                    {{ form.category }}
+                    {{ form.category.errors }}
+                    <div class="help"><a href="{% url 'dashboard:resource_add' 'categories' %}">+ Add new category</a></div>
+                </div>
+            </div>
+
+            <div class="card wc-box">
+                <div class="card-head"><h2>Product tags</h2></div>
+                <div class="card-body">
+                    {{ form.tags_text }}
+                    <div class="help">Separate tags with commas.</div>
+                    {{ form.tags_text.errors }}
+                </div>
+            </div>
+
+            <div class="card wc-box">
+                <div class="card-head"><h2>Product brand</h2></div>
+                <div class="card-body">{{ form.brand }}{{ form.brand.errors }}</div>
+            </div>
+
+            <div class="card wc-box">
+                <div class="card-head"><h2>Product labels</h2></div>
+                <div class="card-body check-list">
+                    {% include 'dashboard/_field.html' with field=form.is_featured %}
+                    {% include 'dashboard/_field.html' with field=form.is_new_arrival %}
+                    {% include 'dashboard/_field.html' with field=form.is_best_seller %}
+                </div>
+            </div>
+        </aside>
+    </div>
+</form>
+{% if is_edit %}<form id="duplicateForm" method="post" action="{% url 'dashboard:product_duplicate' product.pk %}">{% csrf_token %}</form>{% endif %}
+{% endblock %}
+{% block scripts %}
+{{ attribute_data|json_script:"attribute-data" }}
+<script src="{% static 'js/dashboard-variations.js' %}"></script>
+<script src="{% static 'js/dashboard-product.js' %}"></script>
+{% endblock %}

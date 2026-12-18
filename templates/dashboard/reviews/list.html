@@ -1,0 +1,60 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Reviews{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Reviews</h1><p>Customer reviews arrive as <strong>Pending</strong> and appear on the website only after you approve them. Reviews you type in yourself are marked “Added by our team”.</p></div>
+    <a href="{% url 'dashboard:review_add' %}" class="btn btn-gold"><i class="fa-solid fa-plus"></i> Add review</a>
+</div>
+<div class="tabs">
+    <a href="{% url 'dashboard:review_list' %}" class="{% if not filters.status %}active{% endif %}">All</a>
+    {% for key, label in statuses %}<a href="?status={{ key }}" class="{% if filters.status == key %}active{% endif %}">{{ label }}{% for k, n in counts.items %}{% if k == key %} ({{ n }}){% endif %}{% endfor %}</a>{% endfor %}
+</div>
+<div class="card">
+    <form class="filters" method="get">
+        {% if filters.status %}<input type="hidden" name="status" value="{{ filters.status }}">{% endif %}
+        <input class="input grow" type="search" name="q" value="{{ filters.q|default:'' }}" placeholder="Search name, email, product or text">
+        <select class="input" name="source" onchange="this.form.submit()">
+            <option value="">Source: all</option>
+            {% for key, label in sources %}<option value="{{ key }}" {% if filters.source == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <select class="input" name="rating" onchange="this.form.submit()">
+            <option value="">Rating: all</option>
+            {% for n in "54321" %}<option value="{{ n }}" {% if filters.rating == n %}selected{% endif %}>{{ n }} stars</option>{% endfor %}
+        </select>
+        <button class="btn" type="submit"><i class="fa-solid fa-filter"></i> Filter</button>
+        {% if querystring %}<a class="btn btn-outline" href="{% url 'dashboard:review_list' %}">Clear</a>{% endif %}
+    </form>
+    <div class="table-wrap">
+    <table class="table">
+        <thead><tr><th>Review</th><th>Product</th><th class="hide-sm">By</th><th>Rating</th><th class="hide-sm">Date</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for r in reviews %}
+        <tr>
+            <td>
+                <a href="{% url 'dashboard:review_edit' r.pk %}"><strong>{{ r.title }}</strong></a>
+                <div class="review-text">{{ r.body|truncatechars:180 }}</div>
+                {% if r.photo %}<a href="{{ r.photo.url }}" target="_blank" rel="noopener" class="review-photo-link"><i class="fa-regular fa-image"></i> Photo attached</a>{% endif %}
+            </td>
+            <td><a href="{{ r.product.get_absolute_url }}#reviews" target="_blank" rel="noopener">{{ r.product.name }}</a></td>
+            <td class="hide-sm">{{ r.display_name }}{% if r.email %}<br><small class="muted">{{ r.email }}</small>{% elif r.user %}<br><small class="muted">{{ r.user.email }}</small>{% endif %}
+                <br>{% if r.is_admin_entered %}<span class="badge blue">Added by team</span>{% else %}<span class="badge">Customer</span>{% endif %}
+                {% if r.is_verified_purchase %}<span class="badge green">Verified purchase</span>{% endif %}</td>
+            <td style="color:var(--gold);white-space:nowrap">{{ r.stars }}</td>
+            <td class="hide-sm">{{ r.review_date|date:"j M Y" }}</td>
+            <td><span class="badge {% if r.status == 'approved' %}green{% elif r.status == 'rejected' %}red{% else %}amber{% endif %}">{{ r.get_status_display }}</span></td>
+            <td><div class="actions">
+                {% if r.status != 'approved' %}<form method="post" action="{% url 'dashboard:review_status' r.pk 'approved' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="icon-btn" title="Approve" style="color:var(--success)"><i class="fa-solid fa-check"></i></button></form>{% endif %}
+                {% if r.status != 'rejected' %}<form method="post" action="{% url 'dashboard:review_status' r.pk 'rejected' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="icon-btn danger" title="Reject"><i class="fa-solid fa-ban"></i></button></form>{% endif %}
+                <a class="icon-btn" href="{% url 'dashboard:review_edit' r.pk %}" title="Open"><i class="fa-regular fa-pen-to-square"></i></a>
+                {% if perms.products.delete_review %}<a class="icon-btn danger" href="{% url 'dashboard:review_delete' r.pk %}" title="Delete"><i class="fa-regular fa-trash-can"></i></a>{% endif %}
+            </div></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="empty"><i class="fa-solid fa-star-half-stroke"></i>No reviews{% if querystring %} match these filters{% endif %}.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% include 'dashboard/_pagination.html' %}
+</div>
+{% endblock %}

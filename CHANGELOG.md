@@ -1,0 +1,128 @@
+# Changelog
+
+## V10 — First deploy brings your old data (17 December 2026)
+
+Built on V9. Full details: `REPORT-V10.md`. **No migrations, no model, design or URL changes.**
+- New `import_seed_once`: imports the `backup_data` export from a private bucket location during Render's
+  pre-deploy, only into an empty database, in one locked transaction; reuses rows made by migrations; resets
+  sequences; checks every row and photo; `--upload` / `--delete-seed` helpers.
+- `render.yaml`: pre-deploy runs `migrate_safely` then `import_seed_once`; domain, `AWS_LOCATION`, `SEED_DATA_KEY` set.
+- A static file missing from the build no longer turns a page into a 500 error (`manifest_strict = False`).
+- `AWS_S3_REGION_NAME=auto` without an R2 endpoint is refused at start-up with a clear message.
+- Database is **Neon PostgreSQL**: `render.yaml` no longer creates a Render database; `DATABASE_URL` is asked for. Neon hosts get `sslmode=require`, and a `-pooler` host is switched to Neon's direct host (session locks and long transactions are unreliable through PgBouncer) unless `NEON_USE_POOLER=True`.
+- `.gitignore`: data exports and key files. Beginner guide: `RENDER-GUIDE-ROMAN-URDU.md`.
+
+## V9 — Colour variations repaired end to end (17 December 2026)
+
+Built on V8. Full details: `REPORT-V9.md`. Two additive migrations (`products 0013` data only, `orders 0006` one new
+field); nothing renamed or deleted. 257 tests pass on SQLite and PostgreSQL.
+- "Metal Colour" and "Ring Size" attributes are created when missing (they were skipped once "Diamond Shape" existed).
+- Variable products without an enabled variation can't be published (editor and bulk action); a clear error says why.
+- Product page: the main image is shown; colours without photos fall back to the parent's photos, never another colour's.
+- Bag: stock is checked on add and on quantity change, counting what is already in the bag.
+- Bag/order photo is the chosen variation's; order lines keep that photo (`OrderItem.image`).
+
+## V8 — Production deployment release (9 December 2026)
+
+Built on V7 (`REPORT-V5.zip`). Website design, pages, URLs, models, migrations and business logic are unchanged
+except where listed. **No migrations were added, changed or removed**, so your database needs no upgrade.
+No customers, orders, reviews or products are created anywhere.
+
+### Audit findings (what was wrong or missing in V7)
+| # | Finding | Severity |
+|---|---|---|
+| 1 | No Vercel, Render or Railway configuration files at all (no `vercel.json`, `render.yaml`, `railway.json`, Python version file), although README/HOSTING_GUIDE described Vercel support | High |
+| 2 | Uploaded images stored on the local disk only; on Vercel they went to `/tmp/media` (deleted constantly), on Render/Railway to a disk wiped on every deploy | **Critical** (data loss) |
+| 3 | Render/Railway accepted SQLite silently (data lost on every deploy); only Vercel refused it | **Critical** |
+| 4 | Health check missing; platform health checks would also have been redirected to HTTPS or refused by the host check | High |
+| 5 | No safe migration step for platforms (risk of concurrent migrations with several instances) | High |
+| 6 | `DEBUG=True` could reach production; a placeholder/short `SECRET_KEY` was accepted | High |
+| 7 | Any "400 Bad Request" (e.g. unknown host) crashed into a **500 error**: the site's context processors assumed the login/session middleware had already run | Medium (real bug) |
+| 8 | Gunicorn bound to `127.0.0.1:8000` only, so it could not receive traffic on Render/Railway (`$PORT`) | High |
+| 9 | Database outage showed the generic error page; no connect timeout (workers could hang) | Medium |
+| 10 | Test suite wrote ~330 junk images into your real `media/` folder, and parallel test runs failed randomly (shared temp folder deleted by another test class) | Medium |
+| 11 | `deploy/backup.sh` skipped `pg_dump` when `DATABASE_URL` was used | Low |
+| 12 | The ZIP contained `.env` with a real `DJANGO_SECRET_KEY`, a Windows `.venv` built with Python 3.15 (pre-release), `__pycache__` and `staticfiles/` | Medium |
+| 13 | Homepage cards still showed the "Choose options" button | Requested change |
+| 14 | Vercel refuses requests over 4.5 MB, so photo uploads of normal size would fail there | Platform limit |
+
+Verified as fine (no change needed): all 30 migrations consistent (`makemigrations --check` clean), all models
+work on PostgreSQL 16 (full test suite), no hard-coded secrets in the source code, no Windows paths in code,
+static file references (except three harmless ones, see "Known") resolve.
+
+### Added
+- **`vercel.json`, `.vercelignore`** — Vercel's zero-configuration Django runtime (`config/wsgi.py`, 60 s limit).
+- **`render.yaml`** — Render Blueprint: web service + PostgreSQL 16, build/start commands, `/healthz/` health check,
+  generated secret key.
+- **`railway.json`** — Railpack build, `collectstatic` at build, migrations as pre-deploy command, `/readyz/` health check.
+- **`.python-version`** (`3.12`) — read by all three platforms.
+- **Permanent media storage** (`MEDIA_STORAGE=s3`): any S3-compatible bucket — Cloudflare R2 (recommended), AWS S3,
+  Backblaze B2, DigitalOcean Spaces, Supabase Storage, Wasabi, MinIO. Never overwrites a file with the same name
+  (like the disk), private bucket with signed links by default, optional public/CDN domain. Local `media/` stays the
+  default on your computer.
+- **`/healthz/`** (app alive, no database) and **`/readyz/`** (also `SELECT 1` on the database; 503 when down).
+  Answered before host/HTTPS checks; return only a status, never error details.
+- **Database outage page** — `templates/503.html` with `Retry-After`; the full error is logged (and e-mailed to
+  `DJANGO_ADMINS`). Other errors are not caught or hidden.
+- **`python manage.py migrate_safely`** — `migrate` behind a PostgreSQL advisory lock (tested: two instances started
+  together → one migrates, the other waits and finds nothing to do). Fails loudly; never resets anything.
+- **`python manage.py upload_media_to_storage`** — copies existing `media/` files to the bucket with identical names
+  (database references keep working), `--dry-run`, `--verify`, `--source`; never overwrites or deletes.
+- **`python manage.py count_records`** — per-table record counts to prove a database move is complete.
+- **`static/js/upload-limit.js`** — loaded only where the host limits request size (Vercel): shrinks large photos in
+  the browser so saves stay under 4.5 MB; otherwise explains the limit. Not loaded on Render/Railway/your server.
+- **`config/test_runner.py`** — tests always use a temporary media folder and local storage (never `media/`, never
+  the bucket).
+- **`apps/website/tests.py`** — 23 new tests: health checks, outage page, migrations, media commands, card button,
+  upload script, and production settings for Vercel/Render/Railway (run in a clean interpreter).
+- **`DEPLOYMENT_GUIDE.md`**, this **`CHANGELOG.md`**, **`TEST_REPORT.md`**.
+
+### Changed
+- `config/settings.py`
+  - Detects Vercel, Render and Railway; their own domains are added to `ALLOWED_HOSTS` automatically.
+  - Every allowed host is also a trusted HTTPS origin for forms (a missing `DJANGO_CSRF_TRUSTED_ORIGINS` no longer
+    breaks login/checkout).
+  - `DEBUG` is always off on platforms; missing, placeholder or short secret keys are refused.
+  - Database via `DATABASE_URL` parsed by `dj-database-url` (passwords with special characters, `sslmode`,
+    `channel_binding` …), 10 s connect timeout, connection reuse with health checks (Vercel: no reuse),
+    `DB_DISABLE_SERVER_SIDE_CURSORS` for poolers. SQLite refused on all three platforms. `DATABASE_ENGINE`/`DB_*`
+    still work for your own server.
+  - Media: refuses temporary disk storage on platforms (clear message) unless a permanent volume is declared
+    (`ALLOW_LOCAL_MEDIA` + `MEDIA_ROOT` + `SERVE_MEDIA`). Vercel always needs the bucket.
+  - Static: WhiteNoise compressed + cache-busted files on Render/Railway/server; plain storage on Vercel (its CDN
+    serves them).
+  - HSTS on by default (1 year) on platforms; proxy HTTPS header trusted on platforms.
+  - "Automatic picture detection" (writes to the database during page loads) now off by default on platforms
+    (`AUTO_ATTACH_ORIGINAL_IMAGES`); unchanged on your computer.
+- `gunicorn.conf.py` — listens on `0.0.0.0:$PORT` on platforms (still `127.0.0.1:8000` for Nginx), 2 workers × 2
+  threads by default on small instances, worker recycling (`max_requests`), logs to stdout.
+- `config/wsgi.py` — also exposes `app`. `config/urls.py` — serves media from a permanent volume when `SERVE_MEDIA=True`.
+- `requirements.txt` — added `dj-database-url 3.1.2`, `django-storages[s3] 1.14.6`, `boto3 1.44.21`; `tzdata` pinned
+  (Windows only). Clean install verified on Python 3.12 and 3.13 (`pip check`: no conflicts).
+- `apps/website/management/commands/backup_data.py` — with a bucket, `media.zip` is downloaded from the bucket.
+- `deploy/backup.sh` — `pg_dump` also when `DATABASE_URL` is used.
+- `.gitignore` (adds `.env.*`, dumps, platform folders), `.env.example` (every variable, placeholders only).
+- `START-WINDOWS.bat`, `start-mac-linux.sh` — prefer Python 3.12, then 3.13.
+- README / HOSTING_GUIDE — point to DEPLOYMENT_GUIDE.md; Python version notes.
+
+### Fixed
+- 400 Bad Request pages crashed with a 500 error (`apps/website/context_processors.py`,
+  `apps/dashboard/context_processors.py`).
+- Tests polluted `media/` and failed randomly in parallel (`apps/products/tests/helpers.py`, test runner).
+- Repeated identical collectstatic warnings are now logged once each (`config/storage.py`).
+
+### Removed
+- Homepage product cards: the **"Choose options"** link (requested). "Quick add" for products without choices stays;
+  clicking a card still opens the product page. No CSS, sizes, spacing or layout changed.
+- From the delivered ZIP: `.env`, `.venv`, `__pycache__`, `staticfiles/`, `db.sqlite3`, `media/` (your data is
+  delivered unchanged in the separate data ZIP).
+
+### Known / not changed on purpose
+- `collectstatic` logs 3 + 4 "referenced file not found" warnings: `url('hero.avif')` / logo in the original
+  `style.css`/`style2.css` (kept byte-for-byte, overridden by `original-overrides.css`) and Font Awesome's `.ttf`
+  fallbacks (the `.woff2` fonts used by all current browsers are present). No browser requests fail (tested).
+- `check --deploy` keeps two advisory warnings: `SECURE_HSTS_INCLUDE_SUBDOMAINS` and `SECURE_HSTS_PRELOAD` are off,
+  because switching them on would force HTTPS on every subdomain of your domain (e-mail, etc.) permanently.
+- Replacing a photo keeps the old file in storage (existing behaviour; nothing is ever lost). Removing a gallery
+  photo deletes its file (existing behaviour, verified with the bucket).
+- No favicon is uploaded (Dashboard › Settings), so browsers' automatic `/favicon.ico` request returns 404.

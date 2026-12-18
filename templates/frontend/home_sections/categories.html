@@ -1,0 +1,16 @@
+{# Product categories, shown with the same card style as “What we make”. #}
+{% if home_categories %}
+<div class="made">
+    <h2>{{ section.heading|default:"Shop by category" }}</h2>
+    {% if section.text %}<p>{{ section.text }}</p>{% endif %}
+</div>
+<div class="made-box">
+    {% for c in home_categories %}
+    <a class="made-box2 plain-link" href="{% url 'products:category' c.slug %}">
+        {% if c.image %}<img src="{{ c.image.url }}" class="image-box2" alt="{{ c.name }}">{% else %}<div class="image-box2"></div>{% endif %}
+        <h1>{{ c.name }}</h1>
+        {% if c.description %}<span>{{ c.description|truncatechars:90 }}</span>{% endif %}
+    </a>
+    {% endfor %}
+</div>
+{% endif %}

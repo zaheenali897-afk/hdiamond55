@@ -1,0 +1,19 @@
+{% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
+{% if faq_groups %}
+<div class="last-section2">{{ home.faq_title }}</div>
+<div class="last-section">
+    {% for group in faq_groups %}
+        <ul id="{% if forloop.counter > 2 %}accordion2{% else %}accordion1{% endif %}">
+            <h1>{{ group.title }}</h1>
+            {% for faq in group.items %}<li>
+                <label for="faq-{{ faq.pk }}">{{ faq.question }}<i class="fa-solid fa-angle-down"></i></label>
+                <input type="radio" name="faq-{{ group.key }}" id="faq-{{ faq.pk }}">
+                <div class="content1">
+                    <p>{{ faq.answer }}</p>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    {% endfor %}
+</div>
+{% endif %}

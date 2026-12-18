@@ -1,0 +1,10 @@
+{% if orders %}
+<table class="data-table">
+    <thead><tr><th>Order</th><th>Date</th><th>Items</th><th>Total</th><th>Status</th><th></th></tr></thead>
+    {% for o in orders %}
+    <tr><td><a href="{% url 'customers:order_detail' o.number %}">{{ o.number }}</a></td><td>{{ o.created_at|date:"j M Y" }}</td><td>{{ o.item_count }}</td>
+        <td>£{{ o.total|floatformat:"2g" }}</td><td><span class="status {{ o.status }}">{{ o.get_status_display }}</span></td>
+        <td><a href="{% url 'orders:invoice' o.number %}" target="_blank" title="Invoice"><i class="fa-regular fa-file-pdf"></i></a></td></tr>
+    {% endfor %}
+</table>
+{% else %}<p class="muted">You haven't placed any orders yet. <a href="{% url 'products:shop' %}">Start shopping</a>.</p>{% endif %}

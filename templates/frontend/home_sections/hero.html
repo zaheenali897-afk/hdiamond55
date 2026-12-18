@@ -1,0 +1,19 @@
+{% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
+<div class="hero-section">
+        <div class="hero-image"{% if home.hero_image %} style="background-image:url('{{ home.hero_image.url }}')"{% endif %}>
+        </div>
+        <div class="hero-content">
+            <p>{{ home.hero_eyebrow }}</p>
+            <h1>{{ home.hero_heading }}</h1>
+            {% if home.hero_heading_italic %}<h2>{{ home.hero_heading_italic }}</h2>{% endif %}
+            <span>{{ home.hero_text }}</span>
+
+            <div class="hero-content-box">
+                  <button type="button" data-href="{{ home.hero_button1_url }}">{{ home.hero_button1_text }}</button>
+                  {% if home.hero_button2_text %}<button type="button" class="button2" data-href="{{ home.hero_button2_url }}">
+                  <i class="fa-regular fa-calendar-days"></i>
+                   {{ home.hero_button2_text }}
+                  </button>{% endif %}
+            </div>
+        </div>
+    </div>

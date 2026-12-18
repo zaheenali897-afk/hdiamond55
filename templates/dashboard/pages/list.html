@@ -1,0 +1,25 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Website pages{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Website pages</h1><p>About, Privacy Policy, Terms, Delivery &amp; Returns and any page you add. Each page lives at /page/&lt;address&gt;/ (About also at /about/). Draft pages are hidden from visitors.</p></div>
+    <a href="{% url 'dashboard:page_add' %}" class="btn btn-gold"><i class="fa-solid fa-plus"></i> Add page</a>
+</div>
+<div class="card">
+    <form class="filters" method="get"><input class="input grow" type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search pages"><button class="btn"><i class="fa-solid fa-magnifying-glass"></i> Search</button></form>
+    <div class="table-wrap"><table class="table">
+        <thead><tr><th>Title</th><th class="hide-sm">Address</th><th class="hide-sm">Updated</th><th>Status</th><th></th></tr></thead>
+        <tbody>{% for p in pages %}<tr>
+            <td><a href="{% url 'dashboard:page_edit' p.pk %}"><strong>{{ p.title }}</strong></a></td>
+            <td class="hide-sm"><a href="{{ p.get_absolute_url }}" target="_blank" rel="noopener">{{ p.get_absolute_url }}</a></td>
+            <td class="hide-sm muted">{{ p.updated_at|date:"j M Y" }}</td>
+            <td><form method="post" action="{% url 'dashboard:page_toggle' p.pk %}">{% csrf_token %}<button class="toggle-pill badge {% if p.is_published %}green{% else %}amber{% endif %}" title="Click to switch">{% if p.is_published %}Published{% else %}Draft{% endif %}</button></form></td>
+            <td><div class="actions">
+                <a class="icon-btn" href="{{ p.get_absolute_url }}" target="_blank" rel="noopener" title="View"><i class="fa-regular fa-eye"></i></a>
+                <a class="icon-btn" href="{% url 'dashboard:page_edit' p.pk %}" title="Edit"><i class="fa-regular fa-pen-to-square"></i></a>
+                <a class="icon-btn danger" href="{% url 'dashboard:page_delete' p.pk %}" title="Delete"><i class="fa-regular fa-trash-can"></i></a>
+            </div></td>
+        </tr>{% empty %}<tr><td colspan="5" class="empty"><i class="fa-solid fa-file-lines"></i>No pages yet.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</div>
+{% endblock %}

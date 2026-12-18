@@ -1,0 +1,140 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Products{% endblock %}
+{% block main_class %} wp-screen{% endblock %}
+{% block content %}
+{% comment %}Product table laid out like WordPress › WooCommerce › Products: status links and search, top and bottom
+"tablenav" bars (bulk actions, filters, item count and pages), a striped list table with sortable headings.
+The filters are a GET form; bulk actions are a POST form (inputs use form="…" so both can share the bars).{% endcomment %}
+<div class="wp-heading">
+    <h1>Products</h1>
+    <a href="{% url 'dashboard:product_add' %}" class="wp-btn">Add new product</a>
+</div>
+
+<form id="productFilters" method="get" hidden>
+    {% if filters.status %}<input type="hidden" name="status" value="{{ filters.status }}">{% endif %}
+    {% if filters.sort %}<input type="hidden" name="sort" value="{{ filters.sort }}">{% endif %}
+</form>
+
+<div class="wp-subhead">
+    <ul class="wp-subsubsub">
+        <li><a href="?{{ status_querystring }}" class="{% if not filters.status %}current{% endif %}">All <span>({{ total }})</span></a> |</li>
+        <li><a href="?{% if status_querystring %}{{ status_querystring }}&{% endif %}status=active" class="{% if filters.status == 'active' %}current{% endif %}">Published <span>({{ count_published }})</span></a> |</li>
+        <li><a href="?{% if status_querystring %}{{ status_querystring }}&{% endif %}status=inactive" class="{% if filters.status == 'inactive' %}current{% endif %}">Drafts <span>({{ count_drafts }})</span></a></li>
+    </ul>
+    <p class="wp-search">
+        <label class="visually-hidden" for="productSearch">Search products</label>
+        <input type="search" id="productSearch" name="q" value="{{ filters.q|default:'' }}" form="productFilters">
+        <button class="wp-btn" type="submit" form="productFilters">Search products</button>
+    </p>
+</div>
+
+<form method="post" action="{% url 'dashboard:product_bulk' %}" id="bulkForm">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <div class="wp-tablenav">
+        <div class="wp-tablenav-actions">
+            <label class="visually-hidden" for="bulkTop">Bulk actions</label>
+            {% include 'dashboard/products/_bulk_select.html' with name='action' id='bulkTop' %}
+            <button class="wp-btn" type="submit" data-bulk-apply>Apply</button>
+        </div>
+        <div class="wp-tablenav-actions">
+            <select name="category" form="productFilters" aria-label="Filter by category">
+                <option value="">Select a category</option>
+                {% for c in categories %}<option value="{{ c.pk }}" {% if filters.category == c.pk|stringformat:'s' %}selected{% endif %}>{{ c }}</option>{% endfor %}
+            </select>
+            <select name="type" form="productFilters" aria-label="Filter by product type">
+                <option value="">Filter by product type</option>
+                <option value="simple" {% if filters.type == 'simple' %}selected{% endif %}>Simple product</option>
+                <option value="variable" {% if filters.type == 'variable' %}selected{% endif %}>Variable product</option>
+            </select>
+            <select name="stock" form="productFilters" aria-label="Filter by stock status">
+                <option value="">Filter by stock status</option>
+                <option value="instock" {% if filters.stock == 'instock' %}selected{% endif %}>In stock</option>
+                <option value="low" {% if filters.stock == 'low' %}selected{% endif %}>Low stock (1–3)</option>
+                <option value="outofstock" {% if filters.stock == 'outofstock' %}selected{% endif %}>Out of stock</option>
+                <option value="backorder" {% if filters.stock == 'backorder' %}selected{% endif %}>Made to order</option>
+            </select>
+            <select name="brand" form="productFilters" aria-label="Filter by brand">
+                <option value="">Filter by brand</option>
+                {% for b in brands %}<option value="{{ b }}" {% if filters.brand == b %}selected{% endif %}>{{ b }}</option>{% endfor %}
+            </select>
+            <select name="flag" form="productFilters" aria-label="Filter by label">
+                <option value="">Any label</option>
+                <option value="is_featured" {% if filters.flag == 'is_featured' %}selected{% endif %}>Featured</option>
+                <option value="is_new_arrival" {% if filters.flag == 'is_new_arrival' %}selected{% endif %}>New arrival</option>
+                <option value="is_best_seller" {% if filters.flag == 'is_best_seller' %}selected{% endif %}>Best seller</option>
+            </select>
+            <button class="wp-btn" type="submit" form="productFilters">Filter</button>
+            {% if querystring %}<a href="{% url 'dashboard:product_list' %}">Clear</a>{% endif %}
+        </div>
+        {% include 'dashboard/products/_wp_pages.html' %}
+    </div>
+
+    <table class="wp-list-table">
+        <thead>{% include 'dashboard/products/_list_head.html' with check_id='cb-select-all-1' %}</thead>
+        <tbody>
+        {% for p in products %}
+        <tr>
+            <th scope="row" class="check-column"><input type="checkbox" name="ids" value="{{ p.pk }}" aria-label="Select {{ p.name }}"></th>
+            <td class="column-thumb">{% if p.display_image %}<img src="{{ p.display_image.url }}" alt="">{% else %}<span class="wp-noimg"><i class="fa-regular fa-image"></i></span>{% endif %}</td>
+            <td class="column-name">
+                <strong><a class="row-title" href="{% url 'dashboard:product_edit' p.pk %}">{{ p.name }}</a>{% if not p.is_active %} — <span class="post-state">Draft</span>{% endif %}</strong>
+                <div class="row-actions">
+                    <span class="id">ID: {{ p.pk }} | </span>
+                    <span><a href="{% url 'dashboard:product_edit' p.pk %}">Edit</a> | </span>
+                    <span><button type="submit" form="dup{{ p.pk }}" class="wp-link">Duplicate</button> | </span>
+                    <span><a href="{{ p.get_absolute_url }}" target="_blank" rel="noopener">{% if p.is_active %}View{% else %}Preview{% endif %}</a> | </span>
+                    <span class="trash"><a href="{% url 'dashboard:product_delete' p.pk %}">Delete</a></span>
+                </div>
+            </td>
+            <td class="column-sku">{{ p.sku|default:"–" }}</td>
+            <td class="column-stock">{% with st=p.stock_status %}<mark class="{{ st.0 }}">{{ st.1 }}</mark>{% if not p.is_variable and p.stock_quantity %} ({{ p.stock_quantity }}){% endif %}{% endwith %}</td>
+            <td class="column-price">{% if p.is_variable %}{% with r=p.admin_price_range %}{% if r %}£{{ r.0|floatformat:"-2g" }}{% if r.1 != r.0 %} – £{{ r.1|floatformat:"-2g" }}{% endif %}{% else %}<span class="na">No variations</span>{% endif %}{% endwith %}
+                {% else %}{% if p.is_on_sale %}<del>£{{ p.regular_price|floatformat:"-2g" }}</del> <ins>£{{ p.current_price|floatformat:"-2g" }}</ins>{% else %}£{{ p.current_price|floatformat:"-2g" }}{% endif %}{% endif %}</td>
+            <td class="column-cats">{% if p.category %}{% if p.category.parent %}<a href="?category={{ p.category.parent.pk }}">{{ p.category.parent.name }}</a>, {% endif %}<a href="?category={{ p.category.pk }}">{{ p.category.name }}</a>{% else %}<span class="na">–</span>{% endif %}</td>
+            <td class="column-tags">{% for t in p.tags.all %}<a href="?q={{ t.name|urlencode }}">{{ t.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="na">–</span>{% endfor %}</td>
+            <td class="column-brand">{% if p.brand %}<a href="?brand={{ p.brand|urlencode }}">{{ p.brand }}</a>{% else %}<span class="na">–</span>{% endif %}</td>
+            <td class="column-featured"><button type="submit" form="feat{{ p.pk }}" class="wp-star{% if p.is_featured %} is-on{% endif %}" title="Toggle featured" aria-label="Toggle featured"><i class="fa-{% if p.is_featured %}solid{% else %}regular{% endif %} fa-star"></i></button></td>
+            <td class="column-date">{% if p.is_active %}Published{% else %}Last modified{% endif %}<br>{{ p.updated_at|date:"Y/m/d \a\t H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr class="no-items"><td colspan="11">No products found.</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>{% include 'dashboard/products/_list_head.html' with check_id='cb-select-all-2' %}</tfoot>
+    </table>
+
+    <div class="wp-tablenav bottom">
+        <div class="wp-tablenav-actions">
+            <label class="visually-hidden" for="bulkBottom">Bulk actions</label>
+            {% include 'dashboard/products/_bulk_select.html' with name='action2' id='bulkBottom' %}
+            <button class="wp-btn" type="submit" data-bulk-apply>Apply</button>
+        </div>
+        {% include 'dashboard/products/_wp_pages.html' %}
+    </div>
+</form>
+{% comment %}Row forms live outside the bulk form (forms can't be nested).{% endcomment %}
+{% for p in products %}
+<form id="dup{{ p.pk }}" method="post" action="{% url 'dashboard:product_duplicate' p.pk %}" hidden>{% csrf_token %}</form>
+<form id="feat{{ p.pk }}" method="post" action="{% url 'dashboard:product_toggle' p.pk 'is_featured' %}" hidden>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"></form>
+{% endfor %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var form = document.getElementById('bulkForm');
+    var boxes = form.querySelectorAll('input[name="ids"]');
+    var alls = form.querySelectorAll('[data-check-all]');
+    alls.forEach(function (all) {
+        all.addEventListener('change', function () {
+            boxes.forEach(function (b) { b.checked = all.checked; });
+            alls.forEach(function (a) { a.checked = all.checked; });
+        });
+    });
+    form.addEventListener('submit', function (e) {
+        var action = form.querySelector('[name="action"]').value || form.querySelector('[name="action2"]').value;
+        if (action === 'delete' && !confirm('Delete the selected products permanently? Products with customer reviews are kept.')) e.preventDefault();
+    });
+})();
+</script>
+{% endblock %}

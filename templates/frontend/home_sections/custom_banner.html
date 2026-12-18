@@ -1,0 +1,6 @@
+<div class="banner custom-banner">
+    {% if section.eyebrow %}<span>{{ section.eyebrow }}</span>{% endif %}
+    {% if section.heading %}<h1>{{ section.heading }}</h1>{% endif %}
+    {% for p in section.paragraphs %}<p>{{ p }}</p>{% endfor %}
+    {% if section.button_text %}<a class="cta" href="{{ section.button_url|default:'#' }}">{{ section.button_text }}</a>{% endif %}
+</div>

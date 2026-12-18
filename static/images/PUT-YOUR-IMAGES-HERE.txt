@@ -1,0 +1,46 @@
+Copy your original website image files into this folder, with their original file names.
+They appear in their original places automatically the next time a page of the website is opened
+(no command needed). A picture you uploaded in the dashboard is never replaced.
+
+The file names your original index.html and singleproduct.html use:
+  1789740463860-005-ROUND-Gold-1.jpg
+  1789740463877-005-ROUND-Gold-2.jpg
+  1789740463884-005-ROUND-Gold-3.jpg
+  1789740463902-005-ROUND-Gold-4.jpg
+  ApplePay-BC3JqMN-.jpg
+  EngagementRings-DAiNypbU.jpg
+  appointment-BUq7Qu0d.webp
+  assher-DaKihMrb.avif
+  bangles3-Da9xDtB_.jpg
+  craftImg-CkY35JEe.jpg
+  cushion-BmMf6nKG.avif
+  download (1).png
+  download (2).png
+  download.png
+  earings-C_ntDQOL.jpg
+  emarald-Dumfj-50.avif
+  engraving2-BplX90Jx.jpg
+  gold (1).png
+  h-diamond-logo-B6GJXuLm.webp
+  heart-BjYDuJQn.avif
+  hero.avif
+  marquise-ByCOzXsJ.avif
+  oval-CKxhBbmx.avif
+  pear-BSXEHcJh.avif
+  pendant-BZu2gO-9.jpg
+  princess-DBlY3MEg.avif
+  radiant-u9IkdX02.avif
+  rings-u3EETvOH.jpg
+  rose-gold.png
+  round-DOH6jLY6.avif
+  section1-Dwb_nXRA.jpg
+  section3-BH-GDSTR.jpg
+  silver.png
+  style-halo-Bde213B0.jpg
+  style-hidden-halo-DO8bVEAS.jpg
+  style-marquise-solitaire-BMyuQTwq.jpg
+  style-oval-solitaire-DRBGw_g_.jpg
+  style-pear-solitaire-LAuvgEhw.jpg
+  style-side-stone-BaBvrEwo.jpg
+  style-solitaire-DcJlKLWm.jpg
+  style-trilogy-BUG4BXa5.jpg

@@ -1,0 +1,73 @@
+{# One variation (WooCommerce style). Used for saved rows and, inside <template>, for new rows. #}
+<div class="var-row{% if vf.errors %} has-errors is-open{% endif %}" data-var-row>
+    <div class="var-head">
+        <input type="checkbox" class="var-select" data-row-select aria-label="Select this variation">
+        <span class="var-num">#<b data-num></b></span>
+        <span class="var-attrs">{% for bf in vf.attribute_fields %}<span class="var-attr-wrap" data-attribute="{{ bf.field.attribute_id }}">{{ bf }}</span>{% endfor %}</span>
+        <span class="var-summary" data-summary></span>
+        <span class="var-head-links">
+            <span class="var-remove" hidden>{{ vf.DELETE }}</span>
+            <button type="button" class="link-danger" data-remove-row title="Delete this variation">Remove</button>
+            <button type="button" class="link-btn" data-toggle-row>Edit</button>
+        </span>
+    </div>
+    <div class="var-body">
+        {{ vf.id }}{{ vf.sort_order }}
+        {% if vf.non_field_errors %}<ul class="errorlist">{{ vf.non_field_errors }}</ul>{% endif %}
+        {% for bf in vf.attribute_fields %}{% if bf.errors %}<ul class="errorlist"><li>{{ bf.label }}: {{ bf.errors.0 }}</li></ul>{% endif %}{% endfor %}
+        <div class="var-layout">
+            {# ---- Variation gallery: the primary image, then the gallery (drag to reorder) ---- #}
+            <div class="var-media">
+                <p class="var-media-title">Variation gallery</p>
+                <div class="var-primary">
+                    {% if vf.instance.image %}<img src="{{ vf.instance.image.url }}" alt="">{% else %}<span class="var-primary-empty"><i class="fa-regular fa-image"></i></span>{% endif %}
+                    <span class="var-primary-badge"><i class="fa-solid fa-star"></i> Primary</span>
+                    <label class="var-replace">{{ vf.image }}{% if vf.instance.image %}Replace{% else %}Upload{% endif %}</label>
+                </div>
+                {{ vf.image.errors }}
+                {% if vf.instance.pk %}
+                <ul class="var-gallery-list" data-var-gallery>
+                    {% for g in vf.instance.gallery_images.all %}
+                    <li class="var-gallery-item" draggable="true">
+                        <img src="{{ g.image.url }}" alt="">
+                        <input type="hidden" name="vimg_sort_{{ g.pk }}" value="{{ g.sort_order }}" data-sort>
+                        <span class="var-gallery-tools">
+                            <label title="Make this the primary image"><input type="radio" name="vimg_primary_{{ vf.instance.pk }}" value="{{ g.pk }}"><i class="fa-regular fa-star"></i></label>
+                            <label title="Delete when you save"><input type="checkbox" name="delete_variation_image" value="{{ g.pk }}"><i class="fa-regular fa-trash-can"></i></label>
+                        </span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+                <label class="link-btn var-add-photos">{{ vf.gallery_upload }}<i class="fa-solid fa-plus"></i> Add photos</label>
+                <p class="help">The primary image is shown first. Drag to reorder; ☆ makes a photo primary.</p>
+                {{ vf.gallery_upload.errors }}
+            </div>
+
+            {# ---- Details ---- #}
+            <div class="var-details">
+                <div class="fields var-fields">
+                    {% include 'dashboard/_field.html' with field=vf.name %}
+                    {% include 'dashboard/_field.html' with field=vf.sku %}
+                    <div class="field full var-flags">{% include 'dashboard/_field.html' with field=vf.is_active %}</div>
+                    {% include 'dashboard/_field.html' with field=vf.regular_price %}
+                    <div class="field">
+                        <label for="{{ vf.sale_price.id_for_label }}">{{ vf.sale_price.label }} <button type="button" class="link-btn" data-schedule>Schedule</button></label>
+                        {{ vf.sale_price }}{{ vf.sale_price.errors }}
+                    </div>
+                    <div class="field full var-schedule"{% if not vf.sale_start.value and not vf.sale_end.value %} hidden{% endif %} data-schedule-fields>
+                        <div class="fields">
+                            {% include 'dashboard/_field.html' with field=vf.sale_start %}
+                            {% include 'dashboard/_field.html' with field=vf.sale_end %}
+                        </div>
+                    </div>
+                    {% include 'dashboard/_field.html' with field=vf.availability %}
+                    {% include 'dashboard/_field.html' with field=vf.stock_quantity %}
+                    {% include 'dashboard/_field.html' with field=vf.weight %}
+                    {% include 'dashboard/_field.html' with field=vf.dimensions %}
+                    {% include 'dashboard/_field.html' with field=vf.description full=True %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

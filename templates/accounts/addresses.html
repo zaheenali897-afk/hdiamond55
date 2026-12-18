@@ -1,0 +1,16 @@
+{% extends 'accounts/_layout.html' %}
+{% block title %}Addresses | {{ site.site_name }}{% endblock %}
+{% block heading %}Addresses{% endblock %}
+{% block account_content %}
+<p style="margin-bottom:16px"><a class="btn-navy" href="{% url 'customers:address_add' %}"><i class="fa-solid fa-plus"></i> Add address</a></p>
+<div class="address-cards">
+    {% for a in addresses %}
+    <div class="panel">
+        {% if a.is_default %}<span class="status confirmed" style="margin-bottom:8px">Default</span>{% endif %}
+        <p>{{ a.full_name }}<br>{{ a.line1 }}{% if a.line2 %}<br>{{ a.line2 }}{% endif %}<br>{{ a.city }} {{ a.postcode }}<br>{{ a.country }}<br>{{ a.phone }}</p>
+        <p style="margin-top:10px;display:flex;gap:14px"><a href="{% url 'customers:address_edit' a.pk %}">Edit</a>
+            <form method="post" action="{% url 'customers:address_delete' a.pk %}" onsubmit="return confirm('Delete this address?')">{% csrf_token %}<button class="link-btn danger">Delete</button></form></p>
+    </div>
+    {% empty %}<p class="muted">No saved addresses. Addresses you use at checkout are saved here automatically.</p>{% endfor %}
+</div>
+{% endblock %}

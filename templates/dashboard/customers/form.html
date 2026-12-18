@@ -1,0 +1,19 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Edit customer{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="breadcrumb"><a href="{% url 'dashboard:customer_list' %}">Customers</a> / <a href="{% url 'dashboard:customer_detail' customer.pk %}">{{ customer.email }}</a> / Edit</div>
+        <h1>Edit customer</h1>
+        <p>Change details only when the customer asks you to. Customers change their own password from “Forgot password”.</p>
+    </div>
+</div>
+<form method="post" class="card" style="max-width:760px" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}<ul class="messages" style="margin:16px 20px 0"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
+    <div class="card-body fields">{% include 'dashboard/_form_fields.html' %}</div>
+    <div class="form-actions">
+        <a href="{% url 'dashboard:customer_detail' customer.pk %}" class="btn btn-outline">Cancel</a>
+        <button class="btn btn-gold" type="submit"><i class="fa-solid fa-check"></i> Save</button>
+    </div>
+</form>
+{% endblock %}

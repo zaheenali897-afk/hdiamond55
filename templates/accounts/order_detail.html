@@ -1,0 +1,19 @@
+{% extends 'accounts/_layout.html' %}
+{% block title %}Order {{ order.number }} | {{ site.site_name }}{% endblock %}
+{% block heading %}Order {{ order.number }}{% endblock %}
+{% block account_content %}
+<div class="panel">
+    <p>Placed {{ order.created_at|date:"j F Y, H:i" }} · <span class="status {{ order.status }}">{{ order.get_status_display }}</span> · Payment: {{ order.payment_method_label }} (<span class="status {{ order.payment_status }}">{{ order.get_payment_status_display }}</span>)</p>
+    <table class="data-table" style="margin-top:16px">
+        <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th style="text-align:right">Total</th></tr></thead>
+        {% for item in order.items.all %}<tr><td>{% if item.product %}<a href="{{ item.product.get_absolute_url }}">{{ item.product_name }}</a>{% else %}{{ item.product_name }}{% endif %}<br><small class="muted">{{ item.options }} · {{ item.sku }}</small></td><td>{{ item.quantity }}</td><td>£{{ item.unit_price|floatformat:"2g" }}</td><td style="text-align:right">£{{ item.line_total|floatformat:"2g" }}</td></tr>{% endfor %}
+        <tr><td colspan="3">Subtotal</td><td style="text-align:right">£{{ order.subtotal|floatformat:"2g" }}</td></tr>
+        {% if order.discount %}<tr><td colspan="3">Discount ({{ order.coupon_code }})</td><td style="text-align:right">−£{{ order.discount|floatformat:"2g" }}</td></tr>{% endif %}
+        <tr><td colspan="3">Delivery</td><td style="text-align:right">{% if order.shipping %}£{{ order.shipping|floatformat:"2g" }}{% else %}Free{% endif %}</td></tr>
+        <tr><td colspan="3"><strong>Total</strong></td><td style="text-align:right"><strong>£{{ order.total|floatformat:"2g" }}</strong></td></tr>
+    </table>
+    <h3 style="font-size:20px;margin-top:20px">Delivery address</h3><p>{{ order.full_name }}<br>{{ order.shipping_address }}<br>{{ order.phone }}</p>
+    {% if not order.billing_same_as_shipping %}<h3 style="font-size:20px;margin-top:20px">Billing address</h3><p>{% for line in order.billing_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</p>{% endif %}
+    <p style="margin-top:18px"><a class="btn-navy" href="{% url 'orders:invoice' order.number %}?download=1"><i class="fa-regular fa-file-pdf"></i> Download invoice</a></p>
+</div>
+{% endblock %}

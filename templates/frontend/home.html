@@ -1,0 +1,21 @@
+{% extends 'frontend/base.html' %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/style.css' %}">{% endblock %}
+{% block body_class %}page-home{% endblock %}
+
+{% block content %}
+    {# Sections in the order set in Dashboard › Homepage sections (hidden ones are skipped). #}
+    {% for section in sections %}
+    <div class="home-section home-section--{{ section.kind }}" id="{{ section.dom_id }}"{% if section.background_colour or section.background_image %} style="{% if section.background_colour %}background-color:{{ section.background_colour }};{% endif %}{% if section.background_image %}background-image:url('{{ section.background_image.url }}');background-size:cover;background-position:center;{% endif %}"{% endif %}>
+        {% if section.background_colour or section.background_image %}<style>#{{ section.dom_id }} > * { background-color: transparent !important; }</style>{% endif %}
+        {% include section.template_name %}
+    </div>
+    {% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/gsap/gsap.min.js' %}"></script>
+<script src="{% static 'vendor/gsap/ScrollTrigger.min.js' %}"></script>
+<script src="{% static 'js/file.js' %}"></script>
+<script src="{% static 'js/animation-fixes.js' %}"></script>
+{% endblock %}

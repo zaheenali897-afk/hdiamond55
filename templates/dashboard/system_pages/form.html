@@ -1,0 +1,14 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{{ object }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><div class="breadcrumb"><a href="{% url 'dashboard:system_pages' %}">Page headings &amp; texts</a> / {{ object }}</div><h1>{{ object }}</h1></div>
+</div>
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:900px" novalidate>{% csrf_token %}
+    <div class="card-body fields">{% include 'dashboard/_form_fields.html' %}</div>
+    <div class="form-actions">
+        <a href="{% url 'dashboard:system_pages' %}" class="btn btn-outline">Cancel</a>
+        <button class="btn btn-gold" type="submit"><i class="fa-solid fa-check"></i> Save</button>
+    </div>
+</form>
+{% endblock %}

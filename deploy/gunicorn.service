@@ -1,0 +1,19 @@
+# systemd service for the Django app. Copy to /etc/systemd/system/hdiamond.service, edit paths/user, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now hdiamond
+[Unit]
+Description=H Diamond Jewellery (gunicorn)
+After=network.target
+
+[Service]
+User=hdiamond
+Group=www-data
+WorkingDirectory=/srv/hdiamond/app
+EnvironmentFile=/srv/hdiamond/app/.env
+RuntimeDirectory=hdiamond
+ExecStart=/srv/hdiamond/venv/bin/gunicorn config.wsgi:application \
+    --config /srv/hdiamond/app/gunicorn.conf.py \
+    --bind unix:/run/hdiamond/gunicorn.sock --timeout 120
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

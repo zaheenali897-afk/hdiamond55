@@ -1,0 +1,75 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% if page_content.meta_title %}{{ page_content.meta_title }}{% else %}{{ site.site_name }} — Hatton Garden{% endif %}{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}{{ page_content.meta_description|default:"Engagement rings, wedding bands and fine jewellery made at our Hatton Garden workshop." }}{% endblock %}">
+    {% if site.favicon %}<link rel="icon" href="{{ site.favicon.url }}">{% endif %}
+    <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
+    {# Each page keeps its original stylesheet: style.css (home) or style2.css (other pages) #}
+    {% block page_css %}<link rel="stylesheet" href="{% static 'css/style2.css' %}">{% endblock %}
+    <link rel="stylesheet" href="{% static 'css/original-overrides.css' %}">
+    <link rel="stylesheet" href="{% static 'css/site-extra.css' %}">
+    <link rel="stylesheet" href="{% static 'css/shop.css' %}">
+    {# responsive.css only adds rules for tablets and phones; the desktop design is unchanged #}
+    <link rel="stylesheet" href="{% static 'css/responsive.css' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    {# The exact font link of your original HTML (fonts it doesn't load fall back exactly as on the original site) #}
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100;200;300;400;500;600;700;800;900&family=EB+Garamond:wght@400;500;600;700;800&family=Roboto:wght@100;300;400;500;700;900&family=Poppins:wght@100;200;300;400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>[data-href] { cursor: pointer; }</style>
+    {# Brand colours from Dashboard › Site settings #}
+    <style>
+        :root { --navy: {{ site.colour_navy }}; --gold: {{ site.colour_gold }}; --cream: {{ site.colour_cream }}; --navy-dark: {{ site.colour_dark_navy }}; }
+        .navbar, .book, .pannel1, .foot-p, .footer-price, .footer-price ul, .footer-price-p, .footer-price2, .shape, .shapeh1, #po, .btn-navy { background-color: var(--navy); }
+        .banner, .last-section2 { background-color: var(--navy-dark); }
+        .hero-section, .blogs, .blogs-box, .made, .made-box, .appointment, .accordion-box { background-color: var(--cream); }
+        .hero-content p, .hero-content h2, .blogs p, .made h2, .shape-box, .short-content p, .A-content span, .banner span { color: var(--gold); }
+        .icon-list button, .icon-list a.cta, .banner button, .banner a.cta { background-color: var(--gold); }
+    </style>
+    {% block extra_head %}{% endblock %}
+    {# Custom CSS from Dashboard › Custom CSS — loaded last, only on the pages it belongs to. #}
+    {% for block in custom_css %}<style data-custom-css="{{ block.scope }}">{{ block.css|safe }}</style>
+    {% endfor %}
+</head>
+
+<body class="{% block body_class %}{% endblock %}">
+    {% include 'frontend/_header.html' %}
+
+    {% if css_preview %}<div class="preview-note">Previewing draft CSS — only you can see this. Publish it in the dashboard to make it live.</div>{% endif %}
+    {% if messages %}
+    <div class="site-messages">{% for m in messages %}<div class="site-message {{ m.tags }}">{{ m }}</div>{% endfor %}</div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+    {% include 'frontend/_footer.html' %}
+    <script>
+        (function () {
+            // Your original buttons and header icons keep their original markup; data-href makes them work.
+            document.addEventListener('click', function (e) {
+                if (e.target.closest('a, input, label, select, textarea, form')) return;
+                var el = e.target.closest('[data-href]');
+                if (el) { e.preventDefault(); window.location.href = el.getAttribute('data-href'); }
+            });
+            document.addEventListener('keydown', function (e) {
+                var el = e.target.closest && e.target.closest('[data-href]');
+                if (el && e.key === 'Enter' && el.tagName !== 'BUTTON') window.location.href = el.getAttribute('data-href');
+            });
+            var t = document.getElementById('searchToggle'), f = document.getElementById('headerSearch');
+            if (t && f) t.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var open = f.classList.toggle('open');
+                t.setAttribute('aria-expanded', open);
+                if (open) f.querySelector('input').focus();
+            });
+        })();
+    </script>
+    <script src="{% static 'js/card-swatches.js' %}" defer></script>
+    {% if upload_request_limit %}<script src="{% static 'js/upload-limit.js' %}" data-limit="{{ upload_request_limit }}"></script>{% endif %}
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

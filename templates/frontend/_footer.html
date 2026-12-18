@@ -1,0 +1,62 @@
+{# Footer markup of your original HTML, kept as it was. Texts and links come from Dashboard › Site settings / Menus. #}
+    <footer>
+        <div class="footer-main">
+            <div class="pannel1">
+
+            <ul>
+                <p>{{ site.footer_col1_title }}</p>
+                {% for link in nav_links.footer_1 %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>
+                {% endfor %}
+            </ul>
+
+            <ul>
+                <p>{{ site.footer_col2_title }}</p>
+                {% for link in nav_links.footer_2 %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>
+                {% endfor %}
+            </ul>
+
+            <ul>
+                <p>{{ site.footer_col3_title }}</p>
+                {% for link in nav_links.footer_3 %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>
+                {% endfor %}
+            </ul>
+
+            <div class="icon-list">
+                    <ul>
+                <span>{{ site.footer_contact_title }}</span>
+                <li><a href="{% url 'appointments:book' %}" style="font-size: 18px; alignment-baseline: baseline;"><i class="fa-regular fa-clock"></i>{{ site.opening_hours }}</a>{% if site.opening_hours_note %}<pre>{{ site.opening_hours_note }}</pre>{% endif %}</li>
+                <li><a href="https://maps.google.com/?q={{ site.address|urlencode }}" target="_blank" rel="noopener" style="font-size: 18px; alignment-baseline: baseline;"><i class="fa-solid fa-location-dot"></i>{{ site.address }}</a></li>
+                <li><a href="tel:{{ site.phone|cut:' ' }}" style="font-size: 18px; alignment-baseline: baseline;"><i class="fa-solid fa-phone"></i>{{ site.phone }}</a></li>
+                <li><a href="mailto:{{ site.email }}" style="font-size: 20px; alignment-baseline: baseline;"><i class="fa-solid fa-envelope"></i>{{ site.email }}</a></li>
+             </ul>
+             <button type="button" data-href="{% url 'appointments:book' %}">{{ site.footer_button_text }}</button>
+            </div>
+
+
+            </div>
+             {% if site.footer_note %}<div class="foot-p">
+                    {{ site.footer_note }}
+                 </div>{% endif %}
+        </div>
+        <div class="footer-price">
+            <ul>
+                <li><a href="{% url 'home' %}">{{ site.copyright_text }}</a></li>
+                {% for link in nav_links.footer_bottom %}{% if forloop.first %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>
+                {% else %}<li data-href="{{ link.url }}"><a href="{{ link.url }}" aria-label="{{ link.label }}"></a>{{ link.label }}</li>
+                {% endif %}{% endfor %}
+            </ul>
+        </div>
+        {% if site.social_links %}
+        <div class="footer-social">{% for name, url in site.social_links %}<a href="{{ url }}" target="_blank" rel="noopener" aria-label="{{ name }}"><i class="fa-brands fa-{{ name }}"></i></a>{% endfor %}</div>
+        {% endif %}
+           {% if site.credit_text %}<div class="footer-price-p">
+            <p>{{ site.credit_text }}</p>
+           </div>{% endif %}
+             <div class="footer-price2">
+               <div class="footer-price2-image">
+                 {% for icon in payment_icons %}{% if icon.image %}<img src="{{ icon.image.url }}" class="price-image" alt="{{ icon.name }}">
+                 {% endif %}{% endfor %}
+               </div>
+            </div>
+
+    </footer>

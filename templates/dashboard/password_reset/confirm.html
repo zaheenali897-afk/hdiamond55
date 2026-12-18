@@ -1,0 +1,15 @@
+{% extends 'dashboard/auth_base.html' %}
+{% block title %}Choose a new password{% endblock %}
+{% block card %}
+{% if validlink %}
+<p class="muted" style="margin-bottom:18px">Choose a new password.</p>
+<form method="post">{% csrf_token %}
+    <div class="field"><label for="id_new_password1">New password</label><input class="input" type="password" name="new_password1" id="id_new_password1" required autocomplete="new-password">{{ form.new_password1.errors }}
+        <div class="help">{{ form.new_password1.help_text|safe }}</div></div>
+    <div class="field"><label for="id_new_password2">Confirm new password</label><input class="input" type="password" name="new_password2" id="id_new_password2" required autocomplete="new-password">{{ form.new_password2.errors }}</div>
+    <button class="btn btn-gold" type="submit">Set new password</button>
+</form>
+{% else %}
+<p style="margin-top:8px">This reset link is invalid or has already been used. Please <a href="{% url 'dashboard:password_reset' %}">request a new one</a>.</p>
+{% endif %}
+{% endblock %}

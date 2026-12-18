@@ -1,0 +1,78 @@
+{% extends 'dashboard/base.html' %}
+{% load humanize %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Good to see you, {{ request.user.first_name|default:request.user.username }}</h1>
+        <p>{{ now|date:"l j F Y" }} — here is how the shop is doing.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a href="{% url 'dashboard:order_list' %}" class="btn btn-outline"><i class="fa-solid fa-bag-shopping"></i> Orders</a>
+        <a href="{% url 'dashboard:product_add' %}" class="btn btn-gold"><i class="fa-solid fa-plus"></i> Add product</a>
+    </div>
+</div>
+
+<div class="stats">
+    {% for s in stats %}
+    <a class="card stat" href="{{ s.url }}"><i class="fa-solid {{ s.icon }}"></i><div><strong>{{ s.value }}</strong><span>{{ s.label }}</span></div></a>
+    {% endfor %}
+</div>
+
+<div class="grid-2" style="margin-bottom:18px">
+    <div class="card">
+        <div class="card-head"><h2>Sales — last 30 days</h2><span class="muted">£{{ month_total|floatformat:2|intcomma }} · {{ month_orders }} order{{ month_orders|pluralize }}</span></div>
+        <div class="card-body">
+            <div class="chart" role="img" aria-label="Daily revenue for the last 30 days">
+                {% for d in days %}<div class="col"><span style="height:{{ d.height }}%"></span><div class="tip">{{ d.date|date:"j M" }}: £{{ d.revenue|floatformat:2|intcomma }} ({{ d.orders }})</div></div>{% endfor %}
+            </div>
+            <div class="chart-axis"><span>{{ days.0.date|date:"j M" }}</span><span>{{ days.14.date|date:"j M" }}</span><span>Today</span></div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-head"><h2>Orders by status</h2></div>
+        <div class="card-body bars">
+            {% for s in by_status %}
+            <a class="bar-row" href="{% url 'dashboard:order_list' %}?status={{ s.key }}" style="color:inherit"><span>{{ s.label }}</span><div class="bar-track"><div class="bar-fill" style="width:{{ s.pct }}%"></div></div><strong>{{ s.n }}</strong></a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:18px">
+    <div class="card">
+        <div class="card-head"><h2>Recent orders</h2><a href="{% url 'dashboard:order_list' %}">View all</a></div>
+        <div class="table-wrap"><table class="table"><tbody>
+            {% for o in recent_orders %}
+            <tr><td><a href="{% url 'dashboard:order_detail' o.pk %}"><strong>{{ o.number }}</strong></a><br><small class="muted">{{ o.full_name }}</small></td>
+                <td class="hide-sm">{{ o.created_at|naturaltime }}</td>
+                <td>£{{ o.total|floatformat:2|intcomma }}</td>
+                <td><span class="badge status-{{ o.status }}">{{ o.get_status_display }}</span></td></tr>
+            {% empty %}<tr><td class="empty"><i class="fa-solid fa-bag-shopping"></i>No orders yet.</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+    <div class="card">
+        <div class="card-head"><h2>Best sellers</h2></div>
+        <div class="table-wrap"><table class="table"><tbody>
+            {% for p in top_products %}<tr><td>{{ p.product_name }}</td><td style="text-align:right">{{ p.qty }} sold</td></tr>
+            {% empty %}<tr><td class="empty">Sales will show here.</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-head"><h2>Upcoming appointments</h2><a href="{% url 'dashboard:resource_list' 'appointments' %}">All</a></div>
+        <div class="table-wrap"><table class="table"><tbody>
+            {% for a in upcoming %}<tr><td><a href="{% url 'dashboard:resource_edit' 'appointments' a.pk %}">{{ a.name }}</a><br><small class="muted">{{ a.get_kind_display }}</small></td><td>{{ a.date|date:"D j M" }} · {{ a.time }}</td><td><span class="badge status-{{ a.status }}">{{ a.get_status_display }}</span></td></tr>
+            {% empty %}<tr><td class="empty"><i class="fa-regular fa-calendar"></i>No upcoming appointments.</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+    <div class="card">
+        <div class="card-head"><h2>Needs attention</h2></div>
+        <div class="table-wrap"><table class="table"><tbody>
+            {% if pending_reviews %}<tr><td><a href="{% url 'dashboard:review_list' %}?status=pending">{{ pending_reviews }} review{{ pending_reviews|pluralize }} waiting for approval</a></td></tr>{% endif %}
+            {% for p in low_stock %}<tr><td><a href="{% url 'dashboard:product_edit' p.pk %}">{{ p.name }}</a> <span class="badge {% if p.stock_quantity == 0 %}red{% else %}amber{% endif %}" style="float:right">{{ p.stock_quantity }} in stock</span></td></tr>{% endfor %}
+            {% if not pending_reviews and not low_stock %}<tr><td class="empty"><i class="fa-solid fa-circle-check"></i>All clear.</td></tr>{% endif %}
+        </tbody></table></div>
+    </div>
+</div>
+{% endblock %}

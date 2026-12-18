@@ -1,0 +1,21 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{% if object.pk %}Edit variation{% else %}Add variation{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="breadcrumb"><a href="{% url 'dashboard:product_list' %}">Products</a> / <a href="{% url 'dashboard:product_edit' product.pk %}#variations">{{ product.name }}</a> / {% if object.pk %}Edit variation{% else %}Add variation{% endif %}</div>
+        <h1>{% if object.pk %}{{ object.label }}{% else %}Add a variation{% endif %}</h1>
+        <p>Choose one option for each attribute. Each combination can exist only once and needs its own SKU.</p>
+    </div>
+</div>
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:900px" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}<ul class="messages" style="margin:16px 20px 0"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
+    <div class="card-body fields">{% include 'dashboard/_form_fields.html' %}</div>
+    <div class="form-actions">
+        {% if object.pk %}<a href="{% url 'dashboard:variation_delete' product.pk object.pk %}" class="btn btn-outline" style="margin-right:auto;color:var(--danger)"><i class="fa-regular fa-trash-can"></i> Delete</a>{% endif %}
+        <a href="{% url 'dashboard:product_edit' product.pk %}#variations" class="btn btn-outline">Cancel</a>
+        <button type="submit" name="save_add" class="btn btn-outline">Save &amp; add another</button>
+        <button class="btn btn-gold" type="submit"><i class="fa-solid fa-check"></i> Save variation</button>
+    </div>
+</form>
+{% endblock %}

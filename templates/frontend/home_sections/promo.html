@@ -1,0 +1,12 @@
+{% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
+{% if cards.promo %}
+<div class="bg-section">
+    {% for c in cards.promo %}<div class="{% cycle 'image3' 'image4' %}">
+        <img src="{{ c.image|src }}" class="image3" alt="{{ c.title }}">
+        <h1>{{ c.title }}</h1>
+        <p>{{ c.text }}</p>
+        {% if c.button_text %}<button type="button" data-href="{{ c.url|default:'/shop/' }}">{{ c.button_text }}</button>{% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}

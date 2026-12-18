@@ -1,0 +1,20 @@
+{% extends 'frontend/base.html' %}
+{% block title %}Journal | {{ site.site_name }}{% endblock %}
+{% block content %}
+<div class="shop-page">
+    {% if page_content.image %}<img class="page-hero-image" src="{{ page_content.image.url }}" alt="">{% endif %}
+    <p class="eyebrow">{{ page_content.eyebrow|default:"Stories from the bench" }}</p><h1>{{ page_content.heading|default:"Journal" }}</h1>
+    <p class="page-intro">{{ page_content.intro|default:"Guides, workshop notes and buying advice." }}</p>
+    {% if posts %}
+    <div class="post-grid">
+        {% for post in posts %}
+        <a class="post-card" href="{{ post.get_absolute_url }}">
+            {% if post.image %}<img src="{{ post.image.url }}" alt="{{ post.title }}" loading="lazy">{% else %}<span class="ph"></span>{% endif %}
+            <div class="pc-body"><small class="muted">{{ post.published_at|date:"j F Y" }}</small><h3>{{ post.title }}</h3><p class="muted">{{ post.excerpt|default:post.body|truncatewords:24 }}</p></div>
+        </a>
+        {% endfor %}
+    </div>
+    {% include 'frontend/_pager.html' %}
+    {% else %}<div class="empty-state"><i class="fa-regular fa-newspaper"></i>No articles yet.</div>{% endif %}
+</div>
+{% endblock %}

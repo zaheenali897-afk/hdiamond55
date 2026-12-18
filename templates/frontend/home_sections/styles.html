@@ -1,0 +1,16 @@
+{% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
+{% if cards.styles %}
+<div class="grid-p">
+            <h1>{{ home.styles_title }}</h1>
+            <p>{{ home.styles_subtitle }}</p>
+        </div>
+  <div class="GRID">{% for c in cards.styles %}{% if forloop.counter0|divisibleby:4 %}  <div class="ring-grid">
+{% endif %}
+        <div class="ring"{% if c.url %} data-href="{{ c.url }}" role="link" tabindex="0"{% endif %}>
+            <img src="{{ c.image|src }}" class="ring-image" alt="{{ c.title }}">
+            <p>{{ c.title }}</p>
+        </div>
+{% if forloop.counter|divisibleby:4 or forloop.last %}    </div>
+{% endif %}{% endfor %}
+    </div>
+{% endif %}

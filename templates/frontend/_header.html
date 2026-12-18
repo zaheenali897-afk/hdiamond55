@@ -1,0 +1,49 @@
+{% load static %}{# Header markup of your original index.html / singleproduct.html, kept as it was. data-href makes each item work. #}
+    <header>
+        <div class="navbar">
+            <p>{{ site.announcement_left }}</p>
+            <p>{{ site.announcement_center }}</p>
+            <p data-href="tel:{{ site.phone|cut:' ' }}"><i class="fa-solid fa-phone"></i>
+                {{ site.phone }}</p>
+        </div>
+        <div class="nav-bar">
+            <div class="book" data-href="{{ site.header_button_url }}" role="link" tabindex="0">
+                {{ site.header_button_text }}
+            </div>
+            <div class="logo">
+                <a href="{% url 'home' %}"><img src="{% if site.logo %}{{ site.logo.url }}{% else %}data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=={% endif %}" alt="{{ site.site_name }}" class="logo"></a>
+            </div>
+            <div class="list" ></div>
+            <div class="icon-box">
+                <div class="search" ><i class="fa-solid fa-magnifying-glass" id="searchToggle" role="button" tabindex="0" aria-label="Search" aria-expanded="false"></i>
+                    <form class="header-search" id="headerSearch" action="{% url 'products:shop' %}" method="get" role="search">
+                        <input type="search" name="q" placeholder="Search rings, diamonds…" aria-label="Search products">
+                        <button type="submit">Search</button>
+                    </form>
+                </div>
+                <div class="wish" data-href="{% url 'wishlist:list' %}" role="link" tabindex="0"><i class="fa-regular fa-heart"></i>
+                    <p>wishlist{% if wishlist_count %} ({{ wishlist_count }}){% endif %}</p>
+                </div>
+                <div class="acount" data-href="{% if user.is_authenticated %}{% url 'customers:account' %}{% else %}{% url 'customers:login' %}{% endif %}" role="link" tabindex="0"><i class="fa-regular fa-user"></i>
+                    <p>Account</p>
+                </div>
+                <div class="bag" data-href="{% url 'cart:detail' %}" role="link" tabindex="0">
+                    <div class="bag"><i class="fa-solid fa-basket-shopping"></i>
+                        <p>bag ({{ cart_count }})</p>
+                    </div>
+
+                </div>
+            </div>
+
+
+        </div>
+        <div class="nav-menu-box">
+            <div class="nav-menu">
+                <ul>
+                        {% for link in nav_links.header %}<li><a href="{{ link.url }}"{% if link.open_in_new_tab %} target="_blank" rel="noopener"{% endif %}>{{ link.label|upper }}</a></li>
+                        {% endfor %}
+                    </ul>
+            </div>
+
+                </div>
+    </header>

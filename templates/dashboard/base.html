@@ -1,0 +1,169 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Dashboard{% endblock %} · H Diamond Admin</title>
+    <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+    {% if dashboard_theme %}<style id="dashboard-theme">:root { {% for var, value in dashboard_theme.css_variables %} {{ var }}: {{ value }};{% endfor %} }</style>{% endif %}
+    {% if dashboard_custom_css %}<style id="dashboard-custom-css">{{ dashboard_custom_css|safe }}</style>{% endif %}
+    {% block head %}{% endblock %}
+</head>
+<body class="dash">
+{% with url=request.resolver_match.url_name res=request.resolver_match.kwargs.resource %}
+<aside class="dash-sidebar" id="sidebar">
+    <div class="dash-brand">
+        <a href="{% url 'dashboard:home' %}">H Diamond</a>
+        <small>Admin dashboard</small>
+    </div>
+    <nav class="dash-nav">
+        <a href="{% url 'dashboard:home' %}" class="{% if url == 'home' %}active{% endif %}"><i class="fa-solid fa-chart-pie"></i>Overview</a>
+        <h4>Sales</h4>
+        <a href="{% url 'dashboard:order_list' %}" class="{% if 'order' in url %}active{% endif %}"><i class="fa-solid fa-bag-shopping"></i>Orders{% if badge.orders %}<b class="count">{{ badge.orders }}</b>{% endif %}</a>
+        <a href="{% url 'dashboard:customer_list' %}" class="{% if 'customer' in url %}active{% endif %}"><i class="fa-solid fa-users"></i>Customers</a>
+        <a href="{% url 'dashboard:resource_list' 'coupons' %}" class="{% if res == 'coupons' %}active{% endif %}"><i class="fa-solid fa-ticket"></i>Coupons</a>
+        <a href="{% url 'dashboard:resource_list' 'appointments' %}" class="{% if res == 'appointments' %}active{% endif %}"><i class="fa-regular fa-calendar-check"></i>Appointments{% if badge.appointments %}<b class="count">{{ badge.appointments }}</b>{% endif %}</a>
+        <a href="{% url 'dashboard:message_list' %}" class="{% if 'message' in url %}active{% endif %}"><i class="fa-regular fa-envelope"></i>Contact messages{% if badge.messages %}<b class="count">{{ badge.messages }}</b>{% endif %}</a>
+        <h4>Catalogue</h4>
+        <a href="{% url 'dashboard:product_list' %}" class="{% if 'product' in url and url != 'product_page_settings' %}active{% endif %}"><i class="fa-regular fa-gem"></i>Products</a>
+        <a href="{% url 'dashboard:variation_list' %}" class="{% if 'variation' in url %}active{% endif %}"><i class="fa-solid fa-code-branch"></i>Product variations</a>
+        <a href="{% url 'dashboard:attribute_list' %}" class="{% if 'attribute' in url %}active{% endif %}"><i class="fa-solid fa-tags"></i>Attributes</a>
+        <a href="{% url 'dashboard:resource_list' 'categories' %}" class="{% if res == 'categories' %}active{% endif %}"><i class="fa-solid fa-layer-group"></i>Categories</a>
+        <a href="{% url 'dashboard:resource_list' 'colours' %}" class="{% if res == 'colours' %}active{% endif %}"><i class="fa-solid fa-palette"></i>Metal colours</a>
+        <a href="{% url 'dashboard:diamond_shapes' %}" class="{% if res == 'shapes' %}active{% endif %}"><i class="fa-solid fa-diamond"></i>Diamond shapes</a>
+        <a href="{% url 'dashboard:resource_list' 'sizes' %}" class="{% if res == 'sizes' %}active{% endif %}"><i class="fa-solid fa-ring"></i>Ring sizes</a>
+        <a href="{% url 'dashboard:resource_list' 'stones' %}" class="{% if res == 'stones' %}active{% endif %}"><i class="fa-regular fa-gem"></i>Stone options</a>
+        <a href="{% url 'dashboard:resource_list' 'tags' %}" class="{% if res == 'tags' %}active{% endif %}"><i class="fa-solid fa-hashtag"></i>Tags</a>
+        <a href="{% url 'dashboard:review_list' %}" class="{% if 'review' in url %}active{% endif %}"><i class="fa-solid fa-star-half-stroke"></i>Reviews{% if badge.reviews %}<b class="count">{{ badge.reviews }}</b>{% endif %}</a>
+        <h4>Homepage</h4>
+        <a href="{% url 'dashboard:homepage' %}" class="{% if url == 'homepage' %}active{% endif %}"><i class="fa-solid fa-house"></i>Homepage settings</a>
+        <a href="{% url 'dashboard:home_sections' %}" class="{% if 'home_section' in url %}active{% endif %}"><i class="fa-solid fa-bars-staggered"></i>Homepage sections</a>
+        <a href="{% url 'dashboard:resource_list' 'sections' %}" class="{% if res == 'sections' %}active{% endif %}"><i class="fa-solid fa-table-cells-large"></i>Homepage cards</a>
+        <a href="{% url 'dashboard:resource_list' 'home-products' %}" class="{% if res == 'home-products' %}active{% endif %}"><i class="fa-solid fa-gem"></i>Homepage product cards</a>
+        <h4>Website</h4>
+        <a href="{% url 'dashboard:page_list' %}" class="{% if url == 'page_list' or url == 'page_add' or url == 'page_edit' or url == 'page_delete' %}active{% endif %}"><i class="fa-solid fa-file-lines"></i>Website pages</a>
+        <a href="{% url 'dashboard:system_pages' %}" class="{% if 'system_page' in url %}active{% endif %}"><i class="fa-solid fa-heading"></i>Page headings &amp; texts</a>
+        <a href="{% url 'dashboard:resource_list' 'links' %}" class="{% if res == 'links' %}active{% endif %}"><i class="fa-solid fa-link"></i>Menus &amp; footer links</a>
+        <a href="{% url 'dashboard:footer_settings' %}" class="{% if url == 'footer_settings' %}active{% endif %}"><i class="fa-solid fa-shoe-prints"></i>Footer settings</a>
+        <a href="{% url 'dashboard:product_page_settings' %}" class="{% if url == 'product_page_settings' %}active{% endif %}"><i class="fa-solid fa-store"></i>Product page settings</a>
+        <a href="{% url 'dashboard:resource_list' 'faqs' %}" class="{% if res == 'faqs' %}active{% endif %}"><i class="fa-solid fa-circle-question"></i>FAQs</a>
+        <a href="{% url 'dashboard:resource_list' 'posts' %}" class="{% if res == 'posts' %}active{% endif %}"><i class="fa-solid fa-newspaper"></i>Journal</a>
+        <a href="{% url 'dashboard:resource_list' 'payment-icons' %}" class="{% if res == 'payment-icons' %}active{% endif %}"><i class="fa-solid fa-credit-card"></i>Payment icons</a>
+        <h4>Settings</h4>
+        <a href="{% url 'dashboard:site_settings' %}" class="{% if url == 'site_settings' %}active{% endif %}"><i class="fa-solid fa-sliders"></i>Site settings</a>
+        <a href="{% url 'dashboard:appearance' %}" class="{% if url == 'appearance' %}active{% endif %}"><i class="fa-solid fa-brush"></i>Appearance settings</a>
+        {% if perms.dashboard.change_dashboardtheme %}<a href="{% url 'dashboard:theme' %}" class="{% if url == 'theme' %}active{% endif %}"><i class="fa-solid fa-fill-drip"></i>Dashboard theme</a>{% endif %}
+        {% if perms.website.change_customstyle %}<a href="{% url 'dashboard:css_list' %}" class="{% if 'css' in url %}active{% endif %}"><i class="fa-brands fa-css3-alt"></i>Custom CSS</a>{% endif %}
+        <a href="{% url 'dashboard:password' %}" class="{% if url == 'password' %}active{% endif %}"><i class="fa-solid fa-key"></i>Password</a>
+        <h4>Shortcuts</h4>
+        <a href="{% url 'home' %}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i>View website</a>
+        {% if request.user.is_superuser %}<a href="{% url 'admin:index' %}"><i class="fa-solid fa-screwdriver-wrench"></i>Django admin (users &amp; permissions)</a>{% endif %}
+    </nav>
+</aside>
+{% endwith %}
+<div class="overlay" id="overlay"></div>
+<div class="dash-main">
+    <header class="dash-topbar">
+        <button class="menu-toggle" id="menuToggle" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+        <form class="dash-search" action="{% url 'dashboard:order_list' %}" method="get" role="search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" name="q" placeholder="Find an order by number, name or email…" value="{{ request.GET.q|default:'' }}">
+        </form>
+        <div class="dash-user">
+            <span class="name">{{ request.user.get_full_name|default:request.user.username }}</span>
+            <span class="avatar">{{ request.user.username|first|upper }}</span>
+            <form action="{% url 'dashboard:logout' %}" method="post">{% csrf_token %}
+                <button class="icon-btn" title="Log out" aria-label="Log out"><i class="fa-solid fa-right-from-bracket"></i></button>
+            </form>
+        </div>
+    </header>
+    <main class="dash-content{% block main_class %}{% endblock %}">
+        {% if messages %}
+        <ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+</div>
+<div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <h2 id="confirmTitle">Please confirm</h2>
+        <p id="confirmText"></p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-outline" data-confirm-cancel>Cancel</button>
+            <button type="button" class="btn btn-gold" id="confirmOk">Yes, continue</button>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        // Optional colour fields: a text box (can be left empty) plus a colour picker that fills it in.
+        document.querySelectorAll('input[data-colour-text]').forEach(function (text) {
+            var wrap = document.createElement('div');
+            wrap.className = 'colour-pair';
+            text.parentNode.insertBefore(wrap, text);
+            wrap.appendChild(text);
+            var picker = document.createElement('input');
+            picker.type = 'color';
+            picker.setAttribute('aria-label', 'Pick a colour');
+            picker.value = /^#[0-9a-f]{6}$/i.test(text.value) ? text.value : '#ffffff';
+            wrap.appendChild(picker);
+            picker.addEventListener('input', function () { text.value = picker.value.toUpperCase(); });
+            text.addEventListener('input', function () { if (/^#[0-9a-f]{6}$/i.test(text.value)) picker.value = text.value; });
+        });
+        // Buttons/links with data-confirm open a confirmation dialog before doing something important.
+        var modal = document.getElementById('confirmModal');
+        var pending = null;
+        function closeModal() { modal.hidden = true; pending = null; }
+        document.addEventListener('click', function (e) {
+            var el = e.target.closest('[data-confirm]');
+            if (!el) return;
+            if (el.dataset.confirmed === '1') { el.dataset.confirmed = ''; return; }  // second click = confirmed
+            e.preventDefault(); e.stopPropagation();
+            pending = el;
+            document.getElementById('confirmText').textContent = el.getAttribute('data-confirm');
+            var danger = /delete|remove|reset|discard|block|cancel/i.test(el.getAttribute('data-confirm') + ' ' + el.textContent);
+            var ok = document.getElementById('confirmOk');
+            ok.className = 'btn ' + (danger ? 'btn-danger' : 'btn-gold');
+            modal.hidden = false; ok.focus();
+        }, true);
+        document.getElementById('confirmOk').addEventListener('click', function () {
+            var el = pending; closeModal();
+            if (!el) return;
+            el.dataset.confirmed = '1';
+            if (el.tagName === 'A' && el.href) { window.location.href = el.href; return; }
+            el.click();
+        });
+        document.querySelectorAll('[data-confirm-cancel]').forEach(function (b) { b.addEventListener('click', closeModal); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+        // Loading state: show that a form is being sent and stop double submissions.
+        document.addEventListener('submit', function (e) {
+            if (e.defaultPrevented) return;
+            var btn = e.submitter;
+            if (!btn || btn.formTarget === '_blank' || e.target.target === '_blank') return;
+            setTimeout(function () { btn.classList.add('is-loading'); btn.disabled = true; }, 0);
+            setTimeout(function () { btn.classList.remove('is-loading'); btn.disabled = false; }, 8000);
+        });
+        // Preview any image before it is uploaded.
+        document.querySelectorAll('input[type=file]').forEach(function (input) {
+            if (input.closest('.upload-box, .wc-edit')) return;  // the product editor shows its own previews
+            input.addEventListener('change', function () {
+                var old = input.parentNode.querySelector('.file-preview'); if (old) old.remove();
+                var file = input.files && input.files[0];
+                if (!file || !file.type.startsWith('image/')) return;
+                var img = document.createElement('img'); img.className = 'file-preview'; img.alt = 'Preview of ' + file.name;
+                img.src = URL.createObjectURL(file); input.insertAdjacentElement('afterend', img);
+            });
+        });
+        var body = document.body;
+        document.getElementById('menuToggle').addEventListener('click', function () { body.classList.toggle('nav-open'); });
+        document.getElementById('overlay').addEventListener('click', function () { body.classList.remove('nav-open'); });
+    })();
+</script>
+{% if upload_request_limit %}<script src="{% static 'js/upload-limit.js' %}" data-limit="{{ upload_request_limit }}"></script>{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

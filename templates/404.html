@@ -1,0 +1,11 @@
+{% extends 'frontend/base.html' %}
+{% block title %}Page not found | {{ site.site_name }}{% endblock %}
+{% block content %}
+<div class="shop-page" style="text-align:center;padding:80px 20px">
+    <p class="eyebrow">Error 404</p>
+    <h1>We couldn't find that page</h1>
+    <p class="page-intro">It may have moved, or the link may be mistyped.</p>
+    <p style="margin-top:22px"><a class="btn-navy" style="display:inline-block;padding:12px 26px;text-decoration:none" href="{% url 'home' %}">Back to the homepage</a>
+       &nbsp; <a href="{% url 'products:shop' %}">Visit the shop</a></p>
+</div>
+{% endblock %}

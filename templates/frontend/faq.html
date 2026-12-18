@@ -1,0 +1,19 @@
+{% extends 'frontend/base.html' %}
+{% block title %}{{ page_content.heading|default:"FAQs" }} | {{ site.site_name }}{% endblock %}
+{% block meta_description %}{{ page_content.meta_description|default:"Answers to common questions about our rings, orders and appointments." }}{% endblock %}
+{% block body_class %}page-faq{% endblock %}
+{% block content %}
+<div class="shop-page">
+    {% include 'frontend/_page_header.html' with default_heading="Questions, answered" %}
+    {% for group in faq_groups %}
+    <section class="faq-page-group">
+        <h2>{{ group.title }}</h2>
+        {% for faq in group.items %}
+        <details class="faq-item"><summary>{{ faq.question }}</summary><div class="faq-answer">{{ faq.answer|linebreaks }}</div></details>
+        {% endfor %}
+    </section>
+    {% empty %}
+    <p class="empty-note">No questions have been added yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}

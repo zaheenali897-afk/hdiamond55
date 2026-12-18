@@ -1,0 +1,14 @@
+<div class="custom-gallery">
+    {% if section.eyebrow %}<span class="cs-eyebrow">{{ section.eyebrow }}</span>{% endif %}
+    {% if section.heading %}<h2>{{ section.heading }}</h2>{% endif %}
+    {% for p in section.paragraphs %}<p class="cg-text">{{ p }}</p>{% endfor %}
+    <div class="cg-grid">
+        {% for img in section.images.all %}
+        <figure>
+            {% if img.link_url %}<a href="{{ img.link_url }}">{% endif %}<img src="{{ img.image.url }}" alt="{{ img.alt_text|default:img.caption }}" loading="lazy">{% if img.link_url %}</a>{% endif %}
+            {% if img.caption %}<figcaption>{{ img.caption }}</figcaption>{% endif %}
+        </figure>
+        {% endfor %}
+    </div>
+    {% if section.button_text %}<a class="cta cs-button" href="{{ section.button_url|default:'#' }}">{{ section.button_text }}</a>{% endif %}
+</div>

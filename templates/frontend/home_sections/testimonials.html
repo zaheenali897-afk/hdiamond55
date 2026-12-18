@@ -1,0 +1,17 @@
+{# Only APPROVED reviews are ever shown here. #}
+{% if testimonials %}
+<div class="home-testimonials">
+    <p class="ht-eyebrow">{{ section.eyebrow|default:"Kind words" }}</p>
+    <h2>{{ section.heading|default:"What our clients say" }}</h2>
+    <div class="ht-grid">
+        {% for r in testimonials %}
+        <figure class="ht-card">
+            <div class="ht-stars" aria-label="{{ r.rating }} out of 5">{{ r.stars }}</div>
+            <h3>{{ r.title }}</h3>
+            <blockquote>{{ r.body|truncatechars:260 }}</blockquote>
+            <figcaption>{{ r.display_name }} · <a href="{{ r.product.get_absolute_url }}">{{ r.product.name }}</a></figcaption>
+        </figure>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}

@@ -1,0 +1,14 @@
+{% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
+{% if shapes %}
+     <div class="shapeh1">
+        <h1>{{ home.shapes_title }}</h1>
+     </div>
+    <div class="shape">
+    {% for s in shapes %}
+    <div class="shape-box" data-href="{% url 'products:shop' %}?shape={{ s.slug }}" role="link" tabindex="0">
+        <img src="{{ s.image|src }}" class="shape-image" alt="{{ s.name }}">
+        <p>{{ s.name|upper }}</p>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}

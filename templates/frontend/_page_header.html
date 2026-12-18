@@ -1,0 +1,5 @@
+{# Heading / intro / optional banner of a built-in page — edited in Dashboard › Page headings & texts. #}
+{% if page_content.eyebrow %}<p class="eyebrow">{{ page_content.eyebrow }}</p>{% endif %}
+{% if page_content.image %}<img class="page-hero-image" src="{{ page_content.image.url }}" alt="">{% endif %}
+<h1 class="page-title">{{ page_content.heading|default:default_heading }}</h1>
+{% if page_content.intro %}<p class="page-intro">{{ page_content.intro|linebreaksbr }}</p>{% endif %}

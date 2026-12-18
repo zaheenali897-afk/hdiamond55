@@ -1,0 +1,19 @@
+{% extends 'frontend/base.html' %}
+{% block title %}Wishlist | {{ site.site_name }}{% endblock %}
+{% block content %}
+<div class="shop-page">
+    {% if page_content.eyebrow %}<p class="eyebrow">{{ page_content.eyebrow }}</p>{% endif %}<h1>{{ page_content.heading|default:"Your wishlist" }}</h1>
+    {% if page_content.intro %}<p class="page-intro">{{ page_content.intro|linebreaksbr }}</p>{% endif %}
+    <p class="page-intro">{{ items|length }} saved piece{{ items|length|pluralize }}.</p>
+    {% if items %}
+    <div class="product-cards" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        {% for item in items %}{% with p=item.product %}
+        <div>
+            {% include 'frontend/_product_card.html' %}
+            <form method="post" action="{% url 'wishlist:toggle' p.pk %}" style="text-align:center">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="link-btn danger" style="font-size:13px">Remove</button></form>
+        </div>
+        {% endwith %}{% endfor %}
+    </div>
+    {% else %}<div class="empty-state"><i class="fa-regular fa-heart"></i>Nothing saved yet. Tap “Add to Wishlist” on any piece.<br><br><a class="btn-navy" href="{% url 'products:shop' %}">Browse the collection</a></div>{% endif %}
+</div>
+{% endblock %}

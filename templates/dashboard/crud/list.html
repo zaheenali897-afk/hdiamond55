@@ -1,0 +1,54 @@
+{% extends 'dashboard/base.html' %}
+{% load dashboard_tags %}
+{% block title %}{{ resource.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>{{ resource.title }}</h1>{% if resource.intro %}<p>{{ resource.intro }}</p>{% endif %}</div>
+    {% if resource.can_add %}<a href="{% url 'dashboard:resource_add' resource.slug %}{% if filters.section %}?section={{ filters.section }}{% elif filters.location %}?location={{ filters.location }}{% elif filters.group %}?group={{ filters.group }}{% endif %}" class="btn btn-gold"><i class="fa-solid fa-plus"></i> Add {{ resource.singular }}</a>{% endif %}
+</div>
+<div class="card">
+    {% if resource.search or filter_options %}
+    <form class="filters" method="get">
+        {% if resource.search %}<input class="input grow" type="search" name="q" value="{{ filters.q|default:'' }}" placeholder="Search {{ resource.title|lower }}">{% endif %}
+        {% for f in filter_options %}
+        <select class="input" name="{{ f.name }}" onchange="this.form.submit()">
+            <option value="">{{ f.label }}: all</option>
+            {% for value, label in f.choices %}<option value="{{ value }}" {% if f.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        {% endfor %}
+        <button class="btn" type="submit"><i class="fa-solid fa-filter"></i> Filter</button>
+        {% if querystring %}<a class="btn btn-outline" href="{% url 'dashboard:resource_list' resource.slug %}">Clear</a>{% endif %}
+    </form>
+    {% endif %}
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr>{% for attr, label in resource.columns %}<th>{{ label }}</th>{% endfor %}<th></th></tr></thead>
+            <tbody>
+            {% for item in items %}
+            <tr>
+                {% for attr, label in resource.columns %}
+                <td>
+                    {% if attr in resource.toggles %}
+                    <form method="post" action="{% url 'dashboard:resource_toggle' resource.slug item.pk attr %}">{% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button class="toggle-pill badge {% if item|get_attr:attr %}green{% endif %}" title="Click to switch">{% if item|get_attr:attr %}Yes{% else %}No{% endif %}</button>
+                    </form>
+                    {% elif attr == link_col %}
+                    <a href="{% url 'dashboard:resource_edit' resource.slug item.pk %}"><strong>{% cell item attr %}</strong></a>
+                    {% else %}{% cell item attr %}{% endif %}
+                </td>
+                {% endfor %}
+                <td><div class="actions">
+                    <a class="icon-btn" href="{% url 'dashboard:resource_edit' resource.slug item.pk %}" title="Edit"><i class="fa-regular fa-pen-to-square"></i></a>
+                    <a class="icon-btn danger" href="{% url 'dashboard:resource_delete' resource.slug item.pk %}" title="Delete"><i class="fa-regular fa-trash-can"></i></a>
+                </div></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="{{ resource.columns|length|add:1 }}" class="empty"><i class="fa-solid {{ resource.icon }}"></i>Nothing here yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'dashboard/_pagination.html' %}
+</div>
+{% endblock %}

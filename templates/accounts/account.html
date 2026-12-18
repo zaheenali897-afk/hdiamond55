@@ -1,0 +1,19 @@
+{% extends 'accounts/_layout.html' %}
+{% block title %}My account | {{ site.site_name }}{% endblock %}
+{% block heading %}Hello, {{ user.first_name|default:user.username }}{% endblock %}
+{% block account_content %}
+<div class="cards-2">
+    <div class="panel"><h2>My details</h2><p>{{ user.get_full_name }}<br>{{ user.email }}</p><p style="margin-top:10px"><a href="{% url 'customers:profile' %}">Edit details</a></p></div>
+    <div class="panel"><h2>Default address</h2>{% if default_address %}<p>{{ default_address.full_name }}<br>{{ default_address.line1 }}<br>{{ default_address.city }} {{ default_address.postcode }}</p>{% else %}<p class="muted">No address saved yet.</p>{% endif %}<p style="margin-top:10px"><a href="{% url 'customers:addresses' %}">Manage addresses</a></p></div>
+</div>
+<div class="panel" style="margin-top:18px">
+    <h2>Recent orders</h2>
+    {% include 'accounts/_orders_table.html' %}
+    {% if orders %}<p style="margin-top:12px"><a href="{% url 'customers:orders' %}">See all orders</a></p>{% endif %}
+</div>
+{% if appointments %}
+<div class="panel" style="margin-top:18px"><h2>Appointments</h2>
+    <table class="data-table">{% for a in appointments %}<tr><td>{{ a.date|date:"D j M Y" }} at {{ a.time }}</td><td>{{ a.get_kind_display }}</td><td><span class="status {{ a.status }}">{{ a.get_status_display }}</span></td></tr>{% endfor %}</table>
+</div>
+{% endif %}
+{% endblock %}

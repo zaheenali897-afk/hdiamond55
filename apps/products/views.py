@@ -1,0 +1,249 @@
+import hashlib
+from datetime import timedelta
+from decimal import Decimal, InvalidOperation
+
+from django.conf import settings
+from django.contrib import messages
+from django.db.models import Avg, Count, Q
+from django.utils import timezone
+from django.shortcuts import get_object_or_404, redirect
+from django.views.decorators.http import require_POST
+from django.views.generic import DetailView, ListView
+
+from .forms import AddToCartForm, ReviewForm
+from .models import Category, MetalColour, Product, ProductVariation, Review
+from .shapes import products_with_shape, shape_values
+
+
+class ShopView(ListView):
+    """Product listing: /shop/ and /shop/category/<slug>/ with search, filters and sorting."""
+
+    template_name = "products/shop.html"
+    context_object_name = "products"
+    paginate_by = 12
+    SORTS = {
+        "featured": ("-is_featured", "-created_at"),
+        "newest": ("-created_at",),
+        "price_low": ("regular_price",),
+        "price_high": ("-regular_price",),
+        "name": ("name",),
+    }
+
+    def get_queryset(self):
+        qs = Product.objects.active().select_related("category").prefetch_related("metal_colours")
+        g = self.request.GET
+        self.category = None
+        if slug := self.kwargs.get("slug"):
+            self.category = get_object_or_404(Category, slug=slug, is_active=True)
+            ids = [self.category.pk] + list(self.category.children.values_list("pk", flat=True))
+            qs = qs.filter(category_id__in=ids)
+        if q := g.get("q", "").strip():
+            qs = qs.filter(Q(name__icontains=q) | Q(sku__icontains=q) | Q(short_description__icontains=q)
+                           | Q(description__icontains=q) | Q(category__name__icontains=q))
+        # Shape / colour filters also match variable products whose variations use a value with the same name.
+        if shape := g.get("shape"):
+            qs = products_with_shape(qs, shape)
+        if colour := g.get("colour"):
+            qs = qs.filter(Q(metal_colours__slug=colour) | Q(variations__is_active=True, variations__attribute_values__slug=colour))
+        for key, lookup in (("min_price", "regular_price__gte"), ("max_price", "regular_price__lte")):
+            try:
+                if g.get(key):
+                    qs = qs.filter(**{lookup: Decimal(g[key])})
+            except InvalidOperation:
+                pass
+        label = g.get("label")
+        if label == "new":
+            qs = qs.filter(is_new_arrival=True)
+        elif label == "best":
+            qs = qs.filter(is_best_seller=True)
+        elif label == "sale":
+            qs = qs.filter(sale_price__isnull=False)
+        if g.get("in_stock"):
+            qs = qs.filter(Q(stock_quantity__gt=0) | Q(product_type="simple", made_to_order=True) | Q(variations__is_active=True,
+                           variations__availability=ProductVariation.Availability.MADE_TO_ORDER))
+        return qs.distinct().order_by(*self.SORTS.get(g.get("sort"), self.SORTS["featured"]))
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        params = self.request.GET.copy()
+        params.pop("page", None)
+        ctx.update(
+            category=self.category,
+            categories=Category.objects.filter(is_active=True, parent__isnull=True).annotate(
+                n=Count("products", filter=Q(products__is_active=True))),
+            shapes=shape_values(),
+            colours=MetalColour.objects.filter(is_active=True),
+            filters=self.request.GET,
+            querystring=params.urlencode(),
+        )
+        return ctx
+
+
+class ProductDetailView(DetailView):
+    template_name = "products/detail.html"
+    context_object_name = "product"
+
+    def get_queryset(self):
+        qs = Product.objects.select_related("category", "diamond_shape", "default_colour").prefetch_related(
+            "metal_colours", "ring_sizes", "images__metal_colour")
+        if not self.request.user.is_staff:
+            qs = qs.active()
+        return qs
+
+    def get_context_data(self, **kwargs):
+        from urllib.parse import quote
+
+        from apps.website.models import SiteSettings
+
+        from .media import _unique, colour_key, colour_options, product_media
+
+        ctx = super().get_context_data(**kwargs)
+        product = self.object
+        site = SiteSettings.load()
+        colours = [c for c in product.metal_colours.all() if c.is_active]
+        variations = None
+        if product.is_variable:
+            variations = list(product.variations.filter(is_active=True).prefetch_related(
+                "attribute_values__attribute", "gallery_images"))
+        media = product_media(product, variations)
+        selected = product.default_colour if product.default_colour in colours else (colours[0] if colours else None)
+        initial = media["colours"].get(colour_key(selected.name)) if selected else None
+        initial = initial or media["shared"]  # the parent's own photos (incl. the main image), never another colour's
+        if not colours:  # no colour to choose: show every photo, main image first
+            initial = _unique(media["shared"] + media["default"])
+
+        paras = [x.strip() for x in product.description.replace("\r\n", "\n").split("\n\n") if x.strip()]
+        reviews = product.reviews.approved().select_related("user", "product").order_by("-review_date", "-created_at")
+        stats = reviews.aggregate(avg=Avg("rating"), n=Count("id"))
+        user = self.request.user
+        preselected = set()
+        if product.is_variable:
+            ctx.update(self.variation_context(product, variations))
+            # Start with the default metal colour chosen (WooCommerce "default form values"), so the photos shown
+            # on arrival match a selected swatch instead of jumping when the customer picks one.
+            for group in ctx["variation_attributes"]:
+                if group["attribute"].display == "swatches":
+                    wanted = colour_key(selected.name) if selected else None
+                    value = next((v for v in group["values"] if colour_key(v.value) == wanted), group["values"][0])
+                    preselected.add(value.pk)
+                    initial = media["colours"].get(colour_key(value.value)) or media["shared"]
+
+        # Attributes ticked for the product but not used for variations: shown as product information (WooCommerce)
+        used = set(product.variation_attributes.values_list("pk", flat=True))
+        used |= set(product.hidden_attributes.values_list("pk", flat=True))  # “Visible on the product page” off
+        info, shapes = {}, []
+        for value in product.variation_values.select_related("attribute").order_by("attribute__sort_order", "sort_order"):
+            if value.attribute_id not in used and value.attribute.is_active:
+                if value.attribute.is_diamond_shape and value.is_active:
+                    shapes.append(value)  # shown as “View with Diamond Shape” pictures, not as a text row
+                    continue
+                info.setdefault(value.attribute.name, []).append(value.value)
+        if not shapes and product.diamond_shape_id and not product.is_variable:
+            shapes = [product.diamond_shape]  # a shape not copied to the attribute yet
+
+        stones = list(product.stone_options.filter(is_active=True))
+        phone_digits = "".join(ch for ch in site.whatsapp_number if ch.isdigit())
+        message = (site.whatsapp_message or "").replace("{product}", product.name)
+        related = list(Product.objects.active().filter(category=product.category).exclude(pk=product.pk)
+                       .prefetch_related("images__metal_colour", "metal_colours",
+                                         "variations__attribute_values__attribute", "variations__gallery_images")[:4])
+        ctx.update(
+            site=site,
+            colours=colours,
+            selected_colour=selected,
+            media=media,
+            initial_gallery=initial,
+            preselected=preselected,
+            product_shapes=shapes,
+            # variable products: the colours their variations come in; simple products: the ticked metal colours
+            colour_names=", ".join(
+                v.value for g in ctx.get("variation_attributes", []) if g["attribute"].display == "swatches"
+                for v in g["values"]) if product.is_variable else ", ".join(c.name for c in colours),
+            info_attributes=[(name, ", ".join(values)) for name, values in info.items()],
+            description_lead=(paras[0] if paras else product.short_description),
+            description_rest="\n\n".join(paras[1:]),
+            details=product.details or product.description,
+            shipping_info=product.shipping_info or site.shipping_info,
+            returns_info=product.returns_info or site.returns_info,
+            stones=stones,
+            whatsapp_url=f"https://wa.me/{phone_digits}?text={quote(message)}" if phone_digits else "",
+            phone_link="".join(ch for ch in site.phone if ch.isdigit() or ch == "+"),
+            cart_form=AddToCartForm(product=product, initial={"colour": selected.pk if selected else None}),
+            reviews=reviews,
+            review_avg=stats["avg"],
+            review_count=stats["n"],
+            review_form=ReviewForm(user=user),
+            has_reviewed=user.is_authenticated and product.reviews.filter(user=user).exists(),
+            in_wishlist=user.is_authenticated and user.wishlist.filter(product=product).exists(),
+            related=[{"product": p, "colours": colour_options(p), "photos": product_media(p)["default"][:4]}
+                     for p in related],
+        )
+        return ctx
+
+    @staticmethod
+    def variation_context(product, variations):
+        """Data for the option pickers: only attributes/values used by ACTIVE variations are offered."""
+        used = {v.pk for var in variations for v in var.attribute_values.all()}
+        attributes = []
+        for attribute in product.variation_attributes.filter(is_active=True).prefetch_related("values"):
+            values = [v for v in attribute.values.all() if v.pk in used and v.is_active]
+            if values:
+                attributes.append({"attribute": attribute, "values": values})
+        data = []
+        for var in variations:
+            data.append({
+                "id": var.pk, "sku": var.sku, "values": sorted(v.pk for v in var.attribute_values.all()),
+                "on_sale": var.is_on_sale,
+                "amount": float(var.current_price), "regular_amount": float(var.regular_price),
+                "purchasable": var.is_purchasable, "availability": var.availability_label,
+                "stock": var.stock_quantity if var.availability == var.Availability.STOCK else None,
+                "description": var.description,
+                "label": var.display_name,
+            })
+        return {"variation_attributes": attributes, "variation_data": data,
+                "price_from": min((v.current_price for v in variations if v.is_purchasable), default=None)}
+
+
+REVIEW_LIMIT_PER_HOUR = 3
+
+
+def client_fingerprint(request):
+    """A one-way hash of the visitor's IP address (the IP itself is never stored)."""
+    ip = request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip() or request.META.get("REMOTE_ADDR", "")
+    return hashlib.sha256(f"{settings.SECRET_KEY}:{ip}".encode()).hexdigest()
+
+
+@require_POST
+def add_review(request, slug):
+    """Public "Send review": signed-in customers AND guests. Saved as PENDING for staff to approve or reject."""
+    product = get_object_or_404(Product.objects.active(), slug=slug)
+    back = redirect(product.get_absolute_url() + "#reviews")
+    user = request.user if request.user.is_authenticated else None
+    if user and Review.objects.filter(product=product, user=user).exists():
+        messages.info(request, "You have already reviewed this product. Thank you!")
+        return back
+    fingerprint = client_fingerprint(request)
+    recent = Review.objects.filter(ip_hash=fingerprint, created_at__gte=timezone.now() - timedelta(hours=1)).count()
+    if recent >= REVIEW_LIMIT_PER_HOUR:
+        messages.error(request, "You have sent several reviews in a short time. Please try again later.")
+        return back
+    form = ReviewForm(request.POST, request.FILES, user=user)
+    if not form.is_valid():
+        errors = "; ".join(f"{form.fields[f].label if f in form.fields else ''} {e[0]}".strip() for f, e in form.errors.items())
+        messages.error(request, f"Your review was not sent: {errors}")
+        return back
+    review = form.save(commit=False)
+    if user is None and Review.objects.filter(product=product, email__iexact=review.email).exists():
+        messages.info(request, "A review from this email address has already been received for this piece. Thank you!")
+        return back
+    if Review.objects.filter(product=product, body__iexact=review.body).exists():
+        messages.info(request, "This review has already been received. Thank you!")
+        return back
+    review.product, review.user, review.ip_hash = product, user, fingerprint
+    review.status, review.source = Review.Status.PENDING, Review.Source.CUSTOMER  # never approved by the customer
+    if user:
+        review.email = user.email
+        review.name = review.name or user.get_full_name() or user.first_name
+    review.save()
+    messages.success(request, "Thank you! Your review has been received and will appear once our team has approved it.")
+    return back

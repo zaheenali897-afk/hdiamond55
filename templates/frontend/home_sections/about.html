@@ -1,0 +1,12 @@
+{% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
+<div class="last-image">
+    <div class="image00">
+        <img src="{{ home.about_image|src }}" id="image00" alt="{{ home.about_title }}">
+    </div>
+    <div class="content00">
+        <h1>{{ home.about_title }}</h1>
+        {% for para in home.about_paragraphs %}<p>{{ para }}</p>
+        {% endfor %}
+            {% if home.about_button_text %}<button type="button" data-href="{{ home.about_button_url }}">{{ home.about_button_text }}</button>{% endif %}
+    </div>
+</div>

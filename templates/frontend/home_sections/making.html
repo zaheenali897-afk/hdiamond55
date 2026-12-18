@@ -1,0 +1,20 @@
+{% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
+<div class="accordion-box">
+    <div class="accordion-content">
+        <h1>{{ home.making_title }}</h1>
+        <p>{{ home.making_text }}</p>
+        <button type="button" data-href="{{ home.making_button_url }}">{{ home.making_button_text }}</button>
+    </div>
+    <ul id="accordion">
+        {% for c in cards.making %}<li>
+            <label for="making-{{ c.pk }}">{{ c.title }}<i class="fa-solid fa-angle-down"></i></label>
+            <input type="radio" name="accordion" id="making-{{ c.pk }}">
+
+              <div class="content">
+                <p>{{ c.text }}</p>
+              </div>
+
+        </li>
+        {% endfor %}
+    </ul>
+</div>

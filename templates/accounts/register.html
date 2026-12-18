@@ -1,0 +1,20 @@
+{% extends 'frontend/base.html' %}
+{% block title %}Create account | {{ site.site_name }}{% endblock %}
+{% block content %}
+<div class="shop-page"><div class="auth-box panel" style="max-width:560px">
+    {% if page_content.eyebrow %}<p class="eyebrow">{{ page_content.eyebrow }}</p>{% endif %}<h1>{{ page_content.heading|default:"Create an account" }}</h1>
+    {% if page_content.intro %}<p class="page-intro">{{ page_content.intro|linebreaksbr }}</p>{% endif %}
+    <p class="page-intro">Track orders, save addresses and keep a wishlist.</p>
+    <form method="post" novalidate>{% csrf_token %}
+        <div class="form-grid">
+            {% include 'frontend/_field.html' with field=form.first_name %}
+            {% include 'frontend/_field.html' with field=form.last_name %}
+            {% include 'frontend/_field.html' with field=form.email full=True %}
+            {% include 'frontend/_field.html' with field=form.password1 full=True %}
+            {% include 'frontend/_field.html' with field=form.password2 full=True %}
+        </div>
+        <button class="btn-navy btn-block" style="margin-top:18px">Create account</button>
+    </form>
+    <p style="margin-top:16px">Already registered? <a href="{% url 'customers:login' %}">Sign in</a></p>
+</div></div>
+{% endblock %}

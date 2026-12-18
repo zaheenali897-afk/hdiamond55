@@ -1,0 +1,11 @@
+{% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
+{% if cards.features %}
+<div class="features">
+{% for c in cards.features %}
+    <div class="feature-box">
+        {% if c.icon %}<i class="{{ c.icon }}"></i>{% endif %}
+        <p>{{ c.title }}</p>
+    </div>
+{% endfor %}
+</div>
+{% endif %}

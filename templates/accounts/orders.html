@@ -1,0 +1,4 @@
+{% extends 'accounts/_layout.html' %}
+{% block title %}My orders | {{ site.site_name }}{% endblock %}
+{% block heading %}My orders{% endblock %}
+{% block account_content %}<div class="panel">{% include 'accounts/_orders_table.html' %}</div>{% endblock %}

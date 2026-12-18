@@ -1,0 +1,77 @@
+{% extends 'frontend/base.html' %}
+{% block title %}Checkout | {{ site.site_name }}{% endblock %}
+{% block content %}
+<div class="shop-page">
+    <div class="breadcrumbs"><a href="{% url 'cart:detail' %}">Bag</a> / Checkout</div>
+    {% if page_content.eyebrow %}<p class="eyebrow">{{ page_content.eyebrow }}</p>{% endif %}
+    <h1>{{ page_content.heading|default:"Checkout" }}</h1>
+    {% if page_content.intro %}<p class="page-intro">{{ page_content.intro }}</p>{% endif %}
+    <p class="page-intro">{% if not user.is_authenticated %}Have an account? <a href="{% url 'customers:login' %}?next={% url 'orders:checkout' %}">Sign in</a> for faster checkout — or continue as a guest.{% else %}Signed in as {{ user.email }}.{% endif %}</p>
+    <form method="post" class="cart-layout" novalidate>{% csrf_token %}
+        <div>
+            {% if form.non_field_errors %}<div class="site-message error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+            <div class="panel">
+                <h2>Contact &amp; delivery</h2>
+                <div class="form-grid">
+                    {% include 'frontend/_field.html' with field=form.full_name %}
+                    {% include 'frontend/_field.html' with field=form.phone %}
+                    {% include 'frontend/_field.html' with field=form.email full=True %}
+                    {% include 'frontend/_field.html' with field=form.line1 full=True %}
+                    {% include 'frontend/_field.html' with field=form.line2 full=True %}
+                    {% include 'frontend/_field.html' with field=form.city %}
+                    {% include 'frontend/_field.html' with field=form.postcode %}
+                    {% include 'frontend/_field.html' with field=form.country %}
+                    {% include 'frontend/_field.html' with field=form.billing_same_as_shipping full=True %}
+                </div>
+                <div class="form-grid" id="billingFields">
+                    {% include 'frontend/_field.html' with field=form.billing_name full=True %}
+                    {% include 'frontend/_field.html' with field=form.billing_line1 full=True %}
+                    {% include 'frontend/_field.html' with field=form.billing_line2 full=True %}
+                    {% include 'frontend/_field.html' with field=form.billing_city %}
+                    {% include 'frontend/_field.html' with field=form.billing_postcode %}
+                    {% include 'frontend/_field.html' with field=form.billing_country %}
+                </div>
+                <div class="form-grid">
+                    {% include 'frontend/_field.html' with field=form.customer_note full=True %}
+                    {% if form.save_address %}{% include 'frontend/_field.html' with field=form.save_address full=True %}{% endif %}
+                </div>
+            </div>
+            <div class="panel stack-top">
+                <h2>Payment</h2>
+                <div class="form-row">{{ form.payment_method }}{{ form.payment_method.errors }}</div>
+                {% for g in gateways %}<p class="muted small-note">{{ g.description }}</p>{% endfor %}
+                <p class="secure-note"><i class="fa-solid fa-shield-halved"></i> We never store card details on our servers.</p>
+            </div>
+        </div>
+        <aside class="summary">
+            <h2>Your order</h2>
+            <ul class="mini-lines">
+                {% for line in cart.lines %}
+                <li>{% if line.image %}<img src="{{ line.image.url }}" alt="">{% endif %}<div class="grow">{{ line.product.name }}<br><small class="muted">{{ line.options }} × {{ line.quantity }}</small></div><span>£{{ line.line_total|floatformat:"2g" }}</span></li>
+                {% endfor %}
+            </ul>
+            <div class="sum-row"><span>Subtotal</span><span>£{{ cart.subtotal|floatformat:"2g" }}</span></div>
+            {% if cart.coupon %}<div class="sum-row"><span>Discount ({{ cart.coupon.code }})</span><span>−£{{ cart.discount|floatformat:"2g" }}</span></div>{% endif %}
+            <div class="sum-row"><span>Delivery</span><span>{% if cart.shipping %}£{{ cart.shipping|floatformat:"2g" }}{% else %}Free{% endif %}</span></div>
+            <div class="sum-row total"><span>Total</span><span>£{{ cart.total|floatformat:"2g" }}</span></div>
+            <button class="btn-gold btn-block" type="submit">Place order</button>
+            <p class="secure-note">By placing your order you agree to our terms.</p>
+        </aside>
+    </form>
+    {% if site.show_coupon_field and not cart.coupon %}
+    <form class="coupon-form" method="post" action="{% url 'cart:coupon_apply' %}">{% csrf_token %}
+        <input type="hidden" name="next" value="checkout"><input name="code" placeholder="Have a coupon?" aria-label="Coupon code" required><button class="btn-line">Apply</button>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var same = document.getElementById('{{ form.billing_same_as_shipping.id_for_label }}');
+    var box = document.getElementById('billingFields');
+    function sync() { box.style.display = same.checked ? 'none' : ''; }
+    if (same && box) { same.addEventListener('change', sync); sync(); }
+})();
+</script>
+{% endblock %}

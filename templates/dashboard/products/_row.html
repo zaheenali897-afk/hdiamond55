@@ -1,0 +1,5 @@
+{# One "label | field" row inside the Product data tabs (WooCommerce layout). #}
+<div class="wc-row">
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="req">*</span>{% endif %}</label>
+    <div>{{ field }}{% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}{{ field.errors }}</div>
+</div>

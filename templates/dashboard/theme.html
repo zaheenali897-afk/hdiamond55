@@ -1,0 +1,57 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Dashboard theme{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Dashboard theme</h1><p>Colours of this admin dashboard only — the public website is never affected. Changes preview instantly on this page; click Save to keep them.</p></div>
+</div>
+<form method="post" novalidate id="themeForm">{% csrf_token %}
+    {% if form.non_field_errors %}<ul class="messages"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
+    <div class="card form-section"><div class="card-body">
+        <div class="theme-grid">
+        {% for field in form %}
+            <div class="field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                <span style="display:flex;gap:6px;align-items:center">{{ field }}<input class="input hex" type="text" value="{{ field.value }}" data-hex-for="{{ field.id_for_label }}" maxlength="7" aria-label="{{ field.label }} colour code"></span>
+                {{ field.errors }}
+            </div>
+        {% endfor %}
+        </div>
+    </div></div>
+    <div class="card form-section"><div class="card-head"><h2>Preview</h2></div><div class="card-body">
+        <p style="margin-bottom:10px">Text in the main colour. <span class="badge green">Success</span> <span class="badge amber">Warning</span> <span class="badge red">Error</span></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><span class="btn btn-gold">Primary button</span><span class="btn">Secondary button</span><span class="btn btn-outline">Outline</span></div>
+        <input class="input" placeholder="Input field" style="max-width:320px;margin-bottom:12px">
+        <table class="table" style="border:1px solid var(--line)"><thead><tr><th>Table header</th><th>Column</th></tr></thead><tbody><tr><td>Row</td><td>Value</td></tr></tbody></table>
+    </div></div>
+    <div class="card sticky-actions"><div class="form-actions">
+        <button class="btn btn-outline" name="action" value="reset" style="margin-right:auto" data-confirm="Reset all dashboard colours to the original theme?"><i class="fa-solid fa-rotate-left"></i> Reset to original</button>
+        <button type="button" class="btn btn-outline" id="undoPreview">Undo preview</button>
+        <button class="btn btn-gold" name="action" value="save"><i class="fa-solid fa-check"></i> Save colours</button>
+    </div></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var root = document.documentElement;
+    var pickers = document.querySelectorAll('#themeForm input[type=color][data-var]');
+    var start = {};
+    pickers.forEach(function (picker) {
+        start[picker.id] = picker.value;
+        var hex = document.querySelector('[data-hex-for="' + picker.id + '"]');
+        function apply(value) { root.style.setProperty(picker.dataset.var, value); }
+        picker.addEventListener('input', function () { hex.value = picker.value.toUpperCase(); apply(picker.value); });
+        hex.addEventListener('input', function () {
+            if (/^#[0-9a-f]{6}$/i.test(hex.value)) { picker.value = hex.value; apply(hex.value); }
+        });
+    });
+    document.getElementById('undoPreview').addEventListener('click', function () {
+        pickers.forEach(function (picker) {
+            picker.value = start[picker.id];
+            document.querySelector('[data-hex-for="' + picker.id + '"]').value = start[picker.id].toUpperCase();
+            root.style.removeProperty(picker.dataset.var);
+        });
+    });
+})();
+</script>
+{% endblock %}

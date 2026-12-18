@@ -1,0 +1,30 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Attributes{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Attributes</h1><p>Options your variable products are sold in — for example Metal Colour, Diamond Shape or Ring Size. Tick them on a variable product, then add its variations.</p></div>
+    <a href="{% url 'dashboard:attribute_add' %}" class="btn btn-gold"><i class="fa-solid fa-plus"></i> Add attribute</a>
+</div>
+<div class="card"><div class="table-wrap">
+<table class="table">
+    <thead><tr><th>Name</th><th>Options</th><th class="hide-sm">Shown as</th><th>Products</th><th>Active</th><th></th></tr></thead>
+    <tbody>
+    {% for a in attributes %}
+    <tr>
+        <td><a href="{% url 'dashboard:attribute_edit' a.pk %}"><strong>{{ a.name }}</strong></a></td>
+        <td>{% for v in a.values.all %}<span class="badge" style="margin:2px">{% if v.colour %}<span class="swatch" style="background:{{ v.colour }};width:10px;height:10px"></span> {% endif %}{{ v.value }}</span>{% empty %}<span class="muted">No options yet</span>{% endfor %}</td>
+        <td class="hide-sm">{{ a.get_display_display }}</td>
+        <td>{{ a.n_products }}</td>
+        <td>{% if a.is_active %}<span class="badge green">Yes</span>{% else %}<span class="badge">No</span>{% endif %}</td>
+        <td><div class="actions">
+            <a class="icon-btn" href="{% url 'dashboard:attribute_edit' a.pk %}" title="Edit"><i class="fa-regular fa-pen-to-square"></i></a>
+            <a class="icon-btn danger" href="{% url 'dashboard:attribute_delete' a.pk %}" title="Delete"><i class="fa-regular fa-trash-can"></i></a>
+        </div></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="empty"><i class="fa-solid fa-tags"></i>No attributes yet. Add your first one, e.g. “Metal Colour”.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div></div>
+{% endblock %}

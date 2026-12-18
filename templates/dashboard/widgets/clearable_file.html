@@ -1,0 +1,11 @@
+<div class="file-widget">
+    <input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
+    {% if widget.is_initial %}
+    <div class="current-image">
+        <a href="{{ widget.value.url }}" target="_blank" rel="noopener"><img src="{{ widget.value.url }}" alt=""></a>
+        <span>Current image{% if not widget.required %} ·
+            <label class="check" style="display:inline-flex;color:var(--danger)"><input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}"{% if widget.attrs.disabled %} disabled{% endif %}> Remove</label>{% endif %}
+        </span>
+    </div>
+    {% endif %}
+</div>

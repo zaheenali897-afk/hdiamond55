@@ -1,0 +1,47 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{% if object.pk %}{{ object }}{% else %}Add section{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="breadcrumb"><a href="{% url 'dashboard:home_sections' %}">Homepage sections</a> / {% if object.pk %}Edit{% else %}Add{% endif %}</div>
+        <h1>{% if object.pk %}{{ object }}{% else %}Add a homepage section{% endif %}</h1>
+        {% if object.is_builtin and object.pk %}<p>An original section. Here you set its position, visibility, anchor and background.
+            {% if help_texts %}Its texts and images are under <a href="{% url 'dashboard:homepage' %}">Homepage settings › {{ help_texts }}</a>.{% endif %}
+            {% if help_cards %}Its cards are under <a href="{% url 'dashboard:resource_list' 'sections' %}?section={{ help_cards }}">Homepage cards</a>.{% endif %}</p>{% endif %}
+    </div>
+    <a class="btn btn-outline" href="{% url 'home' %}{% if object.pk %}#{{ object.dom_id }}{% endif %}" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> View homepage</a>
+</div>
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}<ul class="messages"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
+    <div class="card form-section" style="max-width:900px">
+        <div class="card-head"><h2>Section</h2></div>
+        <div class="card-body fields">{% include 'dashboard/_form_fields.html' %}</div>
+    </div>
+    {% if formset %}
+    {{ formset.management_form }}
+    <div class="card form-section" style="max-width:900px">
+        <div class="card-head"><h2>Gallery images</h2><span class="muted">Empty rows are ignored</span></div>
+        {% if formset.non_form_errors %}<ul class="messages" style="margin:12px 20px"><li class="error">{{ formset.non_form_errors|join:" " }}</li></ul>{% endif %}
+        <div class="table-wrap"><table class="table formset-table">
+            <thead><tr><th>Image</th><th>Alt text</th><th>Caption</th><th>Link</th><th>Order</th><th>Delete</th></tr></thead>
+            <tbody>{% for f in formset %}<tr>
+                <td data-label="Image">{{ f.id }}{{ f.image }}{{ f.image.errors }}</td>
+                <td data-label="Alt text">{{ f.alt_text }}</td>
+                <td data-label="Caption">{{ f.caption }}</td>
+                <td data-label="Link">{{ f.link_url }}</td>
+                <td data-label="Order" style="width:90px">{{ f.sort_order }}</td>
+                <td data-label="Delete">{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+    </div>
+    {% elif not object.pk %}
+    <div class="notice" style="max-width:900px">For an image gallery, choose “Custom: image gallery”, save, and the image upload rows will appear.</div>
+    {% endif %}
+    <div class="card" style="max-width:900px"><div class="form-actions">
+        {% if object.pk and not object.is_builtin %}<a href="{% url 'dashboard:home_section_delete' object.pk %}" class="btn btn-outline" style="margin-right:auto;color:var(--danger)"><i class="fa-regular fa-trash-can"></i> Delete</a>{% endif %}
+        <a href="{% url 'dashboard:home_sections' %}" class="btn btn-outline">Cancel</a>
+        <button type="submit" name="save_continue" class="btn btn-outline">Save &amp; keep editing</button>
+        <button class="btn btn-gold" type="submit"><i class="fa-solid fa-check"></i> Save</button>
+    </div></div>
+</form>
+{% endblock %}

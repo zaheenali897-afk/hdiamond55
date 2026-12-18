@@ -1,0 +1,9 @@
+{% extends 'dashboard/auth_base.html' %}
+{% block title %}Reset password{% endblock %}
+{% block card %}
+<p class="muted" style="margin-bottom:18px">Enter the email address of your account. If it exists, we'll email you a link to choose a new password.</p>
+<form method="post">{% csrf_token %}
+    <div class="field"><label for="id_email">Email</label><input class="input" type="email" name="email" id="id_email" required autofocus value="{{ form.email.value|default:'' }}">{{ form.email.errors }}</div>
+    <button class="btn btn-gold" type="submit">Email me a reset link</button>
+</form>
+{% endblock %}

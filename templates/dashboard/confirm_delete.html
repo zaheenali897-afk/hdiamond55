@@ -1,0 +1,16 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Delete {{ object_type }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px">
+    <div class="card-head"><h2>Delete {{ object_type }}?</h2></div>
+    <div class="card-body">
+        <p>You are about to permanently delete <strong>{{ object }}</strong>. This cannot be undone.</p>
+        {% if note %}<p class="muted" style="margin-top:8px">{{ note }}</p>{% endif %}
+        {% if object_type == 'product' %}<p class="muted" style="margin-top:8px">All of its gallery images will be removed too.</p>{% endif %}
+    </div>
+    <form method="post" class="form-actions">{% csrf_token %}
+        <a href="{{ cancel_url }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-danger"><i class="fa-solid fa-trash"></i> Yes, delete</button>
+    </form>
+</div>
+{% endblock %}

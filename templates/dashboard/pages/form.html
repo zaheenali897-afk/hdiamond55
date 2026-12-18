@@ -1,0 +1,49 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{% if object.pk %}{{ object.title }}{% else %}Add page{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="breadcrumb"><a href="{% url 'dashboard:page_list' %}">Website pages</a> / {% if object.pk %}Edit{% else %}Add{% endif %}</div>
+        <h1>{% if object.pk %}{{ object.title }}{% else %}Add a page{% endif %}</h1>
+    </div>
+    {% if object.pk %}<div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-outline" href="{{ object.get_absolute_url }}" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> {% if object.is_published %}View{% else %}Preview draft{% endif %}</a>
+        {% if perms.website.change_customstyle %}<a class="btn btn-outline" href="{% url 'dashboard:css_page_edit' object.pk %}"><i class="fa-brands fa-css3-alt"></i> CSS for this page</a>{% endif %}
+    </div>{% endif %}
+</div>
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+    {{ formset.management_form }}
+    {% if form.non_field_errors %}<ul class="messages"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
+    <div class="card form-section">
+        <div class="card-head"><h2>Page</h2></div>
+        <div class="card-body fields">{% include 'dashboard/_form_fields.html' %}</div>
+    </div>
+    <div class="card form-section">
+        <div class="card-head"><h2>Extra content blocks</h2><span class="muted">Shown after the main text, in order</span></div>
+        {% if formset.non_form_errors %}<ul class="messages" style="margin:12px 20px"><li class="error">{{ formset.non_form_errors|join:" " }}</li></ul>{% endif %}
+        <div class="card-body">
+        {% for f in formset %}
+            <div class="card" style="margin-bottom:14px"><div class="card-body fields">
+                {{ f.id }}
+                {% include 'dashboard/_field.html' with field=f.kind %}
+                {% include 'dashboard/_field.html' with field=f.sort_order %}
+                {% include 'dashboard/_field.html' with field=f.heading full=True %}
+                {% include 'dashboard/_field.html' with field=f.text full=True %}
+                <div class="field full"><label>{{ f.image.label }}</label>{{ f.image }}{{ f.image.errors }}</div>
+                {% include 'dashboard/_field.html' with field=f.button_text %}
+                {% include 'dashboard/_field.html' with field=f.button_url %}
+                {% if f.instance.pk %}<label class="check" style="color:var(--danger)">{{ f.DELETE }} Remove this block</label>{% endif %}
+                {{ f.non_field_errors }}
+            </div></div>
+        {% endfor %}
+        <p class="muted" style="font-size:12px">Need another block? Save &amp; keep editing — a new empty block appears each time.</p>
+        </div>
+    </div>
+    <div class="card"><div class="form-actions">
+        {% if object.pk %}<a href="{% url 'dashboard:page_delete' object.pk %}" class="btn btn-outline" style="margin-right:auto;color:var(--danger)"><i class="fa-regular fa-trash-can"></i> Delete</a>{% endif %}
+        <a href="{% url 'dashboard:page_list' %}" class="btn btn-outline">Cancel</a>
+        <button type="submit" name="save_continue" class="btn btn-outline">Save &amp; keep editing</button>
+        <button class="btn btn-gold" type="submit"><i class="fa-solid fa-check"></i> Save page</button>
+    </div></div>
+</form>
+{% endblock %}

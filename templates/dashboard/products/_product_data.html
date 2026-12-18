@@ -1,0 +1,176 @@
+{% comment %} "Product data" box, as in WooCommerce: product type + vertical tabs General · Inventory · Shipping · Attributes ·
+   Variations (variable products) · Advanced. All tabs belong to the same form and are saved together. {% endcomment %}
+<div class="card wc-box wc-data" id="product-data">
+    <div class="card-head wc-data-head">
+        <h2>Product data —</h2>
+        <div class="wc-data-type">{{ form.product_type }}</div>
+        {{ form.product_type.errors }}
+    </div>
+    <div class="wc-data-body">
+        <nav class="wc-tabs" role="tablist" aria-label="Product data">
+            <button type="button" class="wc-tab simple-only" data-tab="general"><i class="fa-solid fa-wrench"></i> General</button>
+            <button type="button" class="wc-tab" data-tab="inventory"><i class="fa-solid fa-boxes-stacked"></i> Inventory</button>
+            <button type="button" class="wc-tab" data-tab="shipping"><i class="fa-solid fa-truck"></i> Shipping</button>
+            <button type="button" class="wc-tab" data-tab="attributes"><i class="fa-solid fa-tags"></i> Attributes</button>
+            <button type="button" class="wc-tab variable-only" data-tab="variations"><i class="fa-solid fa-code-branch"></i> Variations <span class="wc-count" data-var-count>0</span></button>
+            <button type="button" class="wc-tab" data-tab="advanced"><i class="fa-solid fa-gear"></i> Advanced</button>
+        </nav>
+
+        <div class="wc-panels">
+            {# ---------- General (simple products: prices) ---------- #}
+            <div class="wc-panel" data-panel="general">
+                <div class="wc-rows">
+                    {% include 'dashboard/products/_row.html' with field=form.regular_price %}
+                    <div class="wc-row">
+                        <label for="{{ form.sale_price.id_for_label }}">{{ form.sale_price.label }}</label>
+                        <div>{{ form.sale_price }} <button type="button" class="link-btn" data-schedule>Schedule</button>{{ form.sale_price.errors }}</div>
+                    </div>
+                    <div class="wc-schedule"{% if not form.sale_start.value and not form.sale_end.value %} hidden{% endif %} data-schedule-fields>
+                        {% include 'dashboard/products/_row.html' with field=form.sale_start %}
+                        {% include 'dashboard/products/_row.html' with field=form.sale_end %}
+                    </div>
+                    {% include 'dashboard/products/_row.html' with field=form.price_prefix %}
+                </div>
+            </div>
+
+            {# ---------- Inventory ---------- #}
+            <div class="wc-panel" data-panel="inventory" hidden>
+                <div class="wc-rows">
+                    {% include 'dashboard/products/_row.html' with field=form.sku %}
+                    <div class="simple-only">
+                        {% include 'dashboard/products/_row.html' with field=form.stock_quantity %}
+                        <div class="wc-row"><span></span><div><label class="check">{{ form.made_to_order }} {{ form.made_to_order.label }}</label>
+                            <div class="help">Like WooCommerce “Allow backorders”: customers can still order when the stock is 0.</div></div></div>
+                    </div>
+                    <div class="variable-only wc-row"><span></span><div class="help">
+                        {% if product.is_variable %}<strong>{{ product.stock_quantity }}</strong> in stock across all variations. {% endif %}
+                        Stock, stock status and SKU are set on each variation (Variations tab).</div></div>
+                </div>
+            </div>
+
+            {# ---------- Shipping ---------- #}
+            <div class="wc-panel" data-panel="shipping" hidden>
+                <div class="wc-rows">
+                    {% include 'dashboard/products/_row.html' with field=form.weight %}
+                    {% include 'dashboard/products/_row.html' with field=form.dimensions %}
+                    {% include 'dashboard/products/_row.html' with field=form.delivery_time %}
+                </div>
+            </div>
+
+            {# ---------- Attributes ---------- #}
+            <div class="wc-panel" data-panel="attributes" hidden>
+                <input type="hidden" name="attr_visibility" value="1">
+                <div class="wc-attr-toolbar">
+                    <button type="button" class="btn btn-outline btn-sm" data-add-custom><i class="fa-solid fa-plus"></i> Add new</button>
+                    <select class="input input-sm" data-add-global aria-label="Add a global attribute">
+                        <option value="">Add global attribute…</option>
+                        {% for g in attribute_groups %}<option value="{{ g.attribute.pk }}"{% if g.on_product %} hidden{% endif %}>{{ g.attribute.name }}</option>{% endfor %}
+                    </select>
+                    <a class="link-btn" href="{% url 'dashboard:attribute_list' %}">Manage global attributes</a>
+                </div>
+                {{ form.variation_values.errors }}
+                <div class="wc-attr-custom" data-custom-box hidden>
+                    <div class="wc-attr-head"><strong>New attribute</strong><button type="button" class="link-danger" data-close-custom>Cancel</button></div>
+                    <div class="fields">
+                        <div class="field"><label for="custom_attr_name">Name</label><input class="input" id="custom_attr_name" name="custom_attr_name" placeholder="e.g. Diamond Type"></div>
+                        <div class="field"><label for="custom_attr_values">Value(s)</label><input class="input" id="custom_attr_values" name="custom_attr_values" placeholder="Natural | Lab-grown"></div>
+                    </div>
+                    <p class="help">Use “|” between values. It becomes a global attribute you can reuse on other products; it is added when you click Save attributes.</p>
+                </div>
+                {% for g in attribute_groups %}
+                <div class="wc-attr" data-attribute-box="{{ g.attribute.pk }}"{% if not g.on_product %} hidden{% endif %}>
+                    <div class="wc-attr-head">
+                        <strong>{{ g.attribute.name }}</strong>
+                        <span class="wc-attr-links"><button type="button" class="link-btn" data-select="all">Select all</button>
+                            <button type="button" class="link-btn" data-select="none">Select none</button>
+                            <button type="button" class="link-danger" data-remove-attr>Remove</button></span>
+                    </div>
+                    <div class="wc-attr-body">
+                        <div class="wc-attr-flags">
+                            <label class="check"><input type="checkbox" name="visible_attr" value="{{ g.attribute.pk }}"{% if g.visible %} checked{% endif %}> Visible on the product page</label>
+                            <label class="check variable-only"><input type="checkbox" name="variation_attr" value="{{ g.attribute.pk }}" data-for-variations{% if g.for_variations %} checked{% endif %}> Used for variations</label>
+                        </div>
+                        <div>
+                            <div class="checks wc-attr-values">{% for v in g.values %}<label><input type="checkbox" name="variation_values" value="{{ v.pk }}" data-attribute="{{ g.attribute.pk }}" data-label="{{ v.value }}"{% if v.pk in g.selected %} checked{% endif %}> {{ v.value }}</label>{% empty %}<span class="muted">No values yet — add some below.</span>{% endfor %}</div>
+                            <input class="input input-sm" type="text" name="new_values_{{ g.attribute.pk }}" placeholder="Add values, separated by |">
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                <p class="help wc-attr-empty" data-attr-empty>Add descriptive information customers can see (e.g. Gold Purity), or, for variable products, the options customers choose from (e.g. Metal Colour, Ring Size).</p>
+                <div class="wc-attr-save"><button type="submit" name="save_continue" class="btn btn-sm">Save attributes</button></div>
+            </div>
+
+            {# ---------- Variations ---------- #}
+            <div class="wc-panel" data-panel="variations" hidden>
+                <div class="var-toolbar">
+                    <input type="hidden" name="generate_price" id="generatePrice">
+                    <button type="submit" name="save_continue" value="1" hidden data-save-now tabindex="-1">Save</button>
+                    <button type="submit" name="generate_variations" value="1" class="btn btn-gold btn-sm" data-generate
+                            title="Saves the product and creates every missing combination"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate variations</button>
+                    <button type="button" class="btn btn-outline btn-sm" data-add-row><i class="fa-solid fa-plus"></i> Add manually</button>
+                    <span class="var-bulk">
+                        <select class="input input-sm" data-bulk aria-label="Bulk actions">
+                            <option value="">Bulk actions</option>
+                            <optgroup label="Pricing">
+                                <option value="regular">Set regular prices</option>
+                                <option value="increase">Increase regular prices (%)</option>
+                                <option value="decrease">Decrease regular prices (%)</option>
+                                <option value="sale">Set sale prices</option>
+                                <option value="clear_sale">Remove sale prices</option>
+                            </optgroup>
+                            <optgroup label="Inventory">
+                                <option value="stock">Set stock</option>
+                                <option value="from_stock">Stock status: sell from stock</option>
+                                <option value="made_to_order">Stock status: made to order</option>
+                            </optgroup>
+                            <optgroup label="Status">
+                                <option value="enable">Enable</option>
+                                <option value="disable">Disable</option>
+                            </optgroup>
+                            <optgroup label="Delete">
+                                <option value="delete_selected">Delete selected variations</option>
+                                <option value="delete">Delete all variations</option>
+                            </optgroup>
+                        </select>
+                        <button type="button" class="btn btn-outline btn-sm" data-bulk-go>Apply</button>
+                    </span>
+                    <span class="var-toolbar-end">
+                        <label class="check"><input type="checkbox" data-select-all-rows> Select all</label>
+                        <button type="button" class="link-btn" data-expand-all>Expand / Close</button>
+                        <span class="var-pager" data-pager hidden><button type="button" class="icon-btn" data-page="-1" aria-label="Previous variations">‹</button> <span data-page-label></span> <button type="button" class="icon-btn" data-page="1" aria-label="Next variations">›</button></span>
+                    </span>
+                </div>
+                {% if variation_formset.non_form_errors %}<ul class="errorlist">{{ variation_formset.non_form_errors }}</ul>{% endif %}
+                <div id="variationRows">
+                    {% for vf in variation_formset %}{% include 'dashboard/products/_variation_row.html' with vf=vf %}{% endfor %}
+                </div>
+                <p class="var-empty muted" data-empty>No variations yet. Add attributes with “Used for variations” ticked, then click <strong>Generate variations</strong>.</p>
+                <p class="help">“Generate variations” saves immediately. Other changes are saved with Publish / Update. Bulk actions apply to the ticked rows, or to all rows when none are ticked. Remove and the delete bulk actions delete straight away (after you confirm).</p>
+                <template id="variationTemplate">{% include 'dashboard/products/_variation_row.html' with vf=variation_formset.empty_form %}</template>
+            </div>
+
+            {# ---------- Advanced: jewellery details ---------- #}
+            <div class="wc-panel" data-panel="advanced" hidden>
+                <div class="wc-rows">
+                    {% include 'dashboard/products/_row.html' with field=form.metal_type %}
+                    {% include 'dashboard/products/_row.html' with field=form.material %}
+                    <div class="wc-row"><label>{{ form.metal_colours.label }}</label><div>
+                        <div class="checks">{% for cb in form.metal_colours %}<label>{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>
+                        <div class="help">Simple products: the colours offered. Variable products use the Metal Colour attribute. Add colours under <a href="{% url 'dashboard:resource_list' 'colours' %}">Metal colours</a>.</div>
+                        {{ form.metal_colours.errors }}</div></div>
+                    {% include 'dashboard/products/_row.html' with field=form.default_colour %}
+                    <div class="wc-row"><span>Diamond shape</span><div class="help">Set in the <strong>Attributes</strong> tab (attribute “Diamond Shape”). Shapes and their pictures are managed under <a href="{% url 'dashboard:diamond_shapes' %}">Diamond shapes</a>.</div></div>
+                    <div class="wc-row simple-only"><label>{{ form.ring_sizes.label }}</label><div>
+                        <div class="wc-inline-links"><button type="button" class="link-btn" data-check="all">Select all</button> <button type="button" class="link-btn" data-check="none">Clear</button></div>
+                        <div class="checks sizes" id="ringSizes">{% for cb in form.ring_sizes %}<label>{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>
+                        {{ form.ring_sizes.errors }}</div></div>
+                    <div class="wc-row"><label>{{ form.stone_options.label }}</label><div>
+                        <div class="checks">{% for cb in form.stone_options %}<label>{{ cb.tag }} {{ cb.choice_label }}</label>{% empty %}<span class="muted">No stones yet.</span>{% endfor %}</div>
+                        <div class="help">{{ form.stone_options.help_text }} Add stones under <a href="{% url 'dashboard:resource_list' 'stones' %}">Stone options</a>.</div>
+                        {{ form.stone_options.errors }}</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

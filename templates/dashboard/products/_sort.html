@@ -1,0 +1,5 @@
+{# Sortable column heading: click to sort, click again to reverse (key = ascending, desc = descending). #}
+{% with descending=desc|default:'' %}{% with down=descending|default:key %}
+<a class="wc-sort{% if filters.sort == key or filters.sort == down %} is-sorted{% endif %}" href="?{% if sort_querystring %}{{ sort_querystring }}&{% endif %}sort={% if filters.sort == key and descending %}{{ descending }}{% elif filters.sort == key %}-{{ key }}{% else %}{{ key }}{% endif %}">{{ label }}
+<i class="fa-solid fa-sort{% if filters.sort == key %}-up{% elif filters.sort == down and descending %}-down{% elif filters.sort == '-'|add:key %}-down{% endif %}"></i></a>
+{% endwith %}{% endwith %}

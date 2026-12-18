@@ -1,0 +1,25 @@
+from django.contrib import messages
+from django.shortcuts import redirect, render
+
+from .forms import AppointmentForm
+
+
+def book(request):
+    initial = {}
+    if request.user.is_authenticated:
+        initial = {"name": request.user.get_full_name(), "email": request.user.email}
+    sku = request.GET.get("product", "").strip()[:60]
+    if sku:  # "Book appointment" on a product page: mention the piece in the message (the visitor can edit it)
+        from apps.products.models import Product
+        product = Product.objects.active().filter(sku__iexact=sku).first()
+        if product:
+            initial["message"] = f"I'd like to see: {product.name} ({product.sku})"
+    form = AppointmentForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        appt = form.save(commit=False)
+        if request.user.is_authenticated:
+            appt.user = request.user
+        appt.save()
+        messages.success(request, f"Thank you, {appt.name}. We've received your request for {appt.date:%A %d %B} at {appt.time} and will confirm by email.")
+        return redirect("appointments:book")
+    return render(request, "appointments/book.html", {"form": form})

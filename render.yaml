@@ -1,0 +1,46 @@
+# Render Blueprint: New > Blueprint > pick this repository. Creates the web service only.
+# The database is your NEON PostgreSQL (neon.tech): paste its connection string as DATABASE_URL when asked.
+# Secrets marked "sync: false" are asked for once in the Render dashboard (they are never stored here).
+services:
+  - type: web
+    name: hdiamond
+    runtime: python
+    plan: starter                      # paid: needed for preDeployCommand and always-on (free has neither)
+    region: frankfurt                  # keep the same region as your Neon project (AWS eu-central-1 = Frankfurt)
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt && python manage.py collectstatic --noinput
+    # Pre-deploy (paid plans): runs once per deploy, BEFORE the new version receives traffic.
+    #  1. migrate_safely    - applies migrations under a database lock (never deletes anything)
+    #  2. import_seed_once  - imports your old data from the private bucket file, ONLY if the live database has no
+    #                         users, products or orders yet (first deploy). Every later deploy: prints "not needed".
+    # If either fails, the deploy stops, the database is unchanged and the previous version keeps running.
+    preDeployCommand: python manage.py migrate_safely && python manage.py import_seed_once
+    startCommand: gunicorn config.wsgi:application -c gunicorn.conf.py
+    healthCheckPath: /healthz/
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false                    # Neon > Connect > connection string (postgresql://...neon.tech/neondb?sslmode=require)
+      - key: DJANGO_SECRET_KEY
+        generateValue: true            # Render makes a random 256-bit key once (44 characters); never in Git
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_ALLOWED_HOSTS     # your domain + www (the .onrender.com address is added automatically)
+        value: hdiamondjewellery.co.uk,www.hdiamondjewellery.co.uk
+      - key: MEDIA_STORAGE
+        value: s3
+      - key: AWS_STORAGE_BUCKET_NAME
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_S3_ENDPOINT_URL
+        sync: false                    # Cloudflare R2: https://<account-id>.r2.cloudflarestorage.com
+      - key: AWS_S3_REGION_NAME
+        value: auto                    # "auto" for R2; e.g. eu-west-2 for AWS S3
+      - key: AWS_LOCATION
+        value: media                   # public photos live under media/ in the bucket
+      - key: SEED_DATA_KEY
+        value: private/seed/data.json  # your data export: outside media/, read only by import_seed_once
+      - key: DEFAULT_FROM_EMAIL
+        value: H Diamond Jewellery <info@hdiamondjewellery.co.uk>

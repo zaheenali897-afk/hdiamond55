@@ -1,0 +1,46 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{% if object.pk %}{{ object.name }}{% else %}Add attribute{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="breadcrumb"><a href="{% url 'dashboard:attribute_list' %}">Attributes</a> / {% if object.pk %}Edit{% else %}Add{% endif %}</div>
+        <h1>{% if object.pk %}{{ object.name }}{% else %}Add attribute{% endif %}</h1>
+    </div>
+</div>
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+    {{ formset.management_form }}
+    {% if form.non_field_errors %}<ul class="messages"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
+    <div class="card form-section">
+        <div class="card-head"><h2>Attribute</h2></div>
+        <div class="card-body fields">{% include 'dashboard/_form_fields.html' %}</div>
+    </div>
+    <div class="card form-section">
+        <div class="card-head"><h2>Options</h2><span class="muted">Empty rows are ignored. Colour and picture are optional (swatches, diamond shape pictures).</span></div>
+        {% if formset.non_form_errors %}<ul class="messages" style="margin:12px 20px"><li class="error">{{ formset.non_form_errors|join:" " }}</li></ul>{% endif %}
+        <div class="table-wrap">
+        <table class="table formset-table">
+            <thead><tr><th>Option</th><th>Colour</th><th>Picture</th><th>Order</th><th>Active</th><th>Delete</th></tr></thead>
+            <tbody>
+            {% for f in formset %}
+            <tr>
+                <td data-label="Option">{{ f.id }}{{ f.value }}{{ f.value.errors }}{{ f.non_field_errors }}</td>
+                <td data-label="Colour">{{ f.colour }}{{ f.colour.errors }}</td>
+                <td data-label="Picture">{% if f.instance.image %}<img class="thumb" src="{{ f.instance.image.url }}" alt="{{ f.instance.value }}">{% endif %}{{ f.image }}{{ f.image.errors }}</td>
+                <td data-label="Order" style="width:90px">{{ f.sort_order }}</td>
+                <td data-label="Active">{{ f.is_active }}</td>
+                <td data-label="Delete">{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        <div class="card-body muted" style="font-size:12px">Need more rows? Save &amp; keep editing — three new empty rows appear each time.</div>
+    </div>
+    <div class="card"><div class="form-actions">
+        {% if object.pk %}<a href="{% url 'dashboard:attribute_delete' object.pk %}" class="btn btn-outline" style="margin-right:auto;color:var(--danger)"><i class="fa-regular fa-trash-can"></i> Delete</a>{% endif %}
+        <a href="{% url 'dashboard:attribute_list' %}" class="btn btn-outline">Cancel</a>
+        <button type="submit" name="save_continue" class="btn btn-outline">Save &amp; keep editing</button>
+        <button class="btn btn-gold" type="submit"><i class="fa-solid fa-check"></i> Save</button>
+    </div></div>
+</form>
+{% endblock %}

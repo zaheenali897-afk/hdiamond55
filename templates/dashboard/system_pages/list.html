@@ -1,0 +1,20 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Page headings &amp; texts{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Page headings &amp; texts</h1><p>Headings, intro texts, banner images and search-engine texts of the built-in pages (shop, product, journal, FAQ, contact, bag, checkout…). Their layout stays as designed.</p></div>
+</div>
+<div class="card"><div class="table-wrap">
+<table class="table">
+    <thead><tr><th>Page</th><th>Heading</th><th class="hide-sm">Intro</th><th class="hide-sm">Updated</th><th></th></tr></thead>
+    <tbody>{% for p in pages %}<tr>
+        <td><a href="{% url 'dashboard:system_page_edit' p.key %}"><strong>{{ p }}</strong></a></td>
+        <td>{{ p.heading|default:"(automatic)" }}</td>
+        <td class="hide-sm muted">{{ p.intro|truncatechars:80|default:"—" }}</td>
+        <td class="hide-sm muted">{{ p.updated_at|date:"j M Y" }}</td>
+        <td><div class="actions"><a class="icon-btn" href="{% url 'dashboard:system_page_edit' p.key %}" title="Edit"><i class="fa-regular fa-pen-to-square"></i></a></div></td>
+    </tr>{% endfor %}</tbody>
+</table>
+</div></div>
+<p class="muted" style="margin-top:12px;font-size:13px">The homepage is edited under <a href="{% url 'dashboard:homepage' %}">Homepage settings</a>; About, Privacy, Terms and other text pages under <a href="{% url 'dashboard:page_list' %}">Website pages</a>.</p>
+{% endblock %}

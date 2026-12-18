@@ -1,0 +1,24 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in · H Diamond Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+</head>
+<body class="dash">
+<div class="login-wrap">
+    <form class="login-card" method="post">{% csrf_token %}
+        <h1>H Diamond</h1>
+        <p class="muted" style="margin-bottom:22px">Sign in to the admin dashboard</p>
+        {% if form.non_field_errors %}<ul class="errorlist" style="margin-bottom:12px">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        <div class="field"><label for="id_username">Username</label><input class="input" type="text" name="username" id="id_username" autofocus required value="{{ form.username.value|default:'' }}"></div>
+        <div class="field"><label for="id_password">Password</label><input class="input" type="password" name="password" id="id_password" required></div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-gold" type="submit">Sign in</button>
+        <p style="margin-top:14px;font-size:13px;text-align:center"><a href="{% url 'dashboard:password_reset' %}">Forgot your password?</a></p>
+        <p class="muted" style="margin-top:8px;font-size:12px">Only staff accounts can open the dashboard.</p>
+    </form>
+</div>
+</body>
+</html>

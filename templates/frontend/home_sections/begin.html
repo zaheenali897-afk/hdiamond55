@@ -1,0 +1,19 @@
+{% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
+{% if cards.begin %}
+    <div class="blogs">
+        <p>{{ home.begin_eyebrow }}</p>
+        <h2>{{ home.begin_title }}</h2>
+
+    </div>
+    <div class="blogs-box">
+        {% for c in cards.begin %}<div class="box1">
+            <img src="{{ c.image|src }}" class="image-box" alt="{{ c.title }}">
+            <h1>{{ c.title }}</h1>
+            <span>{{ c.text }}
+
+            </span>
+            {% if c.button_text %}<button type="button" data-href="{{ c.url|default:'/shop/' }}">{{ c.button_text }}</button>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+{% endif %}

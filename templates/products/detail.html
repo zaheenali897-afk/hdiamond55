@@ -1,0 +1,225 @@
+{% extends 'frontend/base.html' %}
+{% load static original %}
+{% block title %}{{ product.name }} | H Diamond Jewellery{% endblock %}
+{% block meta_description %}{{ product.short_description|default:product.name }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/style2.css' %}">
+<link rel="stylesheet" href="{% static 'css/product-page.css' %}">{% endblock %}
+{% block body_class %}page-product{% endblock %}
+
+{% block content %}
+    {% if not product.is_active %}<p class="preview-note">Staff preview — this product is hidden from customers.</p>{% endif %}
+
+    {% with steps=page_content.steps %}
+    <div class="grid-tri">
+        <p id="po"><span>1</span>{{ steps.0|default:"Choose Setting" }}</p>
+        <p><span>2</span> {{ steps.1|default:"Choose a Diamond" }}</p>
+        <p><span>3</span> {{ steps.2|default:"Complete Ring" }}</p>
+    </div>
+    {% endwith %}
+
+    <div class="pdp" data-pdp>
+        {# ---- Left: photo gallery (grid on desktop, swipe on mobile); click to zoom ---- #}
+        <div class="pdp-gallery" aria-label="Product photos">
+            <div class="pdp-grid" id="pdpGrid">
+                {% for img in initial_gallery %}
+                <button type="button" class="pdp-shot" data-index="{{ forloop.counter0 }}" aria-label="Zoom photo {{ forloop.counter }}">
+                    <img src="{{ img.src }}" alt="{{ img.alt }}"{% if not forloop.first %} loading="lazy"{% endif %}>
+                </button>
+                {% empty %}
+                <div class="pdp-shot pdp-shot--empty"><i class="fa-regular fa-gem" aria-hidden="true"></i></div>
+                {% endfor %}
+            </div>
+            <div class="pdp-dots" id="pdpDots" aria-hidden="true"></div>
+        </div>
+
+        {# ---- Right: product information ---- #}
+        <div class="pdp-info">
+            <h1 class="pdp-title">{{ product.name }}</h1>
+            <div class="pdp-price" id="pdpPrice" data-amount="{% if not product.is_variable %}{{ product.current_price|stringformat:'s' }}{% endif %}">
+                {% if product.is_variable %}{% if price_from is not None %}<small>from</small> £{{ price_from|floatformat:"-2g" }}{% else %}Price on request{% endif %}
+                {% else %}{% if product.is_on_sale %}<s>£{{ product.regular_price|floatformat:"-2g" }}</s> {% endif %}£{{ product.current_price|floatformat:"-2g" }}{% endif %}
+            </div>
+            {% if site.prices_note %}<p class="pdp-vat">{{ site.prices_note }}</p>{% endif %}
+            {% if description_lead %}<p class="pdp-lead">{{ description_lead }}</p>{% endif %}
+            {% if description_rest %}<p class="pdp-note">{{ description_rest|linebreaksbr }}</p>{% endif %}
+
+            <dl class="pdp-specs">
+                {% if colour_names %}<div><dt>Available in</dt><dd>{{ colour_names }}</dd></div>{% endif %}
+                {% if not product.is_variable %}<div><dt>Setting price</dt><dd>{{ product.price_prefix }} £{{ product.current_price|floatformat:"-2g" }}</dd></div>
+                {% elif price_from is not None %}<div><dt>Setting price</dt><dd>from £{{ price_from|floatformat:"-2g" }}</dd></div>{% endif %}
+                {% if product.delivery_time %}<div><dt>Delivery</dt><dd>{{ product.delivery_time }}</dd></div>{% endif %}
+                {% for name, value in info_attributes %}<div><dt>{{ name }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+                {% if product.brand %}<div><dt>Brand</dt><dd>{{ product.brand }}</dd></div>{% endif %}
+                {% if product.weight %}<div><dt>Weight</dt><dd>{{ product.weight|floatformat:"-2" }} g</dd></div>{% endif %}
+                {% if product.dimensions %}<div><dt>Dimensions</dt><dd>{{ product.dimensions }}</dd></div>{% endif %}
+                <div><dt>SKU</dt><dd id="pdpSku">{{ product.sku }}</dd></div>
+                <div><dt>Availability</dt><dd id="pdpAvailability">{{ product.availability_label }}</dd></div>
+            </dl>
+
+            {% if product_shapes and not product.is_variable %}
+            <div class="pdp-option">
+                <p class="pdp-label">View with Diamond Shape : <b>{% for s in product_shapes %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</b></p>
+                <div class="pdp-shapes">{% for s in product_shapes %}<span class="pdp-shape{% if product_shapes|length == 1 %} is-selected{% endif %}" title="{{ s.name }}"><img src="{{ s.image|src }}" alt="{{ s.name }}"></span>{% endfor %}</div>
+            </div>
+            {% endif %}
+
+            <form class="pdp-form" id="pdpForm" method="post" action="{% url 'cart:add' product.pk %}" data-variable="{{ product.is_variable|yesno:'1,0' }}">
+                {% csrf_token %}
+                <input type="hidden" name="quantity" value="1">
+                {% if product.is_variable %}
+                <input type="hidden" name="variation" id="variationInput" value="">
+                {% for group in variation_attributes %}
+                <div class="pdp-option variation-group" data-attribute="{{ group.attribute.slug }}" data-display="{{ group.attribute.display }}">
+                    <p class="pdp-label">{{ group.attribute.name }} : <b data-selected-name></b></p>
+                    {% if group.attribute.display == 'dropdown' %}
+                    <select name="attr_{{ group.attribute.slug }}" class="pdp-select variation-select" required aria-label="{{ group.attribute.name }}">
+                        <option value="">Choose your {{ group.attribute.name|lower }}</option>
+                        {% for v in group.values %}<option value="{{ v.pk }}">{{ v.value }}</option>{% endfor %}
+                    </select>
+                    {% else %}
+                    <div class="{% if group.attribute.display == 'swatches' %}pdp-swatches{% else %}pdp-chips{% endif %}" role="radiogroup" aria-label="{{ group.attribute.name }}">
+                        {% for v in group.values %}
+                        <label class="{% if group.attribute.display == 'swatches' %}pdp-swatch{% elif v.image %}pdp-shape{% else %}pdp-chip{% endif %}" title="{{ v.value }}">
+                            <input type="radio" class="visually-hidden" name="attr_{{ group.attribute.slug }}" value="{{ v.pk }}" data-name="{{ v.value }}" data-colour-key="{{ v.value|lower }}"{% if v.pk in preselected %} checked{% endif %} required>
+                            {% if v.image %}<img src="{{ v.image.url }}" alt="{{ v.value }}">{% elif group.attribute.display == 'swatches' %}<i class="pdp-dot" style="--dot:{{ v.colour|default:'#ddd' }}"></i>{% else %}{{ v.value }}{% endif %}
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% else %}
+                {% if colours %}
+                <div class="pdp-option">
+                    <p class="pdp-label">Metal Colour : <b id="colourName">{{ selected_colour.name }}</b></p>
+                    <input type="hidden" name="colour" id="colourInput" value="{{ selected_colour.pk|default:'' }}">
+                    <div class="pdp-swatches" role="group" aria-label="Choose metal colour">
+                        {% for c in colours %}
+                        <button type="button" class="pdp-swatch{% if c == selected_colour %} is-selected{% endif %}" data-colour-key="{{ c.name|lower }}" data-id="{{ c.pk }}" data-name="{{ c.name }}" aria-pressed="{% if c == selected_colour %}true{% else %}false{% endif %}" title="{{ c.name }}">
+                            {% if c.swatch_image %}<img src="{{ c.swatch_image.url }}" alt="{{ c.name }}">{% else %}<i class="pdp-dot" style="--dot:{{ c.hex_code|default:'#ddd' }}"></i>{% endif %}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                {% if cart_form.size.field.queryset.exists %}
+                <div class="pdp-option">
+                    <label for="ringSize" class="visually-hidden">Ring size</label>
+                    <select id="ringSize" name="size" class="pdp-select" required>
+                        <option value="">Choose your ring size</option>
+                        <option value="unknown">I don't know</option>
+                        {% for s in cart_form.size.field.queryset %}<option value="{{ s.pk }}">{{ s.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+                {% endif %}
+                {% if site.size_guide_text and site.size_guide_url %}<p class="pdp-guide">{{ site.size_guide_text }} <a href="{{ site.size_guide_url }}">{{ site.size_guide_link_text }}</a></p>{% endif %}
+
+                <p class="pdp-stock" id="pdpMessage" aria-live="polite">{% if product.is_variable %}Choose your options to see price and availability.{% elif product.stock_quantity == 0 and not product.made_to_order %}Out of stock — book an appointment to order.{% elif product.stock_quantity > 0 and product.stock_quantity <= 3 %}Only {{ product.stock_quantity }} left{% endif %}</p>
+                <p class="pdp-variation-note" id="pdpVariationNote" hidden></p>
+                <p class="pdp-stone-total" id="pdpStoneTotal" hidden></p>
+
+                {% if stones %}
+                <fieldset class="pdp-stones" id="stonePanel" hidden>
+                    <legend class="pdp-label">Choose your stone</legend>
+                    <label class="pdp-stone"><input type="radio" name="stone" value="" checked><span class="pdp-stone-body"><b>Setting only</b><small>We'll help you choose the stone</small></span><em>+£0</em></label>
+                    {% for stone in stones %}
+                    <label class="pdp-stone"><input type="radio" name="stone" value="{{ stone.pk }}" data-price="{{ stone.price }}">
+                        {% if stone.image %}<img src="{{ stone.image.url }}" alt="">{% endif %}
+                        <span class="pdp-stone-body"><b>{{ stone.name }}</b>{% if stone.description %}<small>{{ stone.description }}</small>{% endif %}</span>
+                        <em>+£{{ stone.price|floatformat:"-2g" }}</em></label>
+                    {% endfor %}
+                    <button type="submit" class="btn-navy btn-block" data-add-button>{{ site.add_to_bag_text }}</button>
+                </fieldset>
+                {% endif %}
+
+                <div class="pdp-actions">
+                    {% if stones %}
+                    <button type="button" class="btn-navy" data-choose-stone aria-controls="stonePanel" aria-expanded="false">{{ site.choose_stone_text }}</button>
+                    {% else %}
+                    <button type="submit" class="btn-navy" data-add-button{% if not product.is_variable and not product.in_stock %} disabled{% endif %}>{{ site.add_to_bag_text }}</button>
+                    {% endif %}
+                    <a class="btn-line" href="{% url 'appointments:book' %}?product={{ product.sku|urlencode }}">{{ site.appointment_button_text }}</a>
+                    <a class="btn-line" href="tel:{{ phone_link }}"><i class="fa-solid fa-phone" aria-hidden="true"></i> {{ site.call_button_text }}</a>
+                    {% if whatsapp_url %}<a class="btn-line" href="{{ whatsapp_url }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> {{ site.whatsapp_button_text }}</a>{% endif %}
+                </div>
+            </form>
+
+            <div class="pdp-or"><span>or</span></div>
+            <form method="post" action="{% url 'wishlist:toggle' product.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-line btn-block pdp-wish{% if in_wishlist %} is-saved{% endif %}"><i class="fa-{% if in_wishlist %}solid{% else %}regular{% endif %} fa-heart" aria-hidden="true"></i> {% if in_wishlist %}Saved to wishlist{% else %}{{ site.wishlist_button_text }}{% endif %}</button>
+            </form>
+
+            <div class="pdp-accordions">
+                {% if details %}<details class="pdp-acc"><summary>Product details</summary><div class="pdp-acc-body">{{ details|linebreaks }}</div></details>{% endif %}
+                {% if shipping_info %}<details class="pdp-acc"><summary>Shipping &amp; handling</summary><div class="pdp-acc-body">{{ shipping_info|linebreaks }}</div></details>{% endif %}
+                {% if returns_info %}<details class="pdp-acc"><summary>Returns policy</summary><div class="pdp-acc-body">{{ returns_info|linebreaks }}</div></details>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="pdp-lightbox" id="pdpLightbox" hidden role="dialog" aria-modal="true" aria-label="Zoomed photo">
+        <button type="button" class="pdp-lightbox-close" data-close aria-label="Close">×</button>
+        <button type="button" class="pdp-lightbox-nav prev" data-prev aria-label="Previous photo">‹</button>
+        <div class="pdp-lightbox-stage"><img id="pdpLightboxImage" src="" alt=""></div>
+        <button type="button" class="pdp-lightbox-nav next" data-next aria-label="Next photo">›</button>
+    </div>
+
+    <div class="product-extra">
+        <section id="reviews">
+            <h2>Reviews{% if review_count %} <span class="stars">{% for i in "12345" %}{% if forloop.counter <= review_avg|floatformat:0|add:0 %}★{% else %}☆{% endif %}{% endfor %}</span> <small class="muted review-count">{{ review_avg|floatformat:1 }} from {{ review_count }}</small>{% endif %}</h2>
+            <div class="reviews-grid">
+                <div>
+                    {% for r in reviews %}
+                    <article class="review">
+                        <div class="stars" aria-label="{{ r.rating }} out of 5">{% for i in "12345" %}{% if forloop.counter <= r.rating %}★{% else %}☆{% endif %}{% endfor %}</div>
+                        <h4>{{ r.title }}</h4>
+                        <p>{{ r.body|linebreaksbr }}</p>
+                        {% if r.photo %}<a href="{{ r.photo.url }}" target="_blank" rel="noopener" class="review-photo"><img src="{{ r.photo.url }}" alt="Photo from {{ r.display_name }}" loading="lazy"></a>{% endif %}
+                        <small class="muted">{{ r.display_name }} · {{ r.review_date|date:"j M Y" }}{% if r.is_verified_purchase %} · <span class="review-tag">Verified purchase</span>{% elif r.is_admin_entered %} · <span class="review-tag">Added by our team</span>{% endif %}</small>
+                    </article>
+                    {% empty %}<p class="muted">No reviews yet. Be the first to share your thoughts.</p>{% endfor %}
+                </div>
+                <div class="panel cream">
+                    {% if has_reviewed %}<p>Thank you — you've already reviewed this piece.</p>
+                    {% else %}
+                    <details class="send-review" {% if review_form.errors %}open{% endif %}>
+                        <summary class="btn-navy btn-block">Send review</summary>
+                        <form method="post" action="{% url 'products:add_review' product.slug %}" class="review-form" enctype="multipart/form-data">{% csrf_token %}
+                            {% if review_form.non_field_errors %}<ul class="errorlist">{% for e in review_form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                            {% if user.is_authenticated %}<p class="muted small-note">Reviewing as {{ user.get_full_name|default:user.email }}</p>{% endif %}
+                            {% if review_form.name %}<div class="form-row">{{ review_form.name.label_tag }}{{ review_form.name }}</div>{% endif %}
+                            {% if review_form.email %}<div class="form-row">{{ review_form.email.label_tag }}{{ review_form.email }}</div>{% endif %}
+                            <div class="form-row rating-input"><label>Rating</label>{{ review_form.rating }}</div>
+                            <div class="form-row">{{ review_form.title.label_tag }}{{ review_form.title }}</div>
+                            <div class="form-row">{{ review_form.body.label_tag }}{{ review_form.body }}{{ review_form.body.errors }}</div>
+                            <div class="form-row">{{ review_form.photo.label_tag }}{{ review_form.photo }}<small class="muted">{{ review_form.photo.help_text }}</small>{{ review_form.photo.errors }}
+                                <img class="review-photo-preview" id="reviewPhotoPreview" alt="" hidden></div>
+                            <div class="hp-field" aria-hidden="true">{{ review_form.website.label_tag }}{{ review_form.website }}</div>
+                            <button class="btn-navy btn-block">Submit review</button>
+                            <p class="muted small-note">Reviews are checked by our team before they appear.</p>
+                        </form>
+                    </details>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+    </div>
+    {% if related %}
+    <section class="pdp-related">
+        <div class="pdp-related-head"><h2>You may also like</h2><a href="{% url 'products:category' product.category.slug %}">View all</a></div>
+        <div class="pdp-related-grid">
+            {% for r in related %}{% include 'products/_related_card.html' with p=r.product colours=r.colours photos=r.photos %}{% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    {{ media|json_script:"pdp-media" }}
+    {% if product.is_variable %}{{ variation_data|json_script:"variation-data" }}{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/product-page.js' %}" defer></script>
+<script src="{% static 'js/review-photo.js' %}" defer></script>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends 'frontend/base.html' %}
+{% block title %}Sign in | {{ site.site_name }}{% endblock %}
+{% block content %}
+<div class="shop-page"><div class="auth-box panel">
+    {% if page_content.eyebrow %}<p class="eyebrow">{{ page_content.eyebrow }}</p>{% endif %}<h1>{{ page_content.heading|default:"Sign in" }}</h1>
+    {% if page_content.intro %}<p class="page-intro">{{ page_content.intro|linebreaksbr }}</p>{% endif %}
+    <form method="post" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        {% include 'frontend/_field.html' with field=form.username %}
+        <div style="height:12px"></div>
+        {% include 'frontend/_field.html' with field=form.password %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn-navy btn-block" style="margin-top:18px">Sign in</button>
+    </form>
+    <p style="margin-top:16px"><a href="{% url 'customers:password_reset' %}">Forgot your password?</a></p>
+    <p style="margin-top:8px">New here? <a href="{% url 'customers:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Create an account</a></p>
+</div></div>
+{% endblock %}

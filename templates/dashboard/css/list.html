@@ -1,0 +1,35 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Custom CSS{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Custom CSS</h1><p>Add your own CSS on top of the original stylesheets (which are never changed). Each area's CSS only loads on its own pages. Save a draft, preview it, then publish.</p></div>
+</div>
+<div class="card form-section"><div class="table-wrap">
+<table class="table">
+    <thead><tr><th>Applies to</th><th>Status</th><th class="hide-sm">Published</th><th></th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr>
+        <td><a href="{% url 'dashboard:css_edit' row.scope %}"><strong>{{ row.label }}</strong></a></td>
+        <td>{% if row.style and row.style.css %}{% if row.style.is_active %}<span class="badge green">Live</span>{% else %}<span class="badge">Disabled</span>{% endif %}{% else %}<span class="badge">Empty</span>{% endif %}
+            {% if row.style.has_unpublished_changes %}<span class="badge amber">Unpublished draft</span>{% endif %}</td>
+        <td class="hide-sm muted">{{ row.style.published_at|date:"j M Y, H:i"|default:"—" }}</td>
+        <td><div class="actions"><a class="icon-btn" href="{% url 'dashboard:css_edit' row.scope %}" title="Edit"><i class="fa-regular fa-pen-to-square"></i></a></div></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div></div>
+<div class="card"><div class="card-head"><h2>Individual pages</h2></div><div class="table-wrap">
+<table class="table"><tbody>
+    {% for row in page_rows %}
+    <tr>
+        <td><a href="{% url 'dashboard:css_page_edit' row.page.pk %}"><strong>{{ row.page.title }}</strong></a> <small class="muted">{{ row.page.get_absolute_url }}</small></td>
+        <td>{% if row.style and row.style.css %}{% if row.style.is_active %}<span class="badge green">Live</span>{% else %}<span class="badge">Disabled</span>{% endif %}{% else %}<span class="badge">Empty</span>{% endif %}
+            {% if row.style.has_unpublished_changes %}<span class="badge amber">Unpublished draft</span>{% endif %}</td>
+        <td><div class="actions"><a class="icon-btn" href="{% url 'dashboard:css_page_edit' row.page.pk %}" title="Edit"><i class="fa-regular fa-pen-to-square"></i></a></div></td>
+    </tr>
+    {% empty %}<tr><td class="empty">No pages yet.</td></tr>{% endfor %}
+</tbody></table>
+</div></div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'frontend/base.html' %}
+{% block title %}{{ page_content.heading|default:"Contact us" }} | {{ site.site_name }}{% endblock %}
+{% block meta_description %}{{ page_content.meta_description|default:page_content.intro|default:"Contact H Diamond Jewellery in Hatton Garden." }}{% endblock %}
+{% block body_class %}page-contact{% endblock %}
+{% block content %}
+<div class="shop-page">
+    {% include 'frontend/_page_header.html' with default_heading="Contact us" %}
+    <div class="contact-grid">
+        <form method="post" class="panel contact-form" novalidate>{% csrf_token %}
+            {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+            {% include 'frontend/_field.html' with field=form.name %}
+            {% include 'frontend/_field.html' with field=form.email %}
+            {% include 'frontend/_field.html' with field=form.phone %}
+            {% include 'frontend/_field.html' with field=form.subject %}
+            {% include 'frontend/_field.html' with field=form.message %}
+            <div class="hp-field" aria-hidden="true">{{ form.website.label_tag }}{{ form.website }}</div>
+            <button class="btn-navy btn-block" style="margin-top:18px">Send message</button>
+        </form>
+        <aside class="panel contact-details">
+            <h2>Visit us</h2>
+            <p><i class="fa-solid fa-location-dot"></i> <a href="https://maps.google.com/?q={{ site.address|urlencode }}" target="_blank" rel="noopener">{{ site.address }}</a></p>
+            <p><i class="fa-solid fa-phone"></i> <a href="tel:{{ site.phone|cut:' ' }}">{{ site.phone }}</a></p>
+            <p><i class="fa-solid fa-envelope"></i> <a href="mailto:{{ site.email }}">{{ site.email }}</a></p>
+            <p><i class="fa-regular fa-clock"></i> {{ site.opening_hours }}{% if site.opening_hours_note %}<br><small>{{ site.opening_hours_note }}</small>{% endif %}</p>
+            {% if page_content.button_text %}<a class="btn-navy btn-block" href="{{ page_content.button_url|default:'/book-appointment/' }}">{{ page_content.button_text }}</a>{% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}

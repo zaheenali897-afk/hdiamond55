@@ -1,0 +1,113 @@
+{% extends 'dashboard/base.html' %}
+{% load humanize %}
+{% block title %}Order {{ order.number }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><div class="breadcrumb"><a href="{% url 'dashboard:order_list' %}">Orders</a> / {{ order.number }}</div>
+        <h1>Order {{ order.number }}</h1>
+        <p>Placed {{ order.created_at|date:"l j F Y, H:i" }} · <span class="badge status-{{ order.status }}">{{ order.get_status_display }}</span> <span class="badge {{ order.payment_status }}">{{ order.get_payment_status_display }}</span></p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-outline" href="{% url 'dashboard:order_invoice' order.pk %}" target="_blank" rel="noopener"><i class="fa-solid fa-print"></i> Print invoice</a>
+        <a class="btn btn-outline" href="{% url 'dashboard:order_invoice' order.pk %}?download=1"><i class="fa-regular fa-file-pdf"></i> Download PDF</a>
+        {% if can_cancel %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button class="btn btn-danger" data-confirm="Cancel order {{ order.number }}? Its items go back into stock. This can't be undone."><i class="fa-solid fa-xmark"></i> Cancel order</button></form>{% endif %}
+    </div>
+</div>
+<div class="form-grid">
+    <div>
+        <div class="card form-section">
+            <div class="card-head"><h2>Items</h2><span class="muted">{{ order.item_count }} item{{ order.item_count|pluralize }}</span></div>
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>Product</th><th>Options</th><th>Qty</th><th>Price</th><th style="text-align:right">Total</th></tr></thead>
+                <tbody>
+                {% for item in order.items.all %}
+                <tr><td><div class="cell-product">{% if item.image_url %}<img class="thumb" src="{{ item.image_url }}" alt="">{% else %}<span class="thumb"><i class="fa-regular fa-gem"></i></span>{% endif %}
+                    <div>{% if item.product %}<a href="{% url 'dashboard:product_edit' item.product.pk %}">{{ item.product_name }}</a>{% else %}{{ item.product_name }}{% endif %}<small>SKU {{ item.sku }}{% if item.variation_label %} · variation{% endif %}</small></div></div></td>
+                    <td>{{ item.options|default:"—" }}</td><td>{{ item.quantity }}</td><td>£{{ item.unit_price|floatformat:2|intcomma }}</td><td style="text-align:right">£{{ item.line_total|floatformat:2|intcomma }}</td></tr>
+                {% endfor %}
+                <tr><td colspan="4" style="text-align:right">Subtotal</td><td style="text-align:right">£{{ order.subtotal|floatformat:2|intcomma }}</td></tr>
+                {% if order.discount %}<tr><td colspan="4" style="text-align:right">Discount ({{ order.coupon_code }})</td><td style="text-align:right">−£{{ order.discount|floatformat:2|intcomma }}</td></tr>{% endif %}
+                <tr><td colspan="4" style="text-align:right">Delivery</td><td style="text-align:right">{% if order.shipping %}£{{ order.shipping|floatformat:2 }}{% else %}Free{% endif %}</td></tr>
+                <tr><td colspan="4" style="text-align:right"><strong>Total</strong></td><td style="text-align:right"><strong>£{{ order.total|floatformat:2|intcomma }}</strong></td></tr>
+                <tr><td colspan="4" style="text-align:right" class="muted">Paid (after refunds)</td><td style="text-align:right" class="muted">£{{ order.amount_paid|floatformat:2|intcomma }}</td></tr>
+                </tbody>
+            </table></div>
+        </div>
+        <div class="card form-section">
+            <div class="card-head"><h2>Payments</h2><span class="muted">{{ order.payment_method_label }}</span></div>
+            <div class="table-wrap"><table class="table"><tbody>
+                {% for p in order.payments.all %}<tr><td>{{ p.created_at|date:"j M Y, H:i" }}</td><td><span class="badge status-{{ p.status }}">{{ p.get_status_display }}</span></td><td>£{{ p.amount|floatformat:2|intcomma }}</td><td>{{ p.transaction_reference|default:"—" }}</td><td class="muted">{{ p.note }}{% if p.recorded_by %} · by {{ p.recorded_by }}{% endif %}</td></tr>
+                {% empty %}<tr><td class="empty">No payment records yet.</td></tr>{% endfor %}
+            </tbody></table></div>
+            <form method="post" class="card-body" style="border-top:1px solid var(--line)">{% csrf_token %}<input type="hidden" name="action" value="payment">
+                <p class="muted" style="margin-bottom:12px">Record a payment once money is actually received (e.g. cash on delivery), or a refund. Never enter card numbers.</p>
+                <div class="fields">
+                    {% include 'dashboard/_field.html' with field=payment_form.status %}
+                    {% include 'dashboard/_field.html' with field=payment_form.amount %}
+                    {% include 'dashboard/_field.html' with field=payment_form.transaction_reference %}
+                    {% include 'dashboard/_field.html' with field=payment_form.note %}
+                </div>
+                <button class="btn" style="margin-top:14px"><i class="fa-solid fa-receipt"></i> Record payment</button>
+            </form>
+        </div>
+        {% if can_refund %}
+        <div class="card form-section" id="refund">
+            <div class="card-head"><h2>Refund</h2><span class="muted">Needs the “Can process refunds” permission</span></div>
+            <form method="post" class="card-body">{% csrf_token %}<input type="hidden" name="action" value="refund">
+                <p class="muted" style="margin-bottom:12px">Records a refund against this order (pay the money back through your card terminal / payment provider). A full refund marks the order as Refunded.</p>
+                {% if refund_form.non_field_errors %}<ul class="errorlist">{{ refund_form.non_field_errors }}</ul>{% endif %}
+                <div class="fields">
+                    {% include 'dashboard/_field.html' with field=refund_form.amount %}
+                    {% include 'dashboard/_field.html' with field=refund_form.reason %}
+                    {% include 'dashboard/_field.html' with field=refund_form.restock full=True %}
+                    {% include 'dashboard/_field.html' with field=refund_form.confirm full=True %}
+                </div>
+                <button class="btn btn-danger" style="margin-top:14px" data-confirm="Record this refund?"><i class="fa-solid fa-rotate-left"></i> Record refund</button>
+            </form>
+        </div>
+        {% endif %}
+        <div class="card form-section" id="notes">
+            <div class="card-head"><h2>Internal notes</h2><span class="muted">Only staff see these</span></div>
+            <div class="card-body">
+                <form method="post">{% csrf_token %}<input type="hidden" name="action" value="note">
+                    {% include 'dashboard/_field.html' with field=note_form.text full=True %}
+                    <button class="btn" style="margin-top:10px"><i class="fa-regular fa-note-sticky"></i> Add note</button>
+                </form>
+                <ul class="timeline" style="margin-top:16px">
+                {% for n in order.notes.all %}
+                    <li><strong>{{ n.author.get_full_name|default:n.author.username|default:"System" }}</strong> <span class="muted">· {{ n.created_at|date:"j M Y, H:i" }}</span>
+                        {% if n.author_id == request.user.pk or request.user.is_superuser %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="delete_note"><input type="hidden" name="note" value="{{ n.pk }}"><button class="icon-btn danger" title="Delete note" data-confirm="Delete this note?"><i class="fa-regular fa-trash-can"></i></button></form>{% endif %}
+                        <div style="white-space:pre-line">{{ n.text }}</div></li>
+                {% empty %}<li class="muted" style="border:0;padding:0">No notes yet.</li>{% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div>
+        <div class="card form-section">
+            <div class="card-head"><h2>Update order</h2></div>
+            <form method="post" class="card-body">{% csrf_token %}<input type="hidden" name="action" value="status">
+                {% include 'dashboard/_field.html' with field=status_form.status %}
+                <div style="height:12px"></div>
+                {% include 'dashboard/_field.html' with field=status_form.staff_note %}
+                <div style="height:8px"></div>
+                {% include 'dashboard/_field.html' with field=status_form.notify_customer %}
+                <button class="btn btn-gold" style="margin-top:14px;width:100%;justify-content:center"><i class="fa-solid fa-check"></i> Save</button>
+                <p class="muted" style="font-size:12px;margin-top:8px">Cancelling returns the items to stock.</p>
+            </form>
+        </div>
+        <div class="card form-section">
+            <div class="card-head"><h2>Customer</h2></div>
+            <div class="card-body">
+                <dl class="kv">
+                    <dt>Name</dt><dd>{% if order.user and not order.user.is_staff %}<a href="{% url 'dashboard:customer_detail' order.user.pk %}">{{ order.full_name }}</a>{% else %}{{ order.full_name }} <span class="badge">Guest</span>{% endif %}</dd>
+                    <dt>Email</dt><dd><a href="mailto:{{ order.email }}">{{ order.email }}</a></dd>
+                    <dt>Phone</dt><dd><a href="tel:{{ order.phone }}">{{ order.phone }}</a></dd>
+                    <dt>Ship to</dt><dd>{{ order.line1 }}{% if order.line2 %}<br>{{ order.line2 }}{% endif %}<br>{{ order.city }} {{ order.postcode }}<br>{{ order.country }}</dd>
+                    <dt>Bill to</dt><dd>{% if order.billing_same_as_shipping %}<span class="muted">Same as delivery</span>{% else %}{% for line in order.billing_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endif %}</dd>
+                    {% if order.customer_note %}<dt>Customer note</dt><dd>{{ order.customer_note }}</dd>{% endif %}
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

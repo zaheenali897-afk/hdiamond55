@@ -1,0 +1,40 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}CSS · {{ style }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><div class="breadcrumb"><a href="{% url 'dashboard:css_list' %}">Custom CSS</a> / {{ style }}</div>
+        <h1>CSS: {{ style }}</h1>
+        <p>{% if style.published_at %}Last published {{ style.published_at|date:"j M Y, H:i" }}{% else %}Not published yet{% endif %}{% if style.has_unpublished_changes %} · <span class="badge amber">Draft differs from live CSS</span>{% endif %}</p></div>
+    <a class="btn btn-outline" href="{{ preview_url }}" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> Preview saved draft</a>
+</div>
+{% if style.scope == 'dashboard' %}<div class="notice warn">This CSS changes the admin dashboard. If something goes wrong, untick “Enabled” and publish, or use “Discard draft”.</div>{% endif %}
+<div class="form-grid">
+    <form method="post" class="card" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<ul class="messages" style="margin:16px 20px 0"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
+        <div class="card-body">
+            {% include 'dashboard/_field.html' with field=form.draft_css full=True %}
+            <div style="height:12px"></div>
+            {% include 'dashboard/_field.html' with field=form.is_active %}
+            <p class="muted" style="font-size:12px;margin-top:10px">Tip: start rules with a page-specific class to be extra safe, e.g. <code>.single-product .price {}</code>. Only you (signed-in staff) see the draft in preview.</p>
+        </div>
+        <div class="form-actions">
+            {% if style.has_unpublished_changes %}<button class="btn btn-outline" name="action" value="discard" style="margin-right:auto" data-confirm="Throw away the draft and go back to the live CSS?">Discard draft</button>{% endif %}
+            <button class="btn btn-outline" name="action" value="save"><i class="fa-regular fa-floppy-disk"></i> Save draft</button>
+            <button class="btn btn-outline" name="action" value="preview" formtarget="_blank"><i class="fa-regular fa-eye"></i> Save &amp; preview</button>
+            {% if style.css or style.draft_css %}<button class="btn btn-danger-outline" name="action" value="reset" formnovalidate data-confirm="Remove ALL custom CSS on this part of the site (live and draft)? Your original design will show. The current CSS is kept under Earlier versions."><i class="fa-solid fa-rotate-left"></i> Reset</button>{% endif %}
+            <button class="btn btn-gold" name="action" value="publish" data-confirm="Publish this CSS? Visitors will see it straight away."><i class="fa-solid fa-upload"></i> Publish</button>
+        </div>
+    </form>
+    <div>
+        <div class="card form-section"><div class="card-head"><h2>Live CSS</h2></div>
+            <div class="card-body"><pre class="code" style="white-space:pre-wrap;font-size:12px;max-height:240px;overflow:auto">{{ style.css|default:"(empty)" }}</pre></div></div>
+        <div class="card"><div class="card-head"><h2>Earlier versions</h2></div>
+            <div class="card-body"><ul class="revisions" style="list-style:none">
+            {% for rev in revisions %}
+                <li><span>{{ rev.created_at|date:"j M Y, H:i" }}{% if rev.created_by %} · {{ rev.created_by }}{% endif %}<br><small class="muted">{{ rev.css|length }} characters</small></span>
+                    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="revert"><input type="hidden" name="revision" value="{{ rev.pk }}"><button class="btn btn-outline btn-sm">Load into draft</button></form></li>
+            {% empty %}<li class="muted">Each time you publish, the previous version is kept here.</li>{% endfor %}
+            </ul></div></div>
+    </div>
+</div>
+{% endblock %}

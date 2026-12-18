@@ -1,0 +1,9 @@
+{% autoescape off %}Hello,
+
+Someone (hopefully you) asked to reset the password for the account "{{ user.get_username }}" on {{ site_name }}.
+
+Choose a new password here:
+{{ protocol }}://{{ domain }}{% url 'dashboard:password_reset_confirm' uidb64=uid token=token %}
+
+If you didn't ask for this, you can ignore this email — your password stays the same.
+{% endautoescape %}

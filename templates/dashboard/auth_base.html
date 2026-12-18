@@ -1,0 +1,17 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>{% block title %}Password{% endblock %} · H Diamond Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+</head>
+<body class="dash">
+<div class="login-wrap"><div class="login-card">
+    <h1>H Diamond</h1>
+    {% block card %}{% endblock %}
+    <p style="margin-top:16px;font-size:13px;text-align:center"><a href="{% url 'dashboard:login' %}">Back to sign in</a></p>
+</div></div>
+</body>
+</html>

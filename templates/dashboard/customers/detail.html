@@ -1,0 +1,39 @@
+{% extends 'dashboard/base.html' %}
+{% load humanize %}
+{% block title %}{{ customer.email }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><div class="breadcrumb"><a href="{% url 'dashboard:customer_list' %}">Customers</a> / {{ customer.email }}</div>
+        <h1>{{ customer.get_full_name|default:customer.username }}</h1>
+        <p>{{ customer.email }} · joined {{ customer.date_joined|date:"j F Y" }} · last login {{ customer.last_login|date:"j M Y"|default:"never" }}</p></div>
+    {% if perms.auth.change_user %}<div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-outline" href="{% url 'dashboard:customer_edit' customer.pk %}"><i class="fa-regular fa-pen-to-square"></i> Edit details</a>
+        <form method="post">{% csrf_token %}<button class="btn {% if customer.is_active %}btn-outline{% else %}btn-gold{% endif %}" {% if customer.is_active %}data-confirm="Block {{ customer.email }} from signing in?"{% endif %}>{% if customer.is_active %}<i class="fa-solid fa-ban"></i> Block sign-in{% else %}<i class="fa-solid fa-unlock"></i> Re-activate{% endif %}</button></form>
+    </div>{% endif %}
+    {% if not customer.is_active %}<span class="badge red">Blocked</span>{% endif %}
+</div>
+<div class="stats">
+    <div class="card stat"><i class="fa-solid fa-bag-shopping"></i><div><strong>{{ orders|length }}</strong><span>Orders</span></div></div>
+    <div class="card stat"><i class="fa-solid fa-sterling-sign"></i><div><strong>£{{ spent|floatformat:2|intcomma }}</strong><span>Total spent</span></div></div>
+    <div class="card stat"><i class="fa-regular fa-heart"></i><div><strong>{{ wishlist|length }}</strong><span>Wishlist items</span></div></div>
+    <div class="card stat"><i class="fa-regular fa-calendar"></i><div><strong>{{ appointments|length }}</strong><span>Appointments</span></div></div>
+</div>
+<div class="grid-2">
+    <div class="card"><div class="card-head"><h2>Orders</h2></div>
+        <div class="table-wrap"><table class="table"><tbody>
+        {% for o in orders %}<tr><td><a href="{% url 'dashboard:order_detail' o.pk %}">{{ o.number }}</a></td><td>{{ o.created_at|date:"j M Y" }}</td><td>£{{ o.total|floatformat:2|intcomma }}</td><td><span class="badge status-{{ o.status }}">{{ o.get_status_display }}</span></td></tr>
+        {% empty %}<tr><td class="empty">No orders.</td></tr>{% endfor %}
+        </tbody></table></div></div>
+    <div class="card"><div class="card-head"><h2>Addresses</h2></div><div class="card-body">
+        {% for a in addresses %}<p style="margin-bottom:12px">{% if a.is_default %}<span class="badge gold">Default</span><br>{% endif %}{{ a.full_name }} · {{ a.phone }}<br>{{ a.line1 }}{% if a.line2 %}, {{ a.line2 }}{% endif %}<br>{{ a.city }} {{ a.postcode }}, {{ a.country }}</p>
+        {% empty %}<p class="muted">No saved addresses.</p>{% endfor %}</div></div>
+</div>
+<div class="grid-2" style="margin-top:18px">
+    <div class="card"><div class="card-head"><h2>Wishlist</h2></div><div class="table-wrap"><table class="table"><tbody>
+        {% for w in wishlist %}<tr><td><a href="{% url 'dashboard:product_edit' w.product.pk %}">{{ w.product.name }}</a></td><td class="muted">{{ w.created_at|date:"j M Y" }}</td></tr>{% empty %}<tr><td class="empty">Empty.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+    <div class="card"><div class="card-head"><h2>Reviews</h2></div><div class="table-wrap"><table class="table"><tbody>
+        {% for r in reviews %}<tr><td><a href="{% url 'dashboard:review_edit' r.pk %}">{{ r.product.name }}</a></td><td style="color:var(--gold)">{{ r.stars }}</td><td><span class="badge {% if r.status == 'approved' %}green{% elif r.status == 'rejected' %}red{% else %}amber{% endif %}">{{ r.get_status_display }}</span></td></tr>{% empty %}<tr><td class="empty">No reviews.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>
+{% endblock %}

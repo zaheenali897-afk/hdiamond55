@@ -1,0 +1,33 @@
+{% extends 'frontend/base.html' %}
+{% block title %}Book an appointment | {{ site.site_name }}{% endblock %}
+{% block content %}
+<div class="shop-page">
+    <div class="split">
+        <div>
+            <p class="eyebrow">{{ page_content.eyebrow|default:"Complimentary consultation" }}</p>
+            <h1>{{ page_content.heading|default:"Book an appointment" }}</h1>
+            <p class="page-intro">{{ page_content.intro|default:"Visit us in Hatton Garden or meet the maker on a video call. Bring a sketch, a photo, or simply a budget." }}</p>
+            <ul class="info-list">
+                <li><i class="fa-solid fa-location-dot"></i><div>{{ site.address }}</div></li>
+                <li><i class="fa-regular fa-clock"></i><div>{{ site.opening_hours }}<br><small class="muted">{{ site.opening_hours_note }}</small></div></li>
+                <li><i class="fa-solid fa-phone"></i><div><a href="tel:{{ site.phone|cut:' ' }}">{{ site.phone }}</a></div></li>
+                <li><i class="fa-solid fa-envelope"></i><div><a href="mailto:{{ site.email }}">{{ site.email }}</a></div></li>
+            </ul>
+        </div>
+        <form method="post" class="panel" novalidate>{% csrf_token %}
+            <div class="form-grid">
+                {% include 'frontend/_field.html' with field=form.name full=True %}
+                {% include 'frontend/_field.html' with field=form.email %}
+                {% include 'frontend/_field.html' with field=form.phone %}
+                {% include 'frontend/_field.html' with field=form.kind full=True %}
+                {% include 'frontend/_field.html' with field=form.date %}
+                {% include 'frontend/_field.html' with field=form.time %}
+                {% include 'frontend/_field.html' with field=form.interest full=True %}
+                {% include 'frontend/_field.html' with field=form.message full=True %}
+            </div>
+            <button class="btn-gold btn-block" style="margin-top:18px"><i class="fa-regular fa-calendar-days"></i> Request appointment</button>
+            <p class="secure-note">We'll confirm your slot by email. Closed Mondays.</p>
+        </form>
+    </div>
+</div>
+{% endblock %}

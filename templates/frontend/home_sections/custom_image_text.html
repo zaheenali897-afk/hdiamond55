@@ -1,0 +1,9 @@
+<div class="custom-image-text">
+    {% if section.image %}<div class="cit-image"><img src="{{ section.image.url }}" alt="{{ section.heading }}" loading="lazy"></div>{% endif %}
+    <div class="cit-content">
+        {% if section.eyebrow %}<span class="cs-eyebrow">{{ section.eyebrow }}</span>{% endif %}
+        {% if section.heading %}<h2>{{ section.heading }}</h2>{% endif %}
+        {% for p in section.paragraphs %}<p>{{ p }}</p>{% endfor %}
+        {% if section.button_text %}<a class="cta cs-button" href="{{ section.button_url|default:'#' }}">{{ section.button_text }}</a>{% endif %}
+    </div>
+</div>

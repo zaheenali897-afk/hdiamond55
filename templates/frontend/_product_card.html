@@ -1,0 +1,9 @@
+<div class="p-card">
+    {% if p.is_on_sale %}<span class="p-badge sale">Sale</span>{% elif p.is_new_arrival %}<span class="p-badge">New</span>{% endif %}
+    <a class="p-img" href="{{ p.get_absolute_url }}">{% if p.display_image %}<img src="{{ p.display_image.url }}" alt="{{ p.name }}" loading="lazy">{% endif %}</a>
+    <div class="p-body">
+        <a class="p-name" href="{{ p.get_absolute_url }}">{{ p.name }}</a>
+        <div class="p-price">{% if p.is_on_sale %}<s>£{{ p.regular_price|floatformat:"-2g" }}</s>{% endif %}{{ p.price_prefix }} £{{ p.current_price|floatformat:"-2g" }}</div>
+        <div class="p-swatches">{% for c in p.metal_colours.all %}<i title="{{ c.name }}" style="background:{{ c.hex_code|default:'#ddd' }}"></i>{% endfor %}</div>
+    </div>
+</div>

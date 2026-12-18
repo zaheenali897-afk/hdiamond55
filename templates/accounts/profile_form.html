@@ -1,0 +1,9 @@
+{% extends 'accounts/_layout.html' %}
+{% block title %}My details | {{ site.site_name }}{% endblock %}
+{% block heading %}My details{% endblock %}
+{% block account_content %}
+<form method="post" class="panel" novalidate>{% csrf_token %}
+    <div class="form-grid">{% for f in form %}{% include 'frontend/_field.html' with field=f %}{% endfor %}</div>
+    <button class="btn-navy" style="margin-top:18px">Save</button>
+</form>
+{% endblock %}

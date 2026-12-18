@@ -1,0 +1,12 @@
+{# Product card for “You may also like”: photo, colour dots (switch the photo), thumbnails, text, price. #}
+<article class="pdp-card" data-card data-href="{{ p.get_absolute_url }}">
+    <a class="pdp-card-image" href="{{ p.get_absolute_url }}">
+        <img data-card-image src="{% if photos %}{{ photos.0.src }}{% else %}data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=={% endif %}" alt="{{ p.name }}" loading="lazy">
+        {% if p.is_on_sale %}<span class="card-badge">Sale</span>{% endif %}
+    </a>
+    {% if colours %}<div class="pdp-card-dots">{% for c in colours %}<button type="button" class="card-swatch{% if forloop.first %} is-selected{% endif %}" data-swatch-image="{{ c.image }}" title="{{ c.name }}" aria-label="{{ c.name }}">{% if c.swatch %}<img src="{{ c.swatch }}" alt="">{% else %}<i class="pdp-dot" style="--dot:{{ c.hex }}"></i>{% endif %}</button>{% endfor %}</div>{% endif %}
+    {% if photos|length > 1 %}<div class="pdp-card-thumbs">{% for ph in photos %}<img src="{{ ph.src }}" alt="" loading="lazy">{% endfor %}</div>{% endif %}
+    <a class="pdp-card-text" href="{{ p.get_absolute_url }}">{{ p.short_description|default:p.name }}</a>
+    <p class="pdp-card-price">{% if p.is_variable %}{{ p.price_prefix|upper }} {% endif %}{% if p.is_on_sale %}<s>£{{ p.regular_price|floatformat:"-2g" }}</s> {% endif %}£{{ p.current_price|floatformat:"-2g" }}</p>
+    {% if site.prices_note %}<p class="pdp-card-note">{{ site.prices_note }}</p>{% endif %}
+</article>

@@ -1,0 +1,13 @@
+{% comment %}"36 items  « ‹ [1] of 2 › »" like a WordPress list table.{% endcomment %}
+<div class="wp-pages">
+    <span class="displaying-num">{% if paginator %}{{ paginator.count }}{% else %}{{ products|length }}{% endif %} item{% if paginator.count != 1 %}s{% endif %}</span>
+    {% if is_paginated %}
+    <span class="pagination-links">
+        {% if page_obj.has_previous %}<a class="wp-btn wp-page" href="?{% if querystring %}{{ querystring }}&{% endif %}page=1" aria-label="First page">«</a><a class="wp-btn wp-page" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Previous page">‹</a>
+        {% else %}<span class="wp-btn wp-page disabled">«</span><span class="wp-btn wp-page disabled">‹</span>{% endif %}
+        <span class="paging-input">{{ page_obj.number }} of {{ paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a class="wp-btn wp-page" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}" aria-label="Next page">›</a><a class="wp-btn wp-page" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ paginator.num_pages }}" aria-label="Last page">»</a>
+        {% else %}<span class="wp-btn wp-page disabled">›</span><span class="wp-btn wp-page disabled">»</span>{% endif %}
+    </span>
+    {% endif %}
+</div>

@@ -1,0 +1,103 @@
+/*
+ * responsive.css — tablet and phone rules for the ORIGINAL layout (header, homepage, step bar, footer).
+ * Every rule is inside a max-width media query, so the desktop design stays exactly as in style.css / style2.css.
+ * Responsive rules of the added pages live next to their components (shop.css, product-page.css).
+ */
+@media (max-width: 1000px) {
+    html, body { overflow-x: hidden; }
+
+    /* ---- header ---- */
+    .navbar { flex-wrap: wrap; justify-content: center; gap: 4px 18px; height: auto; padding: 6px 10px; }
+    .navbar p { font-size: 13px; }
+    .nav-bar { flex-wrap: wrap; gap: 10px; padding: 0 12px; }
+    .nav-bar .logo, .nav-bar .logo img { width: 240px; height: auto; padding-left: 0; }
+    .icon-box { gap: 18px; width: auto; }
+    .icon-box p { font-size: 14px; }
+    .nav-menu ul { flex-wrap: wrap; }
+
+    /* ---- "1 Choose setting · 2 Choose a diamond · 3 Complete ring" stays one row ---- */
+    .grid-tri { padding: 0 16px; }
+    .grid-tri p { flex: 1 1 0; width: auto; min-width: 0; height: auto; min-height: 56px; padding: 8px 10px; font-size: 11px; line-height: 1.3; }
+    .grid-tri p span, .grid-tri #po span { margin: 0 6px 0 0; padding: 0; font-size: 20px; }
+
+    /* ---- homepage ---- */
+    .hero-section { flex-direction: column; gap: 0; }
+    .hero-image { width: 100%; height: 300px; background-position: center; }
+    .hero-content { width: 100%; height: auto; padding: 24px 20px 36px; }
+    .hero-content h1, .hero-content h2 { font-size: 38px; }
+    .hero-content-box { display: flex; flex-wrap: wrap; gap: 12px; }
+    .hero-content button, .hero-content a.cta, .hero-content .button2 { width: auto; min-width: 200px; white-space: nowrap; }
+    .features { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 18px; }
+    .feature-box p { font-size: 13px; white-space: normal; }
+    .blogs p, .blogs h2 { padding-left: 20px; }
+    .blogs-box { grid-template-columns: 1fr; justify-items: center; padding: 0 16px 30px; }
+    .box1, .image-box { width: 100%; max-width: 420px; }
+    .made-box { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 16px; padding: 20px; }
+    .made-box2, .image-box2 { width: 100%; }
+    .made h2 { font-size: 32px; text-align: center; }
+    .ring-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; padding: 0 16px; }
+    .ring img { width: 100%; height: auto; aspect-ratio: 5 / 6; }
+    .shapeh1 { padding-left: 20px; padding-right: 20px; }
+    .shapeh1 h1 { text-align: center; }
+    .shape { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 16px; }
+    .shape-box { padding: 12px 4px; }
+    .short-note { flex-direction: column; gap: 16px; height: auto; padding: 30px 16px; }
+    .short-content { width: 100%; height: auto; padding-bottom: 0; }
+    .short-content h1 { font-size: 30px; }
+    .conatiner { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; gap: 16px; margin-top: 0; padding: 16px; }
+    .product, .main-image { width: 100%; height: auto; }
+    .conatiner .main-image img { width: 100%; height: auto; aspect-ratio: 1; }
+    .conatiner .small-image { display: none; }
+    .appointment { flex-direction: column; height: auto; padding: 20px 16px; }
+    .A-image, .a-image { width: 100%; height: auto; }
+    .A-content { height: auto; }
+    .A-content h1 { font-size: 30px; }
+    .product-grid { flex-direction: column; height: auto; margin: 16px; }
+    .container2 .product-gallery { margin-top: 0; }
+    .product-grid .product-content { width: auto; margin: 20px; }
+    .product-grid .product-content span { display: block; margin-left: 0; margin-bottom: 10px; }
+    .container2 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; gap: 20px; padding: 0 16px; }
+    .product-gallery { width: auto; min-width: 0; height: auto; margin: 0; }
+    .container2 .main-image2, .container2 .main-image2 img, .container2 .color2 { width: 100%; height: auto; }
+    .container2 .main-image2 img { aspect-ratio: 1; }
+    .small-image2 { width: 100%; gap: 4px; }
+    .small-image2 img { width: calc(25% - 4px); height: auto; aspect-ratio: 1; }
+    .bg-section { flex-direction: column; align-items: center; height: auto; margin-top: 30px; padding: 0 16px; }
+    .image3, .image4, .image3 h1, .image4 h1 { width: 100%; height: auto; }
+    .banner { height: auto; }
+    .banner h1 { font-size: 30px; text-align: center; }
+    .banner p { text-align: center; }
+    .banner button { margin: 0 auto; }
+    .accordion-box { flex-direction: column; width: auto; height: auto; margin: 16px; padding: 24px 16px; }
+    .accordion-content, #accordion { width: 100%; margin: 0; }
+    .accordion-content button, .content00 button, .A-content button { max-width: 100%; }
+    .last-image { flex-direction: column; padding: 16px; }
+    .image00 img { width: 100%; height: auto; }
+    .last-section { flex-direction: column; gap: 0; height: auto; margin: 16px; padding: 16px; }
+    #accordion1, #accordion2 { width: 100%; margin: 10px 0; padding-right: 0; border-right: 0; }
+    .last-section2 { margin: 0 16px; font-size: 24px; }
+
+    /* ---- homepage builder and built-in pages ---- */
+    .custom-image-text, .page-block--image_text, .contact-grid { grid-template-columns: 1fr; gap: 24px; }
+    .ht-grid { grid-template-columns: 1fr; }
+    .custom-image-text h2, .custom-text h2, .custom-gallery h2, .home-testimonials h2 { font-size: 32px; }
+    .custom-image-text, .custom-text, .custom-gallery, .home-testimonials { padding: 48px 16px; }
+
+    /* ---- footer ---- */
+    .pannel1 { flex-wrap: wrap; gap: 20px; height: auto; }
+    .icon-list { width: 100%; height: auto; padding-bottom: 20px; }
+    .footer-price { height: auto; }
+    .footer-price ul { flex-wrap: wrap; gap: 12px 24px; height: auto; padding: 12px 0; }
+    .footer-price2-image { width: 100%; }
+    .review-photo img { max-width: 100%; }
+}
+
+@media (max-width: 560px) {
+    .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .shape { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .hero-content-box > * { flex: 1 1 100%; }
+    .hero-content button, .hero-content a.cta, .hero-content .button2 { width: 100%; }
+    .grid-tri { padding: 0 10px; }
+    .grid-tri p { min-height: 52px; padding: 6px 8px; font-size: 10px; letter-spacing: .04em; }
+    .grid-tri p span, .grid-tri #po span { font-size: 16px; }
+}

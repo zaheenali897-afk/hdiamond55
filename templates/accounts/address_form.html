@@ -1,0 +1,14 @@
+{% extends 'accounts/_layout.html' %}
+{% block title %}Address | {{ site.site_name }}{% endblock %}
+{% block heading %}{% if address %}Edit address{% else %}New address{% endif %}{% endblock %}
+{% block account_content %}
+<form method="post" class="panel" novalidate>{% csrf_token %}
+    <div class="form-grid">
+        {% include 'frontend/_field.html' with field=form.full_name %}{% include 'frontend/_field.html' with field=form.phone %}
+        {% include 'frontend/_field.html' with field=form.line1 full=True %}{% include 'frontend/_field.html' with field=form.line2 full=True %}
+        {% include 'frontend/_field.html' with field=form.city %}{% include 'frontend/_field.html' with field=form.postcode %}
+        {% include 'frontend/_field.html' with field=form.country %}{% include 'frontend/_field.html' with field=form.is_default full=True %}
+    </div>
+    <div style="display:flex;gap:10px;margin-top:18px"><button class="btn-navy">Save address</button><a class="btn-line" href="{% url 'customers:addresses' %}">Cancel</a></div>
+</form>
+{% endblock %}

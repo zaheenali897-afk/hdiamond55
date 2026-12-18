@@ -1,0 +1,164 @@
+/*
+ * original-overrides.css — additions that make your ORIGINAL CSS work with the Django templates.
+ * Your original style.css and style2.css are kept byte-for-byte unchanged; this file is loaded after them.
+ * It only adds: links styled like the original buttons (a.cta), and the corrected hero image path.
+ */
+
+/* ---- for style.css ---- */
+/* "BOOK APPOINTMENT" (spelling corrected) is one letter longer than the original text: keep it on one line. */
+.book {
+    white-space: nowrap;
+}
+.hero-image {
+    background-image: url('../images/hero.avif');
+}
+.hero-content a.cta {
+    padding: 15px 45px;
+    margin-top: 30px;
+    border: 1px solid white;
+    width: 200px;
+    gap: 30px;
+    background-color: #1D2B4A;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-size: 13px;
+    text-transform: capitalize;
+    font-family: 'eb garamond', serif Georgia, 'Times New Roman', Times, serif;
+}
+.hero-content a.cta:hover {
+    background-color: white;
+    border: 1px solid #1D2B4A;
+    color: black;
+    font-size: 13px;
+    text-transform: capitalize;
+    font-family: 'eb garamond', serif Georgia, 'Times New Roman', Times, serif;
+}
+.box1 a.cta {
+    padding: 15px 45px;
+    border: 0px none transparent;
+    color: black;
+    font-size:20px ;
+    background-color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+/* footer "Book appointment" link — used with style.css and style2.css */
+.icon-list a.cta {
+    display: block;
+    margin: 0 auto;
+    text-align: center;
+    text-decoration: none;
+    padding: 10px 30px;
+    width: 90%;
+    padding-left: 10px;
+    padding-right: 10px;
+    font-size: 20px;
+    background-color: #B8955D;
+    color: white;
+    border: none;
+}
+.short-button a.cta {
+    padding: 20px 45px;
+    width: 240px;
+    height: 50px;
+    font-size: 12px;
+    border: 1px solid black;
+    font-weight: bold;
+    background-color:white ;
+    text-transform: capitalize;
+}
+.short-button a.cta:hover {
+    background-color: #1D2B4A;
+    color:white;
+}
+.A-content a.cta {
+    height: 45px;
+    width: 260px;
+    background-color: #1D2B4A;
+    color: white;
+    font-size: 14px;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    border:none;
+}
+.product-content a.cta {
+    width: 200px;
+    height: 50px;
+    font-size: 16px;
+    border: 1px solid #1D2B4A;
+    color: #1D2B4A;
+}
+.product-content a.cta:hover {
+    background-color: #1D2B4A;
+    font-size: 16px;
+    border: 1px solid white;
+    color: white;
+}
+.image3 a.cta {
+    font-size: 14px;
+    color: white;
+    background-color: #1D2B4A;
+    width: 250px;
+    height: 44px;
+    border: none;
+    text-transform: uppercase;
+}
+.image3 a.cta:hover {
+    background-color: #152238;
+    color: white;
+}
+.image4 a.cta {
+    font-size: 14px;
+    color: white;
+    background-color: #1D2B4A;
+    width: 250px;
+    height: 44px;
+    border: none;
+    text-transform: uppercase;
+}
+.image4 a.cta:hover {
+    background-color: #152238;
+    color: white;
+}
+.banner a.cta {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 15px;
+    font-family: 'montserrat', sans-serif;
+    height: 44px;
+    width: 175px;
+    border: none;
+    background-color: #B8955D;
+    font-weight: 500;
+    margin-left: 520px;
+    gap: 10px;
+}
+.accordion-content a.cta {
+    width: 290px;
+    height: 50px;
+    margin-top: 40px;
+    font-size: 17px;
+    text-transform: capitalize;
+    color: white;
+    background-color: #1D2B4A;
+    border: none;
+}
+.accordion-content a.cta:hover {
+    background-color: #152238;
+}
+.content00 a.cta {
+    width: 200px;
+    height: 45px;
+    background-color: #1D2B4A;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: 'montserrat';
+    text-transform: capitalize;
+    border: none;
+    color: white;
+}
+.content00 a.cta:hover {
+    background-color: #152238;
+}

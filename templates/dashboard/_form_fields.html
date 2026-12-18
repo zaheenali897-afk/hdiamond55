@@ -1,0 +1,5 @@
+{% for field in form %}{% if field.is_hidden %}{{ field }}{% elif field.field.widget.input_type == 'file' %}
+<div class="field full"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+    {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}{{ field.errors }}</div>
+{% elif field.field.widget.input_type == 'checkbox' or field.field.widget.attrs.rows %}{% include 'dashboard/_field.html' with field=field full=True %}
+{% else %}{% include 'dashboard/_field.html' with field=field %}{% endif %}{% endfor %}

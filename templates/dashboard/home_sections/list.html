@@ -1,0 +1,42 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Homepage sections{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Homepage sections</h1><p>Show, hide and reorder every section of the homepage, give it a background, or add your own sections. Changes are live as soon as you save.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-outline" href="{% url 'home' %}" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> View homepage</a>
+        <a href="{% url 'dashboard:home_section_add' %}" class="btn btn-gold"><i class="fa-solid fa-plus"></i> Add section</a>
+    </div>
+</div>
+<div class="card"><div class="table-wrap">
+<table class="table">
+    <thead><tr><th style="width:70px">Order</th><th>Section</th><th class="hide-sm">Edit its content</th><th>Visible</th><th></th></tr></thead>
+    <tbody>
+    {% for s in sections %}
+    <tr class="section-row {% if not s.is_visible %}hidden-section{% endif %}" id="s{{ s.pk }}">
+        <td><div class="order-btns">
+            {% if not forloop.first %}<form method="post" action="{% url 'dashboard:home_section_move' s.pk 'up' %}">{% csrf_token %}<button class="icon-btn" title="Move up" aria-label="Move up"><i class="fa-solid fa-arrow-up"></i></button></form>{% endif %}
+            {% if not forloop.last %}<form method="post" action="{% url 'dashboard:home_section_move' s.pk 'down' %}">{% csrf_token %}<button class="icon-btn" title="Move down" aria-label="Move down"><i class="fa-solid fa-arrow-down"></i></button></form>{% endif %}
+        </div></td>
+        <td><a href="{% url 'dashboard:home_section_edit' s.pk %}"><strong>{{ s }}</strong></a>
+            <br><small class="muted">{% if s.is_builtin %}Original section{% else %}Custom section · {{ s.get_kind_display }}{% endif %}{% if s.background_colour or s.background_image %} · custom background{% endif %}</small></td>
+        <td class="hide-sm" style="font-size:13px">
+            {% if s.is_builtin %}
+                {% if s.help_texts %}<a href="{% url 'dashboard:homepage' %}">Texts &amp; images</a>{% endif %}
+                {% if s.help_texts and s.help_cards %} · {% endif %}
+                {% if s.help_cards %}<a href="{% url 'dashboard:resource_list' 'sections' %}?section={{ s.help_cards }}">Cards</a>{% endif %}
+                {% if s.kind == 'favourites' %} · <a href="{% url 'dashboard:product_list' %}?flag=is_featured">Featured products</a>{% elif s.kind == 'new' %} · <a href="{% url 'dashboard:product_list' %}?flag=is_new_arrival">New-arrival products</a>{% elif s.kind == 'shapes' %} · <a href="{% url 'dashboard:diamond_shapes' %}">Diamond shapes</a>{% elif s.kind == 'faq' %} · <a href="{% url 'dashboard:resource_list' 'faqs' %}">FAQs</a>{% elif s.kind == 'categories' %}<a href="{% url 'dashboard:resource_list' 'categories' %}">Categories</a>{% elif s.kind == 'testimonials' %}<a href="{% url 'dashboard:review_list' %}?status=approved">Approved reviews</a>{% endif %}
+            {% else %}<a href="{% url 'dashboard:home_section_edit' s.pk %}">Edit section</a>{% if s.kind == 'custom_gallery' %} · {{ s.images.all|length }} image{{ s.images.all|length|pluralize }}{% endif %}{% endif %}
+        </td>
+        <td><form method="post" action="{% url 'dashboard:home_section_toggle' s.pk %}">{% csrf_token %}<button class="toggle-pill badge {% if s.is_visible %}green{% endif %}" title="Click to switch">{% if s.is_visible %}Shown{% else %}Hidden{% endif %}</button></form></td>
+        <td><div class="actions">
+            <a class="icon-btn" href="{% url 'dashboard:home_section_edit' s.pk %}" title="Settings"><i class="fa-regular fa-pen-to-square"></i></a>
+            {% if not s.is_builtin %}<a class="icon-btn danger" href="{% url 'dashboard:home_section_delete' s.pk %}" title="Delete"><i class="fa-regular fa-trash-can"></i></a>{% endif %}
+        </div></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div></div>
+<p class="muted" style="margin-top:12px;font-size:13px">Original sections keep their original design and animations. Their texts and images are edited under <a href="{% url 'dashboard:homepage' %}">Homepage settings</a> and <a href="{% url 'dashboard:resource_list' 'sections' %}">Homepage cards</a>; they can be hidden but not deleted.</p>
+{% endblock %}

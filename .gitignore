@@ -1,0 +1,47 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Python / virtual environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local data (the live site uses PostgreSQL + the media bucket)
+db.sqlite3
+db.sqlite3-journal
+*.sqlite3
+media/
+backups/
+*.pgdump
+*.dump
+.demo-loaded
+
+# Generated
+staticfiles/
+logs/
+*.log
+
+# Platforms / editors / OS
+.vercel/
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Data exports and keys (they hold customer data / secrets) — keep them on your computer or in the private bucket
+data.json
+data.json.gz
+*.json.gz
+seed/
+counts-*.txt
+*.pem
+*.key

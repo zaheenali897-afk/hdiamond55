@@ -1,0 +1,41 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{% if object.pk %}Review{% else %}Add review{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <div class="breadcrumb"><a href="{% url 'dashboard:review_list' %}">Reviews</a> / {% if object.pk %}Review{% else %}Add{% endif %}</div>
+        <h1>{% if object.pk %}{{ object.title }}{% else %}Add a review{% endif %}</h1>
+    </div>
+    {% if object.pk %}<a class="btn btn-outline" href="{{ object.product.get_absolute_url }}#reviews" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> View product</a>{% endif %}
+</div>
+{% if object.pk and not object.is_admin_entered %}
+<div class="card form-section" style="max-width:900px">
+    <div class="card-head"><h2>Customer's review</h2><span class="badge">Sent from the website</span></div>
+    <div class="card-body">
+        <dl class="kv">
+            <dt>Product</dt><dd>{{ object.product.name }}</dd>
+            <dt>Name</dt><dd>{{ object.display_name }}</dd>
+            <dt>Email</dt><dd>{% if object.user %}{{ object.user.email }} (signed-in customer){% else %}{{ object.email|default:"—" }}{% endif %}</dd>
+            <dt>Verified purchase</dt><dd>{% if object.is_verified_purchase %}Yes{% else %}No{% endif %}</dd>
+            <dt>Rating</dt><dd style="color:var(--gold)">{{ object.stars }}</dd>
+            <dt>Date</dt><dd>{{ object.created_at|date:"j M Y, H:i" }}</dd>
+            <dt>Title</dt><dd><strong>{{ object.title }}</strong></dd>
+            <dt>Review</dt><dd class="review-text">{{ object.body }}</dd>
+            {% if object.photo %}<dt>Photo</dt><dd><a href="{{ object.photo.url }}" target="_blank" rel="noopener"><img src="{{ object.photo.url }}" alt="Photo sent with the review" class="review-photo-thumb"></a></dd>{% endif %}
+        </dl>
+        <p class="muted" style="margin-top:12px;font-size:12px">A customer's words can't be edited — you can approve, reject or delete the review.</p>
+    </div>
+</div>
+{% else %}
+<div class="notice" style="max-width:900px">Use this only to enter a <strong>real</strong> review a customer gave you (for example by email, in person or on another site). Type their words exactly. It will be labelled “Added by our team” on the website.</div>
+{% endif %}
+<form method="post" class="card" style="max-width:900px" enctype="multipart/form-data" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}<ul class="messages" style="margin:16px 20px 0"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
+    <div class="card-body fields">{% include 'dashboard/_form_fields.html' %}</div>
+    <div class="form-actions">
+        {% if object.pk and perms.products.delete_review %}<a href="{% url 'dashboard:review_delete' object.pk %}" class="btn btn-outline" style="margin-right:auto;color:var(--danger)"><i class="fa-regular fa-trash-can"></i> Delete</a>{% endif %}
+        <a href="{% url 'dashboard:review_list' %}" class="btn btn-outline">Cancel</a>
+        <button class="btn btn-gold" type="submit"><i class="fa-solid fa-check"></i> Save</button>
+    </div>
+</form>
+{% endblock %}

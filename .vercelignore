@@ -1,0 +1,15 @@
+# Not uploaded to Vercel (keeps the function small; none of this is used there)
+.env
+.env.*
+.venv/
+venv/
+__pycache__/
+*.pyc
+db.sqlite3
+*.sqlite3
+media/
+backups/
+staticfiles/
+logs/
+deploy/
+*.bat

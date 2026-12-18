@@ -1,0 +1,13 @@
+<tr>
+    <td class="check-column"><input type="checkbox" id="{{ check_id }}" data-check-all aria-label="Select all"></td>
+    <th scope="col" class="column-thumb"><i class="fa-regular fa-image" title="Image"></i></th>
+    <th scope="col" class="column-name">{% include 'dashboard/products/_sort.html' with key='name' label='Name' %}</th>
+    <th scope="col" class="column-sku">{% include 'dashboard/products/_sort.html' with key='sku' label='SKU' %}</th>
+    <th scope="col" class="column-stock">Stock</th>
+    <th scope="col" class="column-price">{% include 'dashboard/products/_sort.html' with key='price_low' desc='price_high' label='Price' %}</th>
+    <th scope="col" class="column-cats">Categories</th>
+    <th scope="col" class="column-tags">Tags</th>
+    <th scope="col" class="column-brand">Brand</th>
+    <th scope="col" class="column-featured"><i class="fa-solid fa-star" title="Featured"></i></th>
+    <th scope="col" class="column-date">{% include 'dashboard/products/_sort.html' with key='oldest' desc='newest' label='Date' %}</th>
+</tr>

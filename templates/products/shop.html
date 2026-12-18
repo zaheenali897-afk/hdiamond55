@@ -1,0 +1,66 @@
+{% extends 'frontend/base.html' %}
+{% block title %}{% if category %}{{ category.name }}{% else %}Shop{% endif %} | {{ site.site_name }}{% endblock %}
+{% block content %}
+<div class="shop-page">
+    <div class="breadcrumbs"><a href="{% url 'home' %}">Home</a> / <a href="{% url 'products:shop' %}">Shop</a>{% if category %} / {{ category.name }}{% endif %}</div>
+    {% if page_content.image %}<img class="page-hero-image" src="{{ page_content.image.url }}" alt="">{% endif %}
+    <p class="eyebrow">{{ page_content.eyebrow|default:"Hatton Garden collection" }}</p>
+    <h1>{% if category %}{{ page_content.heading|default:category.name }}{% elif filters.q %}Results for “{{ filters.q }}”{% else %}{{ page_content.heading|default:"All jewellery" }}{% endif %}</h1>
+    <p class="page-intro">{% if category %}{{ page_content.intro|default:category.description|default:"Handcrafted in our London workshop. Choose your setting, metal and size." }}{% else %}{{ page_content.intro|default:"Handcrafted in our London workshop. Choose your setting, metal and size." }}{% endif %}</p>
+
+    <div class="shop-layout">
+        <form class="filters-box panel" method="get" action="{% if category %}{% url 'products:category' category.slug %}{% else %}{% url 'products:shop' %}{% endif %}">
+            <h3>Search</h3>
+            <input class="shop-input" type="search" name="q" value="{{ filters.q|default:'' }}" placeholder="Search…">
+            <h3>Category</h3>
+            <ul class="cat-list">
+                <li><a href="{% url 'products:shop' %}" class="{% if not category %}active{% endif %}">All <span class="muted">›</span></a></li>
+                {% for c in categories %}<li><a href="{% url 'products:category' c.slug %}" class="{% if category.pk == c.pk %}active{% endif %}">{{ c.name }} <span class="muted">{{ c.n }}</span></a></li>{% endfor %}
+            </ul>
+            <h3>Price (£)</h3>
+            <div class="price-row">
+                <input class="shop-input" type="number" name="min_price" min="0" step="50" placeholder="Min" value="{{ filters.min_price|default:'' }}">
+                <input class="shop-input" type="number" name="max_price" min="0" step="50" placeholder="Max" value="{{ filters.max_price|default:'' }}">
+            </div>
+            {% if shapes %}<h3>Diamond shape</h3>
+            <div class="chip-row">{% for s in shapes %}<label class="chip"><input type="radio" name="shape" value="{{ s.slug }}" {% if filters.shape == s.slug %}checked{% endif %}>{{ s.name }}</label>{% endfor %}</div>{% endif %}
+            {% if colours %}<h3>Metal</h3>
+            <div class="chip-row">{% for c in colours %}<label class="chip"><input type="radio" name="colour" value="{{ c.slug }}" {% if filters.colour == c.slug %}checked{% endif %}><i class="swatch-dot" style="width:12px;height:12px;margin:0;background:{{ c.hex_code|default:'#ddd' }}"></i>{{ c.name }}</label>{% endfor %}</div>{% endif %}
+            <h3>Show</h3>
+            <div class="chip-row">
+                <label class="chip"><input type="radio" name="label" value="new" {% if filters.label == 'new' %}checked{% endif %}>New</label>
+                <label class="chip"><input type="radio" name="label" value="best" {% if filters.label == 'best' %}checked{% endif %}>Best sellers</label>
+                <label class="chip"><input type="radio" name="label" value="sale" {% if filters.label == 'sale' %}checked{% endif %}>On sale</label>
+                <label class="chip"><input type="checkbox" name="in_stock" value="1" {% if filters.in_stock %}checked{% endif %}>In stock</label>
+            </div>
+            <input type="hidden" name="sort" value="{{ filters.sort|default:'' }}">
+            <div style="display:flex;gap:8px;margin-top:20px">
+                <button class="btn-navy" type="submit" style="flex:1">Apply</button>
+                <a class="btn-line" href="{% if category %}{% url 'products:category' category.slug %}{% else %}{% url 'products:shop' %}{% endif %}">Reset</a>
+            </div>
+        </form>
+
+        <div>
+            <div class="listing-bar">
+                <span class="muted">{{ paginator.count|default:products|length }} piece{{ paginator.count|pluralize }}</span>
+                <form method="get" id="sortForm">
+                    {% for key, value in filters.items %}{% if key != 'sort' and key != 'page' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+                    <select class="shop-input" name="sort" onchange="this.form.submit()" aria-label="Sort products">
+                        <option value="featured">Featured first</option>
+                        <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Newest</option>
+                        <option value="price_low" {% if filters.sort == 'price_low' %}selected{% endif %}>Price: low to high</option>
+                        <option value="price_high" {% if filters.sort == 'price_high' %}selected{% endif %}>Price: high to low</option>
+                        <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Name A–Z</option>
+                    </select>
+                </form>
+            </div>
+            {% if products %}
+            <div class="product-cards">{% for p in products %}{% include 'frontend/_product_card.html' %}{% endfor %}</div>
+            {% include 'frontend/_pager.html' %}
+            {% else %}
+            <div class="empty-state"><i class="fa-regular fa-gem"></i>No pieces match your filters.<br><br><a class="btn-line" href="{% url 'products:shop' %}">See everything</a></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
