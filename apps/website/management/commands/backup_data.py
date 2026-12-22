@@ -87,7 +87,8 @@ class Command(BaseCommand):
             try:
                 with data_file.open("w", encoding="utf-8") as fh:
                     call_command("dumpdata", natural_foreign=True, natural_primary=True, indent=1,
-                                 exclude=["contenttypes", "auth.permission", "sessions", "admin.logentry"], stdout=fh)
+                                 exclude=["contenttypes", "auth.permission", "sessions", "admin.logentry",
+                                          "customers.loginthrottle"], stdout=fh)
             except CommandError as exc:
                 data_file.unlink(missing_ok=True)
                 if not saved_something:

@@ -196,11 +196,18 @@ class Order(TimeStampedModel):
         self.stock_restored = True
         self.save(update_fields=["stock_restored", "updated_at"])
 
+    def _payments_total(self, status):
+        return sum((p.amount for p in self.payments.all() if p.status == status), Decimal("0"))
+
     @property
     def amount_paid(self):
-        paid = sum((p.amount for p in self.payments.all() if p.status == Payment.Status.SUCCEEDED), Decimal("0"))
-        refunded = sum((p.amount for p in self.payments.all() if p.status == Payment.Status.REFUNDED), Decimal("0"))
-        return paid - refunded
+        return self._payments_total(Payment.Status.SUCCEEDED) - self._payments_total(Payment.Status.REFUNDED)
+
+    @property
+    def refundable_amount(self):
+        """What can still be refunded: money recorded as received (never more than the order total), less refunds."""
+        received = min(self._payments_total(Payment.Status.SUCCEEDED), self.total)
+        return max(received - self._payments_total(Payment.Status.REFUNDED), Decimal("0.00"))
 
 
 class OrderItem(models.Model):
@@ -257,7 +264,8 @@ class OrderItem(models.Model):
     @property
     def options(self):
         return " · ".join(x for x in [self.variation_label, self.metal_colour,
-                                      f"Size {self.ring_size}" if self.ring_size else ""] if x)
+                                      f"Size {self.ring_size}" if self.ring_size else "",
+                                      f"Stone: {self.stone}" if self.stone else ""] if x)
 
 
 class Payment(TimeStampedModel):

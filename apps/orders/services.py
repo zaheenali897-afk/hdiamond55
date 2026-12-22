@@ -3,11 +3,43 @@ from django.db.models import F
 
 from apps.products.models import Product, ProductVariation
 
-from .models import Coupon, Order, OrderItem
+from .models import Coupon, Order, OrderItem, OrderNote, Payment
 
 
 class CheckoutError(Exception):
     pass
+
+
+class RefundError(Exception):
+    pass
+
+
+@transaction.atomic
+def record_refund(order_id, *, amount, staff, note="", reference="", reason="", restock=False):
+    """The only way the dashboard records a refund. The order row is locked first, so refunds sent at the same
+    time are checked one after the other and can never add up to more than the money received."""
+    order = Order.objects.select_for_update().get(pk=order_id)
+    available = order.refundable_amount
+    if amount <= 0:
+        raise RefundError("Enter an amount greater than £0.")
+    if amount > available:
+        if not order.payments.filter(status=Payment.Status.SUCCEEDED).exists():
+            raise RefundError("No payment has been recorded for this order. Record the payment as received "
+                              "(status “Succeeded”) before refunding it.")
+        raise RefundError(f"You can refund up to £{available:.2f} (payments received less earlier refunds).")
+    Payment.objects.create(order=order, method=order.payment_method, amount=amount, status=Payment.Status.REFUNDED,
+                           note=note, transaction_reference=reference, recorded_by=staff)
+    full = amount == available
+    if full:
+        order.payment_status = Order.PaymentStatus.REFUNDED
+        order.save(update_fields=["payment_status", "updated_at"])
+    restocked = restock and not order.stock_restored
+    if restocked:
+        order.restore_stock()
+    if reason:
+        OrderNote.objects.create(order=order, author=staff, text=(
+            f"Refund of £{amount} recorded ({'full' if full else 'partial'}). Reason: {reason}."
+            + (" Items returned to stock." if restocked else "")))
 
 
 @transaction.atomic

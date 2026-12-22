@@ -1,10 +1,10 @@
 from django.contrib import messages
-from django.core.mail import send_mail
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.cart.cart import Cart
 from apps.customers.models import Address
+from apps.website.emails import send_email, send_staff_email
 
 from .forms import CheckoutForm
 from .invoice import build_invoice_pdf
@@ -44,6 +44,7 @@ def checkout(request):
         cart.clear()
         request.session["last_order"] = order.number
         send_order_email(order)
+        send_staff_order_email(order)
         return redirect(gateway.start(order, request))
     return render(request, "orders/checkout.html", {"cart": cart, "form": form, "gateways": enabled_gateways()})
 
@@ -74,13 +75,32 @@ def invoice(request, number):
     return response
 
 
+def order_lines(order, sku=False):
+    return "\n".join(f"  {i.quantity} × {i.product_name}{f' ({i.options})' if i.options else ''}"
+                     f"{f' [SKU {i.sku}]' if sku else ''} — £{i.line_total:,.2f}" for i in order.items.all())
+
+
 def send_order_email(order):
     """Order confirmation. Uses the console email backend locally (prints to the terminal);
     set EMAIL_BACKEND/EMAIL_HOST… in .env to send real emails."""
-    lines = "\n".join(f"  {i.quantity} × {i.product_name} ({i.options}) — £{i.line_total:,.2f}" for i in order.items.all())
     body = (
-        f"Hello {order.full_name},\n\nThank you for your order {order.number}.\n\n{lines}\n\n"
+        f"Hello {order.full_name},\n\nThank you for your order {order.number}.\n\n{order_lines(order)}\n\n"
         f"Total: £{order.total:,.2f}\nPayment: {order.payment_method_label}\n"
         f"Delivery to: {order.shipping_address}\n\nWe'll be in touch to confirm.\n"
     )
-    send_mail(f"Your order {order.number}", body, None, [order.email], fail_silently=True)
+    send_email(f"Your order {order.number}", body, order.email)
+
+
+def send_staff_order_email(order):
+    """New-order notification to the address in Dashboard › Site settings."""
+    billing = "Same as delivery" if order.billing_same_as_shipping else ", ".join(order.billing_lines)
+    body = (
+        f"New order {order.number} from the website.\n\n{order_lines(order, sku=True)}\n\n"
+        f"Subtotal: £{order.subtotal:,.2f}\nDiscount: £{order.discount:,.2f}"
+        f"{f' ({order.coupon_code})' if order.coupon_code else ''}\nDelivery: £{order.shipping:,.2f}\n"
+        f"Total: £{order.total:,.2f}\nPayment: {order.payment_method_label} ({order.get_payment_status_display()})\n\n"
+        f"Customer: {order.full_name}\nEmail: {order.email}\nPhone: {order.phone}\n"
+        f"Delivery to: {order.shipping_address}\nBilling: {billing}\n"
+        f"Customer's note: {order.customer_note or '-'}\n\nOpen it in Dashboard › Orders.\n"
+    )
+    send_staff_email(f"New order {order.number} — £{order.total:,.2f}", body, reply_to=order.email)

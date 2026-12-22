@@ -53,7 +53,7 @@
         <div class="card form-section" id="refund">
             <div class="card-head"><h2>Refund</h2><span class="muted">Needs the “Can process refunds” permission</span></div>
             <form method="post" class="card-body">{% csrf_token %}<input type="hidden" name="action" value="refund">
-                <p class="muted" style="margin-bottom:12px">Records a refund against this order (pay the money back through your card terminal / payment provider). A full refund marks the order as Refunded.</p>
+                <p class="muted" style="margin-bottom:12px">Records a refund against this order (pay the money back through your card terminal / payment provider). Refunding everything received marks the order as Refunded. {% if order.refundable_amount %}Refundable now: <strong>£{{ order.refundable_amount|floatformat:2|intcomma }}</strong>.{% else %}Nothing can be refunded now: only payments recorded as received, less earlier refunds, can be refunded.{% endif %}</p>
                 {% if refund_form.non_field_errors %}<ul class="errorlist">{{ refund_form.non_field_errors }}</ul>{% endif %}
                 <div class="fields">
                     {% include 'dashboard/_field.html' with field=refund_form.amount %}

@@ -29,3 +29,15 @@ class Address(models.Model):
         super().save(*args, **kwargs)
         if self.is_default:
             Address.objects.filter(user=self.user).exclude(pk=self.pk).update(is_default=False)
+
+
+class LoginThrottle(models.Model):
+    """Counter of recent wrong passwords (see throttle.py). Temporary, and separate from sessions and bags.
+    `key` is a one-way hash: no email, username or IP address is stored."""
+
+    key = models.CharField(max_length=64, unique=True, editable=False)
+    failures = models.PositiveIntegerField(default=0)
+    expires_at = models.DateTimeField(db_index=True)
+
+    def __str__(self):
+        return f"{self.key[:8]}… ({self.failures})"

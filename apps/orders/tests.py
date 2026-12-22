@@ -59,7 +59,7 @@ class CartCheckoutTests(MediaTestMixin, TestCase):
         self.product.refresh_from_db()
         self.assertEqual(self.product.stock_quantity, 1)
         self.assertEqual(order.payments.get().status, "pending")
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual([m.to for m in mail.outbox], [["sam@test.com"], ["info@hdiamondjewellery.co.uk"]])  # customer, staff
         self.assertContains(self.client.get(r.url), order.number)
         pdf = self.client.get(reverse("orders:invoice", args=[order.number]))
         self.assertTrue(pdf.content.startswith(b"%PDF"))

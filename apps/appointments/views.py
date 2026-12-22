@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.shortcuts import redirect, render
 
 from .forms import AppointmentForm
+from .services import send_request_emails
 
 
 def book(request):
@@ -20,6 +21,7 @@ def book(request):
         if request.user.is_authenticated:
             appt.user = request.user
         appt.save()
+        send_request_emails(appt)
         messages.success(request, f"Thank you, {appt.name}. We've received your request for {appt.date:%A %d %B} at {appt.time} and will confirm by email.")
         return redirect("appointments:book")
     return render(request, "appointments/book.html", {"form": form})

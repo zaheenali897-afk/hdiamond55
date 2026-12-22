@@ -5,6 +5,8 @@ from django.forms import inlineformset_factory
 from django.contrib.auth import get_user_model
 from django.forms import BaseInlineFormSet
 
+from apps.appointments.models import Appointment
+from apps.appointments.services import save_and_notify
 from apps.orders.models import Order, Payment
 from apps.website.models import (
     CustomStyle, HomePage, HomeSection, HomeSectionImage, Page, PageBlock, SiteSettings, SystemPage,
@@ -391,6 +393,19 @@ def resource_form_for(resource):
     if resource.form_class:
         return resource.form_class
     return forms.modelform_factory(resource.model, form=DashboardModelForm, fields=resource.fields)
+
+
+class AppointmentAdminForm(DashboardModelForm):
+    """Emails the customer when the status changes to Confirmed (see apps/appointments/services.py)."""
+
+    class Meta:
+        model = Appointment
+        fields = ["name", "email", "phone", "kind", "date", "time", "interest", "message", "status", "staff_note"]
+
+    def save(self, commit=True):
+        if not commit:
+            return super().save(commit=False)
+        return save_and_notify(self.instance, super().save)
 
 
 class OrderStatusForm(DashboardModelForm):

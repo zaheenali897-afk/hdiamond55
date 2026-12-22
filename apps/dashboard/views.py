@@ -28,8 +28,10 @@ from django.views import View
 from django.views.generic import DeleteView, ListView, TemplateView
 
 from apps.appointments.models import Appointment
+from apps.customers.throttle import ThrottledAuthenticationForm
 from apps.orders.invoice import build_invoice_pdf
 from apps.orders.models import Order, OrderItem, OrderNote, Payment
+from apps.orders.services import RefundError, record_refund
 from apps.products.models import (
     Attribute, AttributeValue, Category, Product, ProductImage, ProductVariation, Review, VariationImage,
 )
@@ -71,6 +73,7 @@ class StaffPermissionMixin(StaffRequiredMixin):
 
 class DashboardLoginView(auth_views.LoginView):
     template_name = "dashboard/login.html"
+    authentication_form = ThrottledAuthenticationForm
     redirect_authenticated_user = True
 
     def get_success_url(self):
@@ -184,7 +187,7 @@ class OrderDetailView(StaffRequiredMixin, View):
             "payment_form": payment_form or PaymentRecordForm(
                 prefix="payment", initial={"amount": order.total, "status": Payment.Status.SUCCEEDED}),
             "note_form": note_form or OrderNoteForm(prefix="note"),
-            "refund_form": refund_form or RefundForm(prefix="refund", initial={"amount": order.amount_paid or order.total}),
+            "refund_form": refund_form or RefundForm(prefix="refund", initial={"amount": order.refundable_amount or None}),
             "can_refund": can_refund,
             "can_cancel": order.status != Order.Status.CANCELLED,
         })
@@ -232,11 +235,19 @@ class OrderDetailView(StaffRequiredMixin, View):
             if form.cleaned_data["status"] == Payment.Status.REFUNDED and not request.user.has_perm("orders.process_refund"):
                 messages.error(request, "You don't have permission to record refunds.")
                 return redirect("dashboard:order_detail", pk=order.pk)
+            if form.cleaned_data["status"] == Payment.Status.REFUNDED:
+                try:
+                    record_refund(order.pk, amount=form.cleaned_data["amount"], staff=request.user,
+                                  note=form.cleaned_data["note"], reference=form.cleaned_data["transaction_reference"])
+                except RefundError as exc:
+                    form.add_error("amount", str(exc))
+                    return self.render_page(self.get_order(pk), payment_form=form)
+                messages.success(request, "Refund recorded.")
+                return redirect("dashboard:order_detail", pk=order.pk)
             payment = form.save(commit=False)
             payment.order, payment.method, payment.recorded_by = order, order.payment_method, request.user
             payment.save()
-            mapping = {Payment.Status.SUCCEEDED: Order.PaymentStatus.PAID, Payment.Status.FAILED: Order.PaymentStatus.FAILED,
-                       Payment.Status.REFUNDED: Order.PaymentStatus.REFUNDED}
+            mapping = {Payment.Status.SUCCEEDED: Order.PaymentStatus.PAID, Payment.Status.FAILED: Order.PaymentStatus.FAILED}
             if payment.status in mapping:
                 order.payment_status = mapping[payment.status]
                 order.save(update_fields=["payment_status", "updated_at"])
@@ -248,23 +259,12 @@ class OrderDetailView(StaffRequiredMixin, View):
             if not form.is_valid():
                 return self.render_page(order, refund_form=form)
             amount = form.cleaned_data["amount"]
-            if amount > order.total:
-                form.add_error("amount", f"A refund can't be more than the order total (£{order.total}).")
-                return self.render_page(order, refund_form=form)
-            with transaction.atomic():
-                Payment.objects.create(order=order, method=order.payment_method, amount=amount, status=Payment.Status.REFUNDED,
-                                       note=form.cleaned_data["reason"][:250], recorded_by=request.user)
-                full = amount >= order.total
-                if full:
-                    order.payment_status = Order.PaymentStatus.REFUNDED
-                    order.save(update_fields=["payment_status", "updated_at"])
-                restocked = False
-                if form.cleaned_data["restock"] and not order.stock_restored:
-                    order.restore_stock()
-                    restocked = True
-                OrderNote.objects.create(order=order, author=request.user, text=(
-                    f"Refund of £{amount} recorded ({'full' if full else 'partial'}). Reason: {form.cleaned_data['reason']}."
-                    + (" Items returned to stock." if restocked else "")))
+            try:
+                record_refund(order.pk, amount=amount, staff=request.user, note=form.cleaned_data["reason"][:250],
+                              reason=form.cleaned_data["reason"], restock=form.cleaned_data["restock"])
+            except RefundError as exc:
+                form.add_error("amount", str(exc))
+                return self.render_page(self.get_order(pk), refund_form=form)
             messages.success(request, f"Refund of £{amount} recorded.")
         elif action == "note":
             form = OrderNoteForm(request.POST, prefix="note")

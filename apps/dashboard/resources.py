@@ -15,7 +15,7 @@ from apps.orders.models import Coupon
 from apps.products.models import Category, DiamondShape, MetalColour, RingSize, StoneOption, Tag
 from apps.website.models import FAQ, ContentCard, HomeProductCard, NavLink, PaymentIcon
 
-from .forms import CategoryForm
+from .forms import AppointmentAdminForm, CategoryForm
 
 
 @dataclass
@@ -102,7 +102,9 @@ RESOURCES = [
         columns=_list(("date", "Date"), ("time", "Time"), ("name", "Name"), ("kind", "Type"), ("interest", "Interest"),
                       ("phone", "Phone"), ("status", "Status")),
         search=["name", "email", "phone", "interest"], filters=["status", "kind"], ordering=("-date", "time"),
-        intro="Requests from the “Book appointment” page. Update the status as you confirm them.",
+        intro="Requests from the “Book appointment” page. Update the status as you confirm them: the customer is emailed "
+              "when it changes to Confirmed.",
+        form_class=AppointmentAdminForm,
     ),
     Resource(
         slug="posts", model=Post, title="Journal (blog)", singular="article", icon="fa-newspaper",

@@ -7,7 +7,8 @@ computer -> PostgreSQL on the live site) and compare the two lists; they must be
 from django.apps import apps
 from django.core.management.base import BaseCommand
 
-SKIP = {"contenttypes.ContentType", "sessions.Session", "admin.LogEntry", "auth.Permission"}
+SKIP = {"contenttypes.ContentType", "sessions.Session", "admin.LogEntry", "auth.Permission",
+        "customers.LoginThrottle"}
 
 
 class Command(BaseCommand):

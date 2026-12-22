@@ -4,6 +4,7 @@ from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.orders.models import Order
@@ -19,7 +20,11 @@ def register(request):
         user = form.save()
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         messages.success(request, f"Welcome, {user.first_name}! Your account is ready.")
-        return redirect(request.GET.get("next") or "customers:account")
+        next_url = request.GET.get("next", "")
+        # Only pages of this website: a crafted link must never send a new customer to another site.
+        if url_has_allowed_host_and_scheme(next_url, {request.get_host()}, require_https=request.is_secure()):
+            return redirect(next_url)
+        return redirect("customers:account")
     return render(request, "accounts/register.html", {"form": form})
 
 

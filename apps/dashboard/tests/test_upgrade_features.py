@@ -379,6 +379,8 @@ class OrderManagementTests(MediaTestMixin, TestCase):
         self.assertEqual(self.client.post(self.url, data).status_code, 403)
         self.assertFalse(Payment.objects.filter(status=Payment.Status.REFUNDED).exists())
         grant(self.staff, "process_refund")
+        self.client.post(self.url, {"action": "payment", "payment-status": "succeeded",  # money received first
+                                    "payment-amount": str(self.order.total)})
         self.client.post(self.url, data)
         self.order.refresh_from_db()
         self.product.refresh_from_db()
