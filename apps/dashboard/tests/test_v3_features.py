@@ -34,7 +34,9 @@ class OriginalFilesTests(TestCase):
     def test_original_css_and_js_are_byte_for_byte_unchanged(self):
         for path, expected in ORIGINAL_FILES.items():
             with open(os.path.join(STATIC, path), "rb") as fh:
-                self.assertEqual(hashlib.sha256(fh.read()).hexdigest(), expected, path)
+                # The originals have Windows line endings (CRLF); Git may store them as LF. Only that is ignored.
+                content = fh.read().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+            self.assertEqual(hashlib.sha256(content).hexdigest(), expected, path)
 
     def test_pages_load_originals_then_overrides_and_local_gsap(self):
         html = self.client.get("/").content.decode()
