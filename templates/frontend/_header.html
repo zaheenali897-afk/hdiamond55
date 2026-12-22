@@ -7,8 +7,9 @@
                 {{ site.phone }}</p>
         </div>
         <div class="nav-bar">
-            <div class="book" data-href="{{ site.header_button_url }}" role="link" tabindex="0">
-                {{ site.header_button_text }}
+            <div class="book" data-href="{{ site.header_button_url }}" role="link" tabindex="0" aria-label="{{ site.header_button_text }}">
+                <div class="book-full">{{ site.header_button_text }}</div>
+                <div class="book-short m-only">Book</div>
             </div>
             <div class="logo">
                 <a href="{% url 'home' %}"><img src="{% if site.logo %}{{ site.logo.url }}{% else %}data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=={% endif %}" alt="{{ site.site_name }}" class="logo"></a>
@@ -22,27 +23,32 @@
                     </form>
                 </div>
                 <div class="wish" data-href="{% url 'wishlist:list' %}" role="link" tabindex="0"><i class="fa-regular fa-heart"></i>
-                    <p>wishlist{% if wishlist_count %} ({{ wishlist_count }}){% endif %}</p>
+                    <p>wishlist{% if wishlist_count %} ({{ wishlist_count }}){% endif %}</p>{% if wishlist_count %}
+                    <b class="icon-count m-only" aria-hidden="true">{{ wishlist_count }}</b>{% endif %}
                 </div>
                 <div class="acount" data-href="{% if user.is_authenticated %}{% url 'customers:account' %}{% else %}{% url 'customers:login' %}{% endif %}" role="link" tabindex="0"><i class="fa-regular fa-user"></i>
                     <p>Account</p>
                 </div>
                 <div class="bag" data-href="{% url 'cart:detail' %}" role="link" tabindex="0">
                     <div class="bag"><i class="fa-solid fa-basket-shopping"></i>
-                        <p>bag ({{ cart_count }})</p>
+                        <svg class="bag-line m-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
+                        <p>bag ({{ cart_count }})</p>{% if cart_count %}
+                        <b class="icon-count m-only" aria-hidden="true">{{ cart_count }}</b>{% endif %}
                     </div>
 
                 </div>
             </div>
-
-
+            {# Tablets and phones: opens the menu below (static/js/site-mobile.js, static/css/responsive.css) #}
+            <button type="button" class="menu-toggle m-only" id="menuToggle" aria-controls="siteMenu" aria-expanded="false" aria-label="Menu"><i class="menu-line"></i><i class="menu-line"></i><i class="menu-line"></i></button>
         </div>
-        <div class="nav-menu-box">
+        <div class="nav-menu-box" id="siteMenu">
             <div class="nav-menu">
                 <ul>
                         {% for link in nav_links.header %}<li><a href="{{ link.url }}"{% if link.open_in_new_tab %} target="_blank" rel="noopener"{% endif %}>{{ link.label|upper }}</a></li>
-                        {% endfor %}
+                        {% endfor %}<li class="m-only"><a href="{% if user.is_authenticated %}{% url 'customers:account' %}{% else %}{% url 'customers:login' %}{% endif %}">ACCOUNT</a></li>
                     </ul>
+                {% if site.announcement_left %}<p class="menu-note m-only">{{ site.announcement_left }}</p>{% endif %}
+                {% if site.announcement_center %}<p class="menu-note m-only">{{ site.announcement_center }}</p>{% endif %}
             </div>
 
                 </div>

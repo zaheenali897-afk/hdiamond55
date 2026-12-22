@@ -19,6 +19,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     {# The exact font link of your original HTML (fonts it doesn't load fall back exactly as on the original site) #}
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100;200;300;400;500;600;700;800;900&family=EB+Garamond:wght@400;500;600;700;800&family=Roboto:wght@100;300;400;500;700;900&family=Poppins:wght@100;200;300;400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    {# Text font of the tablet/phone header, hero and footer (responsive.css); not used on desktop #}
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="(max-width: 1000px)">
+    <noscript><style>@media (max-width: 1000px) { .nav-menu-box { display: block !important; } }</style></noscript>
     <style>[data-href] { cursor: pointer; }</style>
     {# Brand colours from Dashboard › Site settings #}
     <style>
@@ -46,6 +49,11 @@
     {% block content %}{% endblock %}
 
     {% include 'frontend/_footer.html' %}
+    {# Tablets and phones only. The number is the one in Dashboard › Site settings; empty = no WhatsApp button. #}
+    <div class="float-buttons m-only">
+        <button type="button" class="float-top" id="backToTop" aria-label="Back to top" hidden><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
+        {% if site.whatsapp_number %}<a class="float-whatsapp" href="https://wa.me/{{ site.whatsapp_number|cut:' '|cut:'+'|cut:'-'|cut:'('|cut:')' }}" target="_blank" rel="noopener" aria-label="{{ site.whatsapp_button_text }}"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>{% endif %}
+    </div>
     <script>
         (function () {
             // Your original buttons and header icons keep their original markup; data-href makes them work.
@@ -67,6 +75,7 @@
             });
         })();
     </script>
+    <script src="{% static 'js/site-mobile.js' %}"></script>
     <script src="{% static 'js/card-swatches.js' %}" defer></script>
     {% if upload_request_limit %}<script src="{% static 'js/upload-limit.js' %}" data-limit="{{ upload_request_limit }}"></script>{% endif %}
     {% block scripts %}{% endblock %}

@@ -3,6 +3,14 @@
 {% block page_css %}<link rel="stylesheet" href="{% static 'css/style.css' %}">{% endblock %}
 {% block body_class %}page-home{% endblock %}
 
+{% block extra_head %}
+    {# Fetched early on desktop only, so the animations start as promptly as before #}
+    <link rel="preload" as="script" href="{% static 'vendor/gsap/gsap.min.js' %}" media="(min-width: 1001px) and (hover: hover)">
+    <link rel="preload" as="script" href="{% static 'vendor/gsap/ScrollTrigger.min.js' %}" media="(min-width: 1001px) and (hover: hover)">
+    <link rel="preload" as="script" href="{% static 'js/file.js' %}" media="(min-width: 1001px) and (hover: hover)">
+    <link rel="preload" as="script" href="{% static 'js/animation-fixes.js' %}" media="(min-width: 1001px) and (hover: hover)">
+{% endblock %}
+
 {% block content %}
     {# Sections in the order set in Dashboard › Homepage sections (hidden ones are skipped). #}
     {% for section in sections %}
@@ -14,8 +22,10 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'vendor/gsap/gsap.min.js' %}"></script>
-<script src="{% static 'vendor/gsap/ScrollTrigger.min.js' %}"></script>
-<script src="{% static 'js/file.js' %}"></script>
-<script src="{% static 'js/animation-fixes.js' %}"></script>
+{# Loads GSAP and your original file.js on desktop only: tablets and phones never download or run them. #}
+<script src="{% static 'js/home-animations.js' %}"
+        data-gsap="{% static 'vendor/gsap/gsap.min.js' %}"
+        data-scroll-trigger="{% static 'vendor/gsap/ScrollTrigger.min.js' %}"
+        data-animations="{% static 'js/file.js' %}"
+        data-fixes="{% static 'js/animation-fixes.js' %}"></script>
 {% endblock %}

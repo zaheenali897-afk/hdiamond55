@@ -1,19 +1,11 @@
 /*
  * responsive.css — tablet and phone rules for the ORIGINAL layout (header, homepage, step bar, footer).
+ * Sections: homepage and step bar · mobile header, hero and footer · no motion · small desktop widths.
  * Every rule is inside a max-width media query, so the desktop design stays exactly as in style.css / style2.css.
  * Responsive rules of the added pages live next to their components (shop.css, product-page.css).
  */
 @media (max-width: 1000px) {
     html, body { overflow-x: hidden; }
-
-    /* ---- header ---- */
-    .navbar { flex-wrap: wrap; justify-content: center; gap: 4px 18px; height: auto; padding: 6px 10px; }
-    .navbar p { font-size: 13px; }
-    .nav-bar { flex-wrap: wrap; gap: 10px; padding: 0 12px; }
-    .nav-bar .logo, .nav-bar .logo img { width: 240px; height: auto; padding-left: 0; }
-    .icon-box { gap: 18px; width: auto; }
-    .icon-box p { font-size: 14px; }
-    .nav-menu ul { flex-wrap: wrap; }
 
     /* ---- "1 Choose setting · 2 Choose a diamond · 3 Complete ring" stays one row ---- */
     .grid-tri { padding: 0 16px; }
@@ -21,10 +13,6 @@
     .grid-tri p span, .grid-tri #po span { margin: 0 6px 0 0; padding: 0; font-size: 20px; }
 
     /* ---- homepage ---- */
-    .hero-section { flex-direction: column; gap: 0; }
-    .hero-image { width: 100%; height: 300px; background-position: center; }
-    .hero-content { width: 100%; height: auto; padding: 24px 20px 36px; }
-    .hero-content h1, .hero-content h2 { font-size: 38px; }
     .hero-content-box { display: flex; flex-wrap: wrap; gap: 12px; }
     .hero-content button, .hero-content a.cta, .hero-content .button2 { width: auto; min-width: 200px; white-space: nowrap; }
     .features { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 18px; }
@@ -83,12 +71,6 @@
     .custom-image-text h2, .custom-text h2, .custom-gallery h2, .home-testimonials h2 { font-size: 32px; }
     .custom-image-text, .custom-text, .custom-gallery, .home-testimonials { padding: 48px 16px; }
 
-    /* ---- footer ---- */
-    .pannel1 { flex-wrap: wrap; gap: 20px; height: auto; }
-    .icon-list { width: 100%; height: auto; padding-bottom: 20px; }
-    .footer-price { height: auto; }
-    .footer-price ul { flex-wrap: wrap; gap: 12px 24px; height: auto; padding: 12px 0; }
-    .footer-price2-image { width: 100%; }
     .review-photo img { max-width: 100%; }
 }
 
@@ -100,4 +82,129 @@
     .grid-tri { padding: 0 10px; }
     .grid-tri p { min-height: 52px; padding: 6px 8px; font-size: 10px; letter-spacing: .04em; }
     .grid-tri p span, .grid-tri #po span { font-size: 16px; }
+}
+
+/* ==========================================================================
+   Mobile header, menu, hero, footer and floating buttons
+   ========================================================================== */
+@media (max-width: 1000px) {
+    :root { --font-mobile: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; --gold-soft: #C4B08A; }
+
+    /* ---- header: BOOK · logo · wishlist, bag, menu ---- */
+    header { position: relative; background: var(--white); }
+    .navbar { display: none; }   /* its texts are in the menu, its phone number in the footer */
+    .nav-bar { flex-wrap: nowrap; justify-content: flex-start; gap: 0; height: 77px; margin: 0; padding: 0 6px 0 12px; }
+    .nav-bar .list, .book .book-full, .icon-box p, .icon-box .acount, .icon-box #searchToggle, .icon-box .fa-basket-shopping { display: none; }
+    .nav-bar .book { display: flex; flex: none; align-items: center; justify-content: center; width: clamp(52px, 15.6vw, 60px); height: 46px; padding: 0; border: 0; cursor: pointer; }
+    .book .book-short { display: block; font-family: var(--font-sans); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .nav-bar .logo { flex: 1 1 0; min-width: 0; width: auto; height: auto; padding: 0; }
+    .nav-bar div.logo { padding: 0 clamp(6px, calc(11vw - 29px), 13px); }
+    .nav-bar .logo a { display: block; width: 100%; max-width: 190px; }
+    .nav-bar .logo img { display: block; width: 100%; height: auto; max-height: 58px; object-fit: contain; }
+    .nav-bar .icon-box { flex: none; gap: 0; width: auto; }
+    .icon-box .search { position: static; width: 0; }
+    .icon-box .wish, .icon-box > .bag, .menu-toggle { position: relative; display: flex; align-items: center; justify-content: center; width: clamp(38px, 11.4vw, 44px); height: 44px; color: var(--navy); cursor: pointer; }
+    .icon-box .wish i { background: none; color: inherit; font-size: 18px; }
+    .icon-box .bag-line { display: block; width: 20px; height: 20px; }
+    .icon-box .icon-count { position: absolute; top: 5px; right: 3px; display: block; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--gold); color: var(--white); font-family: var(--font-sans); font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; }
+    .menu-toggle { flex: none; flex-direction: column; gap: 2.4px; padding: 0; border: 0; background: none; }
+    .menu-toggle .menu-line { display: block; width: 16px; height: 1.4px; background: currentColor; }
+
+    /* ---- open menu: the same links and search box as on desktop ---- */
+    .nav-menu-box { display: none; width: 100%; margin: 0; padding: 0 20px 22px; border-top: 1px solid var(--line); background: var(--white); }
+    .menu-open .nav-menu-box { display: block; padding-top: 76px; }
+    .menu-open .header-search { display: flex; position: absolute; top: 93px; right: 20px; left: 20px; padding: 0; border: 0; box-shadow: none; }
+    .menu-open .header-search input { flex: 1 1 auto; width: auto; min-width: 0; height: 44px; font-family: var(--font-mobile); font-size: 16px; }
+    .menu-open .header-search button { height: 44px; }
+    .nav-menu ul { display: block; margin: 0; }
+    .nav-menu li.m-only { display: block; }
+    .nav-menu li a { display: block; padding: 15px 0; border-bottom: 1px solid var(--line); color: var(--navy); font-family: var(--font-mobile); font-size: 14px; font-weight: 500; letter-spacing: .04em; line-height: 1.2; }
+    .nav-menu .menu-note { display: block; margin-top: 14px; color: var(--muted); font-family: var(--font-mobile); font-size: 13px; }
+
+    /* ---- hero ---- */
+    .hero-section { flex-direction: column; gap: 0; }
+    .hero-image { width: 100%; height: min(86vw, 520px); background-position: 50% 30%; }
+    .hero-content { width: 100%; height: auto; padding: 48px clamp(20px, 6.6vw, 25px) 44px; }
+    .hero-content p { font-family: var(--font-sans); font-size: 11px; font-weight: 600; letter-spacing: .2em; line-height: 1.5; text-transform: uppercase; }
+    .hero-content h1, .hero-content h2 { font-family: var(--font-serif); font-size: clamp(32px, 10.4vw, 52px); font-weight: 600; letter-spacing: -.022em; line-height: 1.06; }
+    .hero-content h1 { margin-top: 20px; }
+    .hero-content h2 { font-weight: 400; }
+    .hero-content span { display: block; max-width: 640px; margin-top: 18px; padding: 0; color: var(--muted); font-family: var(--font-mobile); font-size: 16px; line-height: 1.65; }
+    .hero-content-box { margin-top: 26px; }
+    .hero-content button, .hero-content .button2 { margin-top: 0; }
+
+    /* ---- footer ---- */
+    footer { background: var(--navy); }
+    .pannel1 { display: block; height: auto; padding: 48px 20px 0; }
+    .pannel1 > ul { margin: 0 0 40px; }
+    .pannel1 > ul p, .footer-contact ul span { display: block; margin: 0 0 14px; padding: 0; color: var(--white); font-family: var(--font-serif); font-size: 23px; font-weight: 500; line-height: 1.2; }
+    .pannel1 > ul a { display: block; padding: 8px 0; color: rgba(255, 255, 255, .82); font-family: var(--font-mobile); font-size: 15px; font-weight: 400; line-height: 1.25; }
+    .icon-list.footer-contact { width: 100%; height: auto; margin: 0; padding: 26px clamp(15px, 5vw, 20px) 24px; border: 1px solid rgba(255, 255, 255, .07); }
+    .footer-contact ul { margin: 0; }
+    .footer-contact ul span { margin-bottom: 20px; }
+    .footer-contact li { margin-bottom: 18px; }
+    .footer-contact li a { align-items: flex-start; gap: 12px; padding: 0; color: var(--white); font-family: var(--font-mobile); font-size: clamp(13px, 4.05vw, 15px) !important; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }   /* !important: the original markup sets sizes inline */
+    .footer-contact li a i { display: flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; margin-top: -4px; padding: 0; color: var(--gold-soft); font-size: 13px; }
+    .footer-contact pre { padding: 2px 0 0 44px; color: rgba(255, 255, 255, .6); font-family: var(--font-mobile); font-size: clamp(13px, 4.05vw, 15px); line-height: 1.5; white-space: pre-wrap; }
+    .icon-list.footer-contact button { width: 100%; height: 46px; margin-top: 24px; padding: 0 10px; background-color: var(--gold-soft); color: #1a1a1a; font-family: var(--font-sans); font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+    .foot-p { display: block; height: auto; padding: 48px 28px 32px; color: rgba(255, 255, 255, .62); font-family: var(--font-mobile); font-size: 12.5px; line-height: 1.6; text-align: center; }
+    .footer-legal { height: auto; }
+    .footer-legal ul { flex-wrap: wrap; gap: 4px 24px; width: auto; height: auto; margin: 0 20px; padding: 18px 0 6px; border-top-color: rgba(255, 255, 255, .1); flex: 1 1 auto; }
+    .footer-legal ul li, .footer-legal ul li a { font-family: var(--font-mobile); font-size: 13px; font-weight: 400; line-height: 1.4; }
+    .footer-legal ul li a { padding: 6px 0; }
+    .footer-legal ul li a:empty { display: none; }
+    .footer-social { padding: 12px 0; }
+    .footer-price-p { padding: 8px 70px; text-align: center; }
+    .footer-price-p p { color: rgba(255, 255, 255, .72); font-family: var(--font-mobile); font-size: 12px; font-weight: 400; }
+    .footer-price2 { height: auto; padding: 6px 74px 32px; }   /* side space keeps the logos clear of the floating buttons */
+    .footer-price2-image { flex-wrap: wrap; gap: 8px; width: 100%; height: auto; }
+    .price-image { width: 50px; height: 30px; padding: 4px; border-radius: 2px; }
+
+    /* ---- floating buttons ---- */
+    .float-buttons { position: fixed; right: 12px; bottom: 14px; z-index: 40; display: flex; flex-direction: column; gap: 10px; }
+    .float-buttons > * { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 0; border-radius: 50%; box-shadow: 0 2px 10px rgba(0, 0, 0, .22); text-decoration: none; cursor: pointer; }
+    .float-buttons > [hidden] { display: none; }
+    .float-top { background: var(--white); color: var(--navy); }
+    .float-top i { background: none; color: inherit; font-size: 17px; }
+    .float-whatsapp { background: #25D366; color: var(--white); }
+    .float-whatsapp i { font-size: 26px; }
+}
+
+/* ==========================================================================
+   No motion on tablets and phones, whatever their width: everything opens and changes at once.
+   (GSAP itself is never loaded there: static/js/home-animations.js)
+   ========================================================================== */
+@media (max-width: 1000px), (hover: none) and (pointer: coarse) {
+    html { scroll-behavior: auto !important; }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* ==========================================================================
+   Small desktops and tablets held sideways: the original homepage rows have fixed widths (1240 px in total)
+   and made the page scroll sideways. Here the same rows share the width they have. Wider screens: unchanged.
+   ========================================================================== */
+@media (min-width: 1001px) and (max-width: 1280px) {
+    .page-home .hero-section { overflow-x: clip; }   /* the hero text slides in from 30 px outside the screen */
+    .page-home .features .feature-box p { white-space: normal; }
+    .page-home .blogs-box { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-right: 20px; padding-left: 20px; }
+    .page-home .box1, .page-home .image-box { width: 100%; }
+    .page-home .made-box { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; padding-right: 20px; padding-left: 20px; }
+    .page-home .made-box2, .page-home .image-box2 { width: 100%; }
+    .page-home .ring-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-right: 20px; padding-left: 20px; }
+    .page-home .ring img { max-width: 100%; }
+    .page-home .shape { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+    .page-home .shape-box { min-width: 0; padding-right: 4px; padding-left: 4px; }
+    .page-home .shape-image { max-width: 100%; }
+    .page-home .conatiner { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 16px; }
+    .page-home .product, .page-home .main-image { width: 100%; }
+    .page-home div.small-image, .page-home div.small-image2 { gap: 6px; }
+    .page-home .small-image img, .page-home .small-image2 img { flex: 0 1 48px; width: auto; min-width: 0; height: auto; aspect-ratio: 1; margin: 0; }
+    .page-home .container2 { flex: 1 1 0; min-width: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+    .page-home .container2 .product-gallery { width: 100%; min-width: 0; margin-right: 0; margin-left: 0; }
+    .page-home .container2 .main-image2, .page-home .container2 .main-image2 img, .page-home .container2 .color2, .page-home .container2 .small-image2 { width: 100%; }
+    .page-home .bg-section { padding: 0 20px; }
+    .page-home .image3, .page-home .image4 { flex: 1 1 0; width: auto; min-width: 0; }
+    .page-home .image3 h1, .page-home .image4 h1 { width: 100%; }
+    .page-home .accordion-box { width: auto; max-width: 1200px; }
+    .page-home .accordion-box > * { min-width: 0; max-width: 100%; }
 }

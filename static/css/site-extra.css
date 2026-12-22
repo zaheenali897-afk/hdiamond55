@@ -7,6 +7,7 @@
 /* ===== Utilities ===== */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .preview-note { padding: 8px; background: var(--gold-tint); color: var(--warning); font-family: var(--font-sans); font-size: 13px; text-align: center; }
+.m-only { display: none; }   /* parts of the tablet/phone design; responsive.css shows them there */
 .empty-note { grid-column: 1 / -1; color: var(--muted); text-align: center; }
 
 /* ===== Homepage links styled like the original buttons ===== */

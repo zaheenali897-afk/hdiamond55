@@ -21,7 +21,7 @@
                 {% endfor %}
             </ul>
 
-            <div class="icon-list">
+            <div class="icon-list footer-contact">
                     <ul>
                 <span>{{ site.footer_contact_title }}</span>
                 <li><a href="{% url 'appointments:book' %}" style="font-size: 18px; alignment-baseline: baseline;"><i class="fa-regular fa-clock"></i>{{ site.opening_hours }}</a>{% if site.opening_hours_note %}<pre>{{ site.opening_hours_note }}</pre>{% endif %}</li>
@@ -38,7 +38,7 @@
                     {{ site.footer_note }}
                  </div>{% endif %}
         </div>
-        <div class="footer-price">
+        <div class="footer-price footer-legal">
             <ul>
                 <li><a href="{% url 'home' %}">{{ site.copyright_text }}</a></li>
                 {% for link in nav_links.footer_bottom %}{% if forloop.first %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>
