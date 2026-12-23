@@ -1,4 +1,6 @@
 {% extends 'frontend/base.html' %}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/style2.css' %}"><link rel="stylesheet" href="{% static 'css/auth-pages.css' %}">{% endblock %}
 {% block title %}Create account | {{ site.site_name }}{% endblock %}
 {% block content %}
 <div class="shop-page auth-page"><div class="auth-box auth-box--register panel">
