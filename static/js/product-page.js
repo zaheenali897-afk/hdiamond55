@@ -35,7 +35,7 @@
     }
 
     // ---------------- Gallery ----------------
-    var shared = (media.shared && media.shared.length) ? media.shared : media['default'];
+    var shared = Array.isArray(media.shared) ? media.shared : (media['default'] || []);
     function render(list) {
         // An empty colour gallery must not leave the previous colour's photos on screen.
         // The server supplies shared (untagged) photos as a fallback when any exist.
