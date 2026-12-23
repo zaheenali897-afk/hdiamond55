@@ -44,7 +44,10 @@ def product_media(product, variations=None):
     main = _items([product.main_image], product.name) if product.main_image else []
     default = _items([i.image for i in images], product.name) or main
     featured = next((i for i in images if i.is_featured), None)
-    parent = _unique(_items([featured.image] if featured else [], product.name) + main
+    # A featured photo tagged to a metal colour belongs to that colour only; do not leak it
+    # into the shared gallery for every other colour.
+    featured_shared = featured if featured and featured.metal_colour_id is None else None
+    parent = _unique(_items([featured_shared.image] if featured_shared else [], product.name) + main
                      + _items([i.image for i in shared], product.name))
 
     colours = {}
