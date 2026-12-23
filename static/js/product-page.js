@@ -33,6 +33,10 @@
     function esc(s) {
         return String(s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; });
     }
+    function isColourAttribute(group) {
+        var key = (group && group.dataset.attribute || '').toLowerCase();
+        return key.indexOf('colour') !== -1 || key.indexOf('color') !== -1;
+    }
 
     // ---------------- Gallery ----------------
     var shared = (media.shared && media.shared.length) ? media.shared : media['default'];
@@ -122,7 +126,7 @@
         var radio = group.querySelector('input[type=radio]:checked');
         if (radio) return { id: parseInt(radio.value, 10), name: radio.dataset.name, key: radio.dataset.colourKey, swatch: group.dataset.display === 'swatches' };
         var select = group.querySelector('select');
-        if (select && select.value) return { id: parseInt(select.value, 10), name: select.options[select.selectedIndex].text.replace(/ \(unavailable\)$/, '') };
+        if (select && select.value) return { id: parseInt(select.value, 10), name: select.options[select.selectedIndex].text.replace(/ \(unavailable\)$/, ''), key: select.options[select.selectedIndex].text.replace(/ \(unavailable\)$/, '').trim().toLowerCase(), swatch: isColourAttribute(group) };
         return null;
     }
     function has(v, ids) { return ids.every(function (id) { return v.values.indexOf(id) !== -1; }); }
