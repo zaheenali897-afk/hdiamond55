@@ -74,7 +74,7 @@
                     {% if group.attribute.display == 'dropdown' %}
                     <select name="attr_{{ group.attribute.slug }}" class="pdp-select variation-select" required aria-label="{{ group.attribute.name }}">
                         <option value="">Choose your {{ group.attribute.name|lower }}</option>
-                        {% for v in group.values %}<option value="{{ v.pk }}">{{ v.value }}</option>{% endfor %}
+                        {% for v in group.values %}<option value="{{ v.pk }}"{% if v.pk in preselected %} selected{% endif %}>{{ v.value }}</option>{% endfor %}
                     </select>
                     {% else %}
                     <div class="{% if group.attribute.display == 'swatches' %}pdp-swatches{% else %}pdp-chips{% endif %}" role="radiogroup" aria-label="{{ group.attribute.name }}">
