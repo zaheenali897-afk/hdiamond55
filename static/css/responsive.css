@@ -203,7 +203,7 @@
     .page-home .container2 .product-gallery { width: 100%; min-width: 0; margin-right: 0; margin-left: 0; }
     .page-home .container2 .main-image2, .page-home .container2 .main-image2 img, .page-home .container2 .color2, .page-home .container2 .small-image2 { width: 100%; }
     .page-home .bg-section { padding: 0 20px; }
-    .page-home .image3, .page-home .image4 { flex: 1 1 0; width: auto; min-width: 550px; }
+    .page-home .image3, .page-home .image4 { flex: 1 1 0; width: 550px; min-width: 550px; }
     .page-home .image3 h1, .page-home .image4 h1 { width: 100%; }
     .page-home .accordion-box { width: auto; max-width: 1200px; }
     .page-home .accordion-box > * { min-width: 0; max-width: 100%; }
