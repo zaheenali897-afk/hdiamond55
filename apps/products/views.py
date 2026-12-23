@@ -100,7 +100,17 @@ class ProductDetailView(DetailView):
         ctx = super().get_context_data(**kwargs)
         product = self.object
         site = SiteSettings.load()
+        # The dashboard's gallery colour selector tags ProductImage rows. Treat those tags as
+        # available product colours too, even if the separate Metal colours M2M was not populated.
         colours = [c for c in product.metal_colours.all() if c.is_active]
+        if not product.is_variable:
+            known_colour_ids = {c.pk for c in colours}
+            for image in product.images.all():
+                colour = image.metal_colour
+                if colour and colour.is_active and colour.pk not in known_colour_ids:
+                    colours.append(colour)
+                    known_colour_ids.add(colour.pk)
+            colours.sort(key=lambda c: (c.sort_order, c.name.casefold()))
         variations = None
         if product.is_variable:
             variations = list(product.variations.filter(is_active=True).prefetch_related(
