@@ -59,7 +59,10 @@ if not SECRET_KEY:
 elif not DEBUG and (len(SECRET_KEY) < 40 or SECRET_KEY.startswith(("replace-with", "dev-only", "change-me"))):
     raise ImproperlyConfigured("DJANGO_SECRET_KEY is a placeholder or too short (use 50 random characters).")
 
-ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost")
+ALLOWED_HOSTS = env_list(
+    "hdiamond.devs.surf",
+    "www.hdiamond.devs.surf",
+)
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "")
 
 # The platform's own address is always allowed, so a first deploy works before you add a custom domain.
