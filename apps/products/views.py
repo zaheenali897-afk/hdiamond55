@@ -95,7 +95,7 @@ class ProductDetailView(DetailView):
 
         from apps.website.models import SiteSettings
 
-        from .media import _unique, colour_key, colour_options, product_media
+        from .media import _unique, colour_key, colour_options, is_colour_attribute, product_media
 
         ctx = super().get_context_data(**kwargs)
         product = self.object
@@ -122,9 +122,10 @@ class ProductDetailView(DetailView):
             # Start with the default metal colour chosen (WooCommerce "default form values"), so the photos shown
             # on arrival match a selected swatch instead of jumping when the customer picks one.
             for group in ctx["variation_attributes"]:
-                if group["attribute"].display == "swatches":
+                if is_colour_attribute(group["attribute"]):
                     wanted = colour_key(selected.name) if selected else None
-                    value = next((v for v in group["values"] if colour_key(v.value) == wanted), group["values"][0])
+                    value = next((v for v in group["values"] if wanted and colour_key(v.value) == wanted),
+                                 group["values"][0])
                     preselected.add(value.pk)
                     initial = media["colours"].get(colour_key(value.value)) or media["shared"]
 
