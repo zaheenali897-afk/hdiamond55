@@ -22,6 +22,12 @@ def colour_key(name):
     return (name or "").strip().lower()
 
 
+def is_colour_attribute(attribute):
+    """Recognise colour attributes even when the storefront renders them as a dropdown."""
+    name = f"{getattr(attribute, 'slug', '')} {getattr(attribute, 'name', '')}".lower()
+    return "colour" in name or "color" in name
+
+
 def _unique(photos):
     seen, out = set(), []
     for p in photos:
@@ -66,7 +72,7 @@ def product_media(product, variations=None):
                 by_variation[var.pk] = photos
                 # A colour without its own tagged photos uses the photos of its first variation.
                 for value in var.attribute_values.all():
-                    if value.attribute.display == "swatches":
+                    if is_colour_attribute(value.attribute):
                         colours.setdefault(colour_key(value.value), photos)
     if not default and colours:  # only colour photos (e.g. variation galleries): start with the first colour's
         default = next(iter(colours.values()))
