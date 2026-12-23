@@ -37,11 +37,18 @@
     // ---------------- Gallery ----------------
     var shared = (media.shared && media.shared.length) ? media.shared : media['default'];
     function render(list) {
-        if (!list || !list.length) list = shared;   // the parent product's own photos, never another colour's
-        if (!list || !list.length) return;
+        // An empty colour gallery must not leave the previous colour's photos on screen.
+        // The server supplies shared (untagged) photos as a fallback when any exist.
+        if (!list || !list.length) list = shared || [];
         var same = list.length === photos.length && list.every(function (p, i) { return p.src === photos[i].src; });
         if (same) return;
         photos = list;
+        if (!list.length) {
+            grid.innerHTML = '<div class="pdp-shot pdp-shot--empty"><i class="fa-regular fa-gem" aria-hidden="true"></i></div>';
+            grid.scrollLeft = 0;
+            renderDots();
+            return;
+        }
         grid.innerHTML = list.map(function (p, i) {
             return '<button type="button" class="pdp-shot" data-index="' + i + '" aria-label="Zoom photo ' + (i + 1) + '">' +
                 '<img src="' + esc(p.src) + '" alt="' + esc(p.alt || '') + '"' + (i ? ' loading="lazy"' : '') + '></button>';
