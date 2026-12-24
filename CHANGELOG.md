@@ -3,6 +3,7 @@
 ## V12.6 — Section spacing (24 December 2026)
 
 - "Three ways to begin" and "What we make": 80px above the heading, above the cards and below them (tablets 60px, phones 40px).
+- "Three ways to begin": the 80px side padding of `style.css` also applies on 1001-1280px screens.
 
 ## V12.5 — Benefits strip (24 December 2026)
 

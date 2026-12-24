@@ -183,7 +183,7 @@
 @media (min-width: 1001px) and (max-width: 1280px) {
     .page-home .hero-section { overflow-x: clip; }   /* the hero text slides in from 30 px outside the screen */
     .page-home .features .feature-box p { white-space: normal; }
-    .page-home .blogs-box { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-right: 20px; padding-left: 20px; }
+    .page-home .blogs-box { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-right: 80px; padding-left: 80px; }
     .page-home .box1, .page-home .image-box { width: 100%; }
     .page-home .made-box { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; padding-right: 20px; padding-left: 20px; }
     .page-home .made-box2, .page-home .image-box2 { width: 100%; }
