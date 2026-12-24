@@ -42,6 +42,7 @@
         });
         link(li).addEventListener('click', function (e) {
             if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+            if (small.matches && !header.classList.contains('menu-open')) return;   // tablet row (sticky-nav.css): plain links
             var open = li.classList.contains('is-open');
             if (open && !small.matches) return;      // second click: follow the link
             e.preventDefault();

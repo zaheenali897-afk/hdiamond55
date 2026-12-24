@@ -41,15 +41,22 @@
             {# Tablets and phones: opens the menu below (static/js/site-mobile.js, static/css/responsive.css) #}
             <button type="button" class="menu-toggle m-only" id="menuToggle" aria-controls="siteMenu" aria-expanded="false" aria-label="Menu"><i class="menu-line"></i><i class="menu-line"></i><i class="menu-line"></i></button>
         </div>
+        {# This row stays at the top of the window while the page scrolls, then with the logo and the bag (sticky-nav.css / .js) #}
         <div class="nav-menu-box" id="siteMenu">
+            <a class="row-logo" href="{% url 'home' %}"><img src="{% if site.logo %}{{ site.logo.url }}{% else %}data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=={% endif %}" alt="{{ site.site_name }}"></a>
             <div class="nav-menu">
                 <ul>
                         {% for link in nav_links.header %}<li{% if link.mega %} class="has-mega"{% endif %}><a href="{{ link.url }}"{% if link.open_in_new_tab %} target="_blank" rel="noopener"{% endif %}{% if link.url == request.path or link.pk == active_nav_id %} class="current"{% endif %}{% if link.mega %} aria-expanded="false" aria-controls="mega-{{ link.pk }}"{% endif %}>{{ link.label|upper }}</a>{% if link.mega %}{% include 'frontend/megamenu/_panel.html' %}{% endif %}</li>
                         {% endfor %}<li class="m-only"><a href="{% if user.is_authenticated %}{% url 'customers:account' %}{% else %}{% url 'customers:login' %}{% endif %}">ACCOUNT</a></li>
                     </ul>
+                <div class="nav-scroll" id="navScroll" hidden>
+                    <button type="button" class="nav-scroll-arrow" aria-label="Scroll menu left"><svg viewBox="0 0 8 10" width="8" height="10" fill="currentColor" aria-hidden="true"><path d="M8 0v10L0 5z"/></svg></button>
+                    <div class="nav-scroll-track" aria-hidden="true"><span class="nav-scroll-thumb"></span></div>
+                    <button type="button" class="nav-scroll-arrow" aria-label="Scroll menu right"><svg viewBox="0 0 8 10" width="8" height="10" fill="currentColor" aria-hidden="true"><path d="M0 0v10l8-5z"/></svg></button>
+                </div>
                 {% if site.announcement_left %}<p class="menu-note m-only">{{ site.announcement_left }}</p>{% endif %}
                 {% if site.announcement_center %}<p class="menu-note m-only">{{ site.announcement_center }}</p>{% endif %}
             </div>
-
+            <a class="row-bag" href="{% url 'cart:detail' %}" aria-label="Bag ({{ cart_count }})"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>{% if cart_count %}<b aria-hidden="true">{{ cart_count }}</b>{% endif %}</a>
                 </div>
     </header>

@@ -1,5 +1,11 @@
 # Changelog
 
+## V12.8 — Sticky menu (24 December 2026)
+
+- The menu row stays at the top while the page scrolls, with the logo on the left and the bag on the right. It scrolls
+  sideways with arrows and a thin bar when the links need more room (`sticky-nav.css`, `sticky-nav.js`).
+- Tablets show the same row under the header; phones keep the menu button, and their header stays at the top.
+
 ## V12.7 — "Gemstone rings" picture (24 December 2026)
 
 - The card shows the owner's silver ring picture, whole, in the same frame (data migration `website 0012`).

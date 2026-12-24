@@ -1,0 +1,76 @@
+/*
+ * sticky-nav.css — keeps the header's menu row at the top of the window (behaviour: sticky-nav.js).
+ *
+ * From 768px the header is sticky with a negative top: everything above the menu row scrolls away and the row stays,
+ * now with the logo and the bag. The header keeps its height, so the page never moves. Phones: the header bar stays.
+ */
+:root { --nav-row: 52px; --header-above: 140px; --stuck: var(--nav-row); }
+
+/* A sticky header needs the page itself to scroll: the original <body> is one screen high, and its "hidden" makes it a
+   scrolling box of its own on some pages. "clip" also stops sideways scrolling, without that box. */
+body { height: auto; min-height: 100%; overflow-x: clip; }
+body > header { position: sticky; top: 0; z-index: 60; background: var(--white); }
+
+/* These were written as sticky, but never stuck because of that box; the page keeps scrolling as it did. */
+.filters-box, .summary, .pdp-gallery, .pdp-info { position: relative; top: auto; }
+
+/* Space for the row above anything the browser scrolls to; not for the header's own links, which are in that space */
+html { scroll-padding-top: calc(var(--stuck) + 16px); }
+body > header * { scroll-margin-top: calc(-1 * var(--stuck) - 16px); }
+
+.row-logo, .row-bag, .nav-scroll { display: none; }
+
+@media (min-width: 768px) {
+    body > header { top: calc(-1 * var(--header-above)); }
+    header.is-stuck { box-shadow: 0 1px 0 #e6e6ea, 0 6px 18px rgba(29, 43, 74, .06); }
+
+    header:not(.menu-open) .nav-menu-box { display: flex; gap: 0; width: 92%; height: var(--nav-row); margin: 0 auto; padding: 0; }
+    header.is-stuck:not(.menu-open) .nav-menu-box { border-top-color: transparent; }
+    header:not(.menu-open) .nav-menu { display: flex; flex: 1 1 0; flex-direction: column; justify-content: center; min-width: 0; }
+
+    /* The links scroll inside their own row. It must not be "positioned": the mega menu panels would be cut off. */
+    header:not(.menu-open) .nav-menu > ul { display: flex; justify-content: flex-start; justify-content: safe center; gap: clamp(14px, 1.8vw, 34px); width: 100%; margin: 0; padding: 0 4px; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .nav-menu > ul::-webkit-scrollbar { display: none; }
+    header:not(.menu-open) .nav-menu > ul > li { flex: none; }
+    header:not(.menu-open) .nav-menu > ul > li.m-only, header:not(.menu-open) .menu-note { display: none; }
+    header.has-scroll:not(.menu-open) .nav-menu > ul > li > a { padding-top: 10px; padding-bottom: 7px; }
+
+    /* Arrows and the thin bar */
+    header.has-scroll:not(.menu-open) .nav-scroll { display: flex; align-items: center; width: 100%; height: 14px; }
+    .nav-scroll-arrow { display: flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -5px 0; border: 0; background: none; color: #8a8a8a; cursor: pointer; }
+    .nav-scroll-arrow:hover, .nav-scroll-arrow:focus-visible { color: var(--navy); }
+    .nav-scroll-arrow[aria-disabled="true"] { color: #d3d3d6; cursor: default; }
+    .nav-scroll-track { position: relative; flex: 1 1 0; height: 14px; touch-action: none; cursor: pointer; }
+    .nav-scroll .nav-scroll-thumb { position: absolute; padding: 0; top: 4px; left: 0; height: 6px; border-radius: 3px; background: #8a8a8a; }
+
+    /* The row at the top of the window: logo · links · bag */
+    header.is-stuck:not(.menu-open) .row-logo, header.is-stuck:not(.menu-open) .row-bag { display: flex; flex: none; align-items: center; animation: row-in .2s ease; }
+    header.is-stuck .row-logo { width: clamp(108px, 14.3vw, 230px); }
+    .row-logo img { display: block; width: clamp(88px, 7.8vw, 122px); height: auto; }
+    header.is-stuck .row-bag { position: relative; justify-content: flex-end; width: clamp(44px, 4.8vw, 84px); height: 44px; color: var(--navy); }
+    .row-bag:hover { color: var(--gold); }
+    .row-bag b { position: absolute; top: 4px; right: -8px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--gold); color: var(--white); font-family: var(--font-sans); font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; }
+    .row-logo:focus-visible, .row-bag:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    header.is-stuck:not(.menu-open) .nav-menu > ul { gap: clamp(22px, 2.26vw, 36px); }
+    header.is-stuck:not(.menu-open) .nav-menu > ul > li > a { font-size: clamp(10.5px, .871vw, 14px); }
+}
+@keyframes row-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .row-logo, .row-bag { animation: none !important; } }
+
+/* ===== Tablets: the row under the header bar; the menu button still opens the full menu ===== */
+@media (min-width: 768px) and (max-width: 1000px) {
+    :root { --header-above: 77px; }
+    header:not(.menu-open) .nav-menu > ul > li > a, header:not(.menu-open) .nav-menu li.has-mega > a { padding-right: 0; padding-left: 0; border: 0; font-family: var(--font-sans); font-size: 11px; font-weight: 600; letter-spacing: .09em; line-height: 1.4; white-space: nowrap; }
+    header:not(.menu-open) .nav-menu > ul { gap: 24px; }
+    header:not(.menu-open) .nav-menu li.has-mega > a::after, header:not(.menu-open) .mega { display: none; }
+    header:not(.menu-open) .nav-menu li.is-open > a:not(.current) { color: var(--navy); }
+}
+
+/* ===== Tablets and phones ===== */
+@media (max-width: 1000px) {
+    body > header.menu-open { top: 0; max-height: 100vh; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; }
+}
+@media (max-width: 767px) {
+    :root { --stuck: 77px; }
+    header.is-stuck { box-shadow: 0 1px 0 #e6e6ea, 0 6px 18px rgba(29, 43, 74, .06); }
+}
