@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.views.generic import DetailView, ListView
 
+from apps.dashboard.owner import can_use_admin
 from .forms import AddToCartForm, ReviewForm
 from .models import Category, MetalColour, Product, ProductVariation, Review, Tag
 from .shapes import shape_values
@@ -130,7 +131,7 @@ class ProductDetailView(DetailView):
     def get_queryset(self):
         qs = Product.objects.select_related("category", "diamond_shape", "default_colour").prefetch_related(
             "metal_colours", "ring_sizes", "images__metal_colour")
-        if not self.request.user.is_staff:
+        if not can_use_admin(self.request.user):
             qs = qs.active()
         return qs
 

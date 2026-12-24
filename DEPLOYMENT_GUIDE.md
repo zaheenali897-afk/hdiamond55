@@ -356,3 +356,19 @@ with its full details (and e-mailed to `DJANGO_ADMINS` when e-mail is set up); v
 - SMTP details if the site should send real e-mails (order confirmations, password resets).
 - Running section 5 once to move your current data and images.
 - Changing your admin password after going live (section 1).
+
+## Owner email recovery
+
+First try the normal ways: signed in or knowing the password, use Dashboard › Settings › Owner email settings (the old
+mailbox is not needed). Password forgotten but the mailbox works: “Forgot your password?” on the dashboard sign-in page.
+
+Only when BOTH are lost, run this on a computer with the project, with the production `DATABASE_URL`, `DJANGO_SECRET_KEY`
+and `EMAIL_*` settings in its environment (they are in your hosting account; never put them in a file you commit):
+
+    python manage.py recover_owner_email new@address.com
+
+It sends a code to the new address and asks for it. A wrong or expired code changes nothing. Afterwards every device is
+signed out and the old password no longer works: choose a new one with “Forgot your password?”. `--account <username>`
+names the superuser when no owner is recorded yet.
+
+A second superuser made with `createsuperuser` is refused by the dashboard while an owner is recorded.

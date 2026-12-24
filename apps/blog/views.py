@@ -1,6 +1,7 @@
 from django.shortcuts import get_object_or_404
 from django.views.generic import DetailView, ListView
 
+from apps.dashboard.owner import can_use_admin
 from .models import Post
 
 
@@ -18,7 +19,7 @@ class PostDetailView(DetailView):
     context_object_name = "post"
 
     def get_object(self, queryset=None):
-        qs = Post.objects.all() if self.request.user.is_staff else Post.objects.published()
+        qs = Post.objects.all() if can_use_admin(self.request.user) else Post.objects.published()
         return get_object_or_404(qs, slug=self.kwargs["slug"])
 
     def get_context_data(self, **kwargs):

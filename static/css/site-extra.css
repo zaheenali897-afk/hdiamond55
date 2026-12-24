@@ -106,3 +106,19 @@ div.main-image, div.main-image2 { position: relative; }
 .page-block img { display: block; max-width: 100%; height: auto; }
 .page-block--image_text { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; }
 .page-block .btn-navy { margin-top: 8px; }
+
+/* ==========================================================================
+   Homepage diamond shapes: always one line, at every width
+   Ten equal columns on computers. "column" flow means a further shape gets a column of its own and the others
+   move closer; nothing can go to a second line. Tablets and phones: the same line, scrolled sideways (responsive.css).
+   ========================================================================== */
+.shape {
+    grid-template-rows: auto;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: start;
+}
+.shape-box { min-width: 0; padding-right: 4px; padding-left: 4px; text-align: center; }
+.shape-box img { flex: none; }
+.shape-box p { white-space: nowrap; }

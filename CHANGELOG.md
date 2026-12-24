@@ -1,5 +1,15 @@
 # Changelog
 
+## V12.2 — Owner email settings (24 December 2026)
+
+One additive migration (`dashboard 0002`: two new tables; the only superuser is recorded as the owner).
+- Dashboard › Settings › Owner email settings: password, code to the new address, confirm. The old address gets a
+  notice, every device is signed out, old password-reset links stop working. Rules in `dashboard/owner.py`.
+- Only the recorded owner has full admin rights (dashboard and /django-admin/). Limited staff accounts keep theirs.
+- The profile page and Django admin can't change the owner's address or make a second full admin.
+- The dashboard sign-in accepts the email address as well as the username.
+- `python manage.py recover_owner_email` for a lost password AND mailbox (DEPLOYMENT_GUIDE.md).
+
 ## V12.1 — Diamond shapes on one line (24 December 2026)
 
 - Homepage shapes strip: equal columns on one line on computers, never a second line; tablets and phones scroll sideways.

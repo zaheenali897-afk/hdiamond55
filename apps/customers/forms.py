@@ -2,6 +2,8 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
+from apps.dashboard.owner import current_owner
+
 from .models import Address
 from .throttle import ThrottledLoginMixin
 
@@ -36,24 +38,23 @@ class RegisterForm(UserCreationForm):
 class LoginForm(ThrottledLoginMixin, AuthenticationForm):
     username = forms.CharField(label="Email", widget=forms.TextInput(attrs={"autofocus": True, "autocomplete": "email"}))
 
-    def clean(self):
-        # Let customers type their email in any letter case.
-        username = self.cleaned_data.get("username")
-        if username:
-            match = User.objects.filter(username__iexact=username.strip()).first() or \
-                User.objects.filter(email__iexact=username.strip()).first()
-            if match:
-                self.cleaned_data["username"] = match.username
-        return super().clean()
-
 
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
         fields = ["first_name", "last_name", "email"]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        owner = current_owner()
+        if self.instance.is_superuser or (owner and owner.user_id == self.instance.pk):
+            self.fields["email"].disabled = True  # a posted value is ignored
+            self.fields["email"].help_text = "Change this in Admin dashboard › Settings › Owner email settings."
+
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
+        if self.fields["email"].disabled:
+            return self.instance.email
         if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Another account already uses this email.")
         return email
