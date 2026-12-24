@@ -134,7 +134,12 @@ div.main-image, div.main-image2 { position: relative; }
 @media (max-width: 560px) { .page-home { --section-space: 40px; } }
 .page-home .blogs, .page-home .make-head { padding-top: var(--section-space); padding-bottom: var(--section-space); }
 .page-home .blogs-box, .page-home .make-cards { padding-top: 0; padding-bottom: var(--section-space); }
+.page-home .make-head { padding-top: 40px; padding-bottom: 40px; }   /* the section above already ends with its own space */
 .page-home .make-head p { padding-bottom: 0; }
+/* "Settings with presence": the rings follow the subtitle. "Engagement favourites": 40px less before the workshop. */
+.page-home .grid-p p { padding-bottom: 16px; }
+@media (min-width: 1001px) { .page-home .conatiner { padding-bottom: 0; } }
+@media (min-width: 1001px) { .page-home .ring img { height: 250px; } }   /* square photos, 250px wide: same size, no empty bands */
 
 /* Gold is for booking a visit, navy for everything else (the "Plan your visit" button is gold already). */
 .page-home .A-content button[data-href^="/book-appointment"],
@@ -153,8 +158,8 @@ div.main-image, div.main-image2 { position: relative; }
 .page-home .benefit-icon { flex: none; width: 30px; height: 30px; color: #B8955D; }
 .page-home .feature-box p { color: #1D2B4A; font-family: 'Benefit Sans', 'Plus Jakarta Sans', sans-serif; font-weight: 500; line-height: 1.5; }
 @media (min-width: 1001px) {
-    .page-home .features { gap: 0; padding-right: clamp(10px, 2.65vw, 50px); padding-left: clamp(10px, 2.65vw, 50px); }
-    .page-home .feature-box p { font-size: 13.44px; }
+    .page-home .features { gap: 32px; padding-right: clamp(10px, 2.65vw, 50px); padding-left: clamp(10px, 2.65vw, 50px); }
+    .page-home .feature-box p { font-size: 13.44px; white-space: normal; text-wrap: balance; }   /* long labels take two lines, so the eight stay apart */
 }
 
 /* "Gemstone rings" card: this picture is square, so the whole ring is shown inside the same wide frame. */

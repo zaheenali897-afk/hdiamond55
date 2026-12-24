@@ -10,6 +10,7 @@ from apps.website.models import ContentCard, HomePage
 change_picture = importlib.import_module("apps.website.migrations.0010_gemstone_rings_picture").forwards
 
 silver_band = importlib.import_module("apps.website.migrations.0012_gemstone_rings_silver_band").forwards
+emerald_ring = importlib.import_module("apps.website.migrations.0014_gemstone_rings_emerald").forwards
 change_benefits = importlib.import_module("apps.website.migrations.0011_benefit_icons").forwards
 
 
@@ -35,6 +36,11 @@ class HomepageReviewTests(MediaTestMixin, TestCase):
         old.refresh_from_db()
         own.refresh_from_db()
         self.assertIn("engraving2-BplX90Jx", old.image.name)
+        self.assertEqual(own.image.name, "cards/my-sapphire.jpg")
+        emerald_ring(apps, None)
+        old.refresh_from_db()
+        own.refresh_from_db()
+        self.assertIn("gemstone-ring-emerald", old.image.name)
         self.assertEqual(own.image.name, "cards/my-sapphire.jpg")
 
     def test_benefits_change_only_where_unedited(self):

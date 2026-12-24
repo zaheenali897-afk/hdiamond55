@@ -1,5 +1,14 @@
 # Changelog
 
+## V14.1 — Homepage spacing and pictures (24 December 2026)
+
+One data migration (`website 0014`: "Gemstone rings" shows the emerald ring instead of the plain band, unless another
+picture was chosen in the dashboard).
+- Rows are visible from the start and fade in only when scrolled into view from below, so a jump into the page never
+  meets an empty space (`animation-fixes.js`).
+- Less space around "What we make", under the "Settings with presence" subtitle and above the workshop section.
+- Benefits strip: 32px between the eight items on computers; long labels take two lines.
+
 ## V14 — Every element on its own (24 December 2026)
 
 No migration. The homepage looks the same until something is changed and published.
