@@ -11,6 +11,8 @@ the variation's own image. (One variation image never replaces the colour's gall
 import re
 from urllib.parse import unquote, urlsplit
 
+from django.utils.text import slugify
+
 
 def _item(file, alt):
     try:
@@ -70,6 +72,7 @@ def product_media(product, variations=None):
     - shared: the parent product's own photos, not tied to one colour: featured photo, main image, untagged gallery.
       Shown on the product page before a colour is chosen, and as the fallback for a colour/variation with no photos,
       so a colour never shows another colour's photos.
+    - untagged: the same without any colour photo (empty when every photo belongs to a colour).
     `variations` may be passed (already prefetched) to avoid extra queries."""
     images = list(product.images.all())
     shared = [i for i in images if i.metal_colour_id is None]
@@ -92,7 +95,9 @@ def product_media(product, variations=None):
 
     by_variation = {}
     if product.is_variable:
-        if variations is None:
+        if variations is None and "variations" in getattr(product, "_prefetched_objects_cache", {}):
+            variations = [v for v in product.variations.all() if v.is_active]
+        elif variations is None:
             variations = product.variations.filter(is_active=True).prefetch_related(
                 "attribute_values__attribute", "gallery_images")
         featured_src = default[0]["src"] if featured and default else None
@@ -110,36 +115,82 @@ def product_media(product, variations=None):
                         colours.setdefault(colour_key(value.value), photos)
     if not default and colours:  # only colour photos (e.g. variation galleries): start with the first colour's
         default = next(iter(colours.values()))
-    return {"default": default, "shared": parent or default, "colours": colours, "variations": by_variation}
+    # "shared" may fall back to colour photos when nothing else exists; "untagged" never does.
+    return {"default": default, "shared": parent or default, "untagged": parent, "colours": colours,
+            "variations": by_variation}
 
 
-def colour_options(product):
-    """The colour dots of a product card: [{"name", "hex", "swatch", "image"}].
+def colour_slug(name):
+    """The colour as it appears in a product link: ?colour=18k-rose-gold"""
+    return slugify(name or "")
 
-    Simple products: their metal colours. Variable products: the values of their swatch attribute (e.g. Metal Colour)."""
-    media = product_media(product)
-    first = media["default"][0]["src"] if media["default"] else ""
+
+def product_colours(product):
+    """The metal colours a customer can choose for a simple product (for a variable product: its ticked colours).
+
+    The dashboard's gallery colour selector tags ProductImage rows. Those tags count as available colours too, even
+    if the separate Metal colours list was not filled in."""
+    colours = [c for c in product.metal_colours.all() if c.is_active]
+    if not product.is_variable:
+        known = {c.pk for c in colours}
+        for image in product.images.all():
+            colour = image.metal_colour
+            if colour and colour.is_active and colour.pk not in known:
+                colours.append(colour)
+                known.add(colour.pk)
+        colours.sort(key=lambda c: (c.sort_order, c.name.casefold()))
+    return colours
+
+
+def colour_photos(name, media, variations=()):
+    """The photos of one colour, exactly as the product page shows them after that colour is chosen: those of the
+    variation when colour is its only choice, else the colour's gallery, else the shared photos. Never the photos of
+    another colour."""
+    key = colour_key(name)
+    for var in variations:
+        values = list(var.attribute_values.all())
+        if var.pk in media["variations"] and len(values) == 1 and colour_key(values[0].value) == key:
+            return media["variations"][var.pk]
+    return media["colours"].get(key) or media["untagged"]
+
+
+def colour_options(product, media=None):
+    """The colour dots of a product card, in order:
+    [{"name", "slug", "hex", "swatch", "photos": [...], "image": first photo, "colour_id"}].
+
+    Simple products: their metal colours. Variable products: the values of their swatch attribute (e.g. Metal Colour).
+    "colour_id" is what a simple product's Quick add button puts in the bag."""
+    media = media or product_media(product)
     options = []
+
+    def add(name, hex_code, swatch, sort, photos, colour_id=""):
+        options.append({"name": name, "slug": colour_slug(name), "hex": hex_code or "#ddd",
+                        "swatch": swatch.url if swatch else "", "photos": photos,
+                        "image": photos[0]["src"] if photos else "", "colour_id": colour_id, "sort": sort})
+
     if product.is_variable:
         seen = set()
-        for var in product.variations.all():
-            if not var.is_active:
-                continue
+        active = [v for v in product.variations.all() if v.is_active]
+        for var in active:
             for value in var.attribute_values.all():
                 if value.attribute.display != "swatches" or value.pk in seen:
                     continue
                 seen.add(value.pk)
-                photos = media["colours"].get(colour_key(value.value))
-                options.append({"name": value.value, "hex": value.colour or "#ddd",
-                                "swatch": value.image.url if value.image else "",
-                                "image": photos[0]["src"] if photos else first, "sort": value.sort_order})
+                add(value.value, value.colour, value.image, value.sort_order, colour_photos(value.value, media, active))
         options.sort(key=lambda o: o["sort"])
     else:
-        for c in product.metal_colours.all():
-            if not c.is_active:
-                continue
-            photos = media["colours"].get(colour_key(c.name))
-            options.append({"name": c.name, "hex": c.hex_code or "#ddd",
-                            "swatch": c.swatch_image.url if c.swatch_image else "",
-                            "image": photos[0]["src"] if photos else first})
+        for c in product_colours(product):
+            add(c.name, c.hex_code, c.swatch_image, 0, colour_photos(c.name, media), c.pk)
     return options
+
+
+def starting_colour(product, options, picture_url=""):
+    """Which dot is selected before the customer clicks: the colour whose photo the card shows, else the product's
+    default colour, else the first one."""
+    if picture_url:
+        shown = _photo_name({"src": picture_url})
+        for option in options:
+            if any(_photo_name(p) == shown for p in option["photos"]):
+                return option
+    default = colour_key(product.default_colour.name) if product.default_colour_id else None
+    return next((o for o in options if colour_key(o["name"]) == default), options[0] if options else None)

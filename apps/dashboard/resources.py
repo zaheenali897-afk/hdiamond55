@@ -124,11 +124,12 @@ RESOURCES = [
     Resource(
         slug="home-products", model=HomeProductCard, title="Homepage product cards", singular="homepage product card",
         icon="fa-gem",
-        fields=["section", "product", "image", "image_file", "text", "swatch_colours", "sort_order", "is_active"],
-        columns=_list(("image", ""), ("product", "Product"), ("section", "Row"), ("sort_order", "Order"), ("is_active", "Active")),
+        fields=["section", "home_section", "product", "image", "image_file", "text", "swatch_colours", "sort_order", "is_active"],
+        columns=_list(("image", ""), ("product", "Product"), ("section", "Original row"), ("home_section", "Your section"), ("sort_order", "Order"), ("is_active", "Active")),
         search=["product__name", "text"], filters=["section", "is_active"], toggles=["is_active"],
-        ordering=("section", "sort_order"), select_related=("product",),
-        intro="The product cards of the homepage rows “Engagement favourites” and “Fresh from London”. Each card opens "
+        ordering=("section", "sort_order"), select_related=("product", "home_section"),
+        intro="The product cards of all homepage product sections. Easier: choose, order and preview them per section in "
+              "Homepage management; here you give one card its own photo, text or colour dots. Each card opens "
               "its product; several cards can show the same product with different photos, as on your original homepage. "
               "A row without cards shows the products ticked “Featured” / “New arrival”.",
         public_url=lambda o: o.product.get_absolute_url(),

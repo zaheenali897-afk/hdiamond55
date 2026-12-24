@@ -47,19 +47,9 @@ class CartLine:
     @property
     def image(self):
         if self.variation:
-            # The chosen variation's own photo, else the first photo of its gallery, else its colour's product photo
-            if self.variation.image:
-                return self.variation.image
-            gallery = list(self.variation.gallery_images.all())  # uses the prefetched photos
-            if gallery:
-                return gallery[0].image
-            from apps.products.media import colour_key
-            for value in self.variation.attribute_values.all():
-                if value.attribute.display == "swatches":
-                    img = next((i for i in self.product.images.all()
-                                if i.metal_colour_id and colour_key(i.metal_colour.name) == colour_key(value.value)), None)
-                    if img:
-                        return img.image
+            photo = self.variation.main_photo
+            if photo:
+                return photo
         if self.colour:
             img = self.product.images.filter(metal_colour=self.colour).first()
             if img:

@@ -1,0 +1,3 @@
+{# The metal colour dots of a product card. Clicking one shows that colour's photos on this card only (card-swatches.js). #}
+{% for c in card.options %}{% if c.swatch %}<img src="{{ c.swatch }}" class="color{% if c.slug == card.selected %} is-selected{% endif %}" alt="{{ c.name }}"{% else %}<i class="swatch-dot{% if c.slug == card.selected %} is-selected{% endif %}" style="background:{{ c.hex }}" aria-label="{{ c.name }}"{% endif %} title="{{ c.name }}" data-colour="{{ c.slug }}" data-colour-id="{{ c.colour_id }}" role="button" tabindex="0" aria-pressed="{% if c.slug == card.selected %}true{% else %}false{% endif %}">{% if not c.swatch %}</i>{% endif %}
+{% endfor %}

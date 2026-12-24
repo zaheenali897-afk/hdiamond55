@@ -139,30 +139,25 @@ class ProductDetailView(DetailView):
 
         from apps.website.models import SiteSettings
 
-        from .media import _unique, colour_key, colour_options, product_media
+        from .media import (
+            _unique, colour_key, colour_options, colour_slug, product_colours, product_media, starting_colour,
+        )
 
         ctx = super().get_context_data(**kwargs)
         product = self.object
         site = SiteSettings.load()
-        # The dashboard's gallery colour selector tags ProductImage rows. Treat those tags as
-        # available product colours too, even if the separate Metal colours M2M was not populated.
-        colours = [c for c in product.metal_colours.all() if c.is_active]
-        if not product.is_variable:
-            known_colour_ids = {c.pk for c in colours}
-            for image in product.images.all():
-                colour = image.metal_colour
-                if colour and colour.is_active and colour.pk not in known_colour_ids:
-                    colours.append(colour)
-                    known_colour_ids.add(colour.pk)
-            colours.sort(key=lambda c: (c.sort_order, c.name.casefold()))
+        colours = product_colours(product)
         variations = None
         if product.is_variable:
             variations = list(product.variations.filter(is_active=True).prefetch_related(
                 "attribute_values__attribute", "gallery_images"))
         media = product_media(product, variations)
+        # A card on the homepage passes on the colour chosen there: ?colour=18k-rose-gold. Unknown colours are ignored.
+        asked = colour_slug(self.request.GET.get("colour", "")[:80])
         selected = product.default_colour if product.default_colour in colours else (colours[0] if colours else None)
+        selected = next((c for c in colours if asked and colour_slug(c.name) == asked), selected)
         initial = media["colours"].get(colour_key(selected.name)) if selected else None
-        initial = initial or media["shared"]  # the parent's own photos (incl. the main image), never another colour's
+        initial = initial or media["untagged"]  # the parent's own photos (incl. the main image), never another colour's
         if not colours:  # no colour to choose: show every photo, main image first
             initial = _unique(media["shared"] + media["default"])
 
@@ -182,8 +177,9 @@ class ProductDetailView(DetailView):
                 if group["is_colour"]:
                     wanted = colour_key(selected.name) if selected else None
                     value = next((v for v in group["values"] if colour_key(v.value) == wanted), group["values"][0])
+                    value = next((v for v in group["values"] if asked and colour_slug(v.value) == asked), value)
                     preselected.add(value.pk)
-                    initial = media["colours"].get(colour_key(value.value)) or media["shared"]
+                    initial = media["colours"].get(colour_key(value.value)) or media["untagged"]
             # Every option already chosen (colour is the only one): the photos of that exact variation.
             chosen = next((v["id"] for v in ctx["variation_data"] if set(v["values"]) == preselected), None)
             initial = media["variations"].get(chosen) or initial
@@ -206,7 +202,16 @@ class ProductDetailView(DetailView):
         message = (site.whatsapp_message or "").replace("{product}", product.name)
         related = list(Product.objects.active().filter(category=product.category).exclude(pk=product.pk)
                        .prefetch_related("images__metal_colour", "metal_colours",
-                                         "variations__attribute_values__attribute", "variations__gallery_images")[:4])
+                                         "variations__attribute_values__attribute", "variations__gallery_images")
+                       .select_related("default_colour")[:4])
+        related_cards = []
+        for p in related:
+            p_media = product_media(p)
+            options = colour_options(p, p_media)
+            photos = p_media["default"]
+            colour = starting_colour(p, options, photos[0]["src"] if photos else "")
+            related_cards.append({"product": p, "colours": options, "selected": colour["slug"] if colour else "",
+                                  "photos": (colour["photos"] if colour else []) or photos})
         ctx.update(
             site=site,
             colours=colours,
@@ -235,8 +240,8 @@ class ProductDetailView(DetailView):
             review_form=ReviewForm(user=user),
             has_reviewed=user.is_authenticated and product.reviews.filter(user=user).exists(),
             in_wishlist=user.is_authenticated and user.wishlist.filter(product=product).exists(),
-            related=[{"product": p, "colours": colour_options(p), "photos": product_media(p)["default"][:4]}
-                     for p in related],
+            related=related_cards,
+            card_media={str(c["product"].pk): {o["slug"]: o["photos"] for o in c["colours"]} for c in related_cards},
         )
         return ctx
 

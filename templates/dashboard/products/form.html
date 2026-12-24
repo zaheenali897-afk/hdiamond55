@@ -1,6 +1,7 @@
 {% extends 'dashboard/base.html' %}
 {% load static %}
 {% block title %}{% if is_edit %}Edit {{ product.name }}{% else %}Add product{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/dashboard-homepage.css' %}">{% endblock %}
 {% block main_class %} wp-screen{% endblock %}
 {% block content %}
 {% comment %} Product editor laid out like WooCommerce: main column (name, description, Product data, short description)
@@ -43,6 +44,16 @@
             </div>
 
 {% include 'dashboard/products/_product_data.html' %}
+
+            <div class="card wc-box" id="variation-images">
+                <div class="card-head"><h2>Variation images &amp; gallery</h2><span class="muted">Saved as you go</span></div>
+                {% if is_edit %}
+                <p class="hm-note">The photos of each metal colour, kept apart. The first one is the main image. Customers see them on product cards and on the product page when they choose the colour. To add a colour: {% if product.is_variable %}<a href="{% url 'dashboard:attribute_list' %}">Attributes</a>, then add its variation above{% else %}<a href="{% url 'dashboard:resource_list' 'colours' %}">Metal colours</a>, then tick it above{% endif %}.</p>
+                <div id="colourGalleries" data-url="{% url 'dashboard:product_colour_gallery' product.pk %}">
+                    {% for g in colour_groups %}{% include 'dashboard/products/_colour_gallery.html' %}{% endfor %}
+                </div>
+                {% else %}<p class="hm-note" style="margin-bottom:14px">Save the product with its metal colours first. Then add the photos of each colour here.</p>{% endif %}
+            </div>
 
             <div class="card wc-box">
                 <div class="card-head"><h2>Product short description</h2></div>
@@ -134,8 +145,8 @@
                     {% if colours_without_photos %}
                     <p class="wc-colour-note" data-colour-note><i class="fa-solid fa-circle-info"></i>
                         No photos of: <b>{{ colours_without_photos|join:", " }}</b>. On the website these colours show the
-                        shared photos, so the picture doesn’t change when they are clicked. Add photos of each colour here
-                        and pick the colour under “These new images show the colour” (or set “Colour” on an existing photo).</p>
+                        shared photos, or “Photo coming soon” when there are none. Add their photos under “Variation images &amp;
+                        gallery”, or here and pick the colour under “These new images show the colour” (or set “Colour” on an existing photo).</p>
                     {% endif %}
                     <div class="wc-upload">
                         <label class="btn btn-outline btn-sm wc-file">{{ form.gallery_upload }}<i class="fa-solid fa-plus"></i> Add product gallery images</label>
@@ -189,4 +200,5 @@
 {{ attribute_data|json_script:"attribute-data" }}
 <script src="{% static 'js/dashboard-variations.js' %}"></script>
 <script src="{% static 'js/dashboard-product.js' %}"></script>
+<script src="{% static 'js/dashboard-gallery.js' %}"></script>
 {% endblock %}

@@ -4,6 +4,7 @@
 {% block body_class %}page-home{% endblock %}
 
 {% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/home-products.css' %}">
     {# Fetched early on desktop only, so the animations start as promptly as before #}
     <link rel="preload" as="script" href="{% static 'vendor/gsap/gsap.min.js' %}" media="(min-width: 1001px) and (hover: hover)">
     <link rel="preload" as="script" href="{% static 'vendor/gsap/ScrollTrigger.min.js' %}" media="(min-width: 1001px) and (hover: hover)">
@@ -12,13 +13,14 @@
 {% endblock %}
 
 {% block content %}
-    {# Sections in the order set in Dashboard › Homepage sections (hidden ones are skipped). #}
+    {# Sections in the order set in Dashboard › Homepage management (hidden ones are skipped). #}
     {% for section in sections %}
-    <div class="home-section home-section--{{ section.kind }}" id="{{ section.dom_id }}"{% if section.background_colour or section.background_image %} style="{% if section.background_colour %}background-color:{{ section.background_colour }};{% endif %}{% if section.background_image %}background-image:url('{{ section.background_image.url }}');background-size:cover;background-position:center;{% endif %}"{% endif %}>
+    <div class="home-section home-section--{{ section.kind }}{% if section.css_classes %} {{ section.css_classes }}{% endif %}" id="{{ section.dom_id }}"{% if section.style or section.background_image %} style="{{ section.style }}{% if section.background_image %};background-image:url('{{ section.background_image.url }}');background-size:cover;background-position:center;{% endif %}"{% endif %}>
         {% if section.background_colour or section.background_image %}<style>#{{ section.dom_id }} > * { background-color: transparent !important; }</style>{% endif %}
         {% include section.template_name %}
     </div>
     {% endfor %}
+    {{ card_media|json_script:"card-media" }}{# every colour's photos, for card-swatches.js #}
 {% endblock %}
 
 {% block scripts %}

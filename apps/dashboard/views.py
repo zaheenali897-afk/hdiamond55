@@ -463,7 +463,7 @@ class ProductPageSettingsView(SingletonEditView):
 class HomePageEditView(SingletonEditView):
     model, form_class, sections = HomePage, HomePageForm, HOMEPAGE_SECTIONS
     title = "Homepage"
-    intro = "Headings, texts, buttons and images of every homepage section. The cards inside sections are under “Homepage sections”."
+    intro = "Headings, texts, buttons and images of every homepage section. The cards inside sections are under “Homepage management”."
 
 
 # --------------------------------------------------------------------------
@@ -786,7 +786,13 @@ class ProductFormView(StaffRequiredMixin, View):
             "product": product,
             "is_edit": bool(product.pk),
             "colours_without_photos": self.colours_without_photos(product),
+            "colour_groups": self.colour_groups(product),
         })
+
+    @staticmethod
+    def colour_groups(product):
+        from .views_gallery import colour_groups, load_product  # imports this module
+        return colour_groups(load_product(product.pk)) if product.pk else []
 
     @staticmethod
     def colours_without_photos(product):

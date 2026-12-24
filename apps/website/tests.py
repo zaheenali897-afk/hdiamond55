@@ -17,7 +17,7 @@ from django.core.management.base import CommandError
 from django.db import OperationalError
 from django.test import TestCase, override_settings
 
-from apps.products.models import Category, Product
+from apps.products.models import Category, Product, ProductVariation
 from apps.products.tests.helpers import MediaTestMixin, make_image
 
 BASE_DIR = Path(settings.BASE_DIR)
@@ -93,6 +93,8 @@ class HomepageCardButtonTests(TestCase):
         cat = Category.objects.create(name="Rings")
         needs_choice = Product.objects.create(name="Sized", sku="S1", category=cat, regular_price=100,
                                               made_to_order=True, product_type=Product.ProductType.VARIABLE)
+        # Without a variation customers can't open the product, so the homepage doesn't show it either.
+        ProductVariation.objects.create(product=needs_choice, sku="S1-A", regular_price=100, availability="made_to_order")
         simple = Product.objects.create(name="Simple", sku="S2", category=cat, regular_price=100, made_to_order=True)
         HomeProductCard.objects.create(section="favourites", product=needs_choice, sort_order=0)
         HomeProductCard.objects.create(section="favourites", product=simple, sort_order=1)

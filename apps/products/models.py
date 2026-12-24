@@ -449,7 +449,7 @@ class Product(TimeStampedModel):
     def in_stock(self):
         """Can a customer buy it right now?"""
         if self.is_variable:
-            return any(v.is_purchasable for v in self.active_variations)
+            return any(v.is_purchasable for v in self.variations.all())  # prefetched on lists
         return self.made_to_order or self.stock_quantity > 0
 
     def can_supply(self, quantity):
@@ -587,6 +587,18 @@ class ProductVariation(TimeStampedModel):
         """This variation's own photos: its main image first, then its gallery."""
         photos = [self.image] if self.image else []
         return photos + [g.image for g in self.gallery_images.all()]
+
+    @property
+    def main_photo(self):
+        """For the bag and orders: the variation's own photo, else the first photo of its gallery, else the first
+        product gallery photo of its colour. None when there is none (never another colour's photo)."""
+        from .media import colour_key
+
+        if self.gallery:
+            return self.gallery[0]
+        colours = {colour_key(v.value) for v in self.attribute_values.all() if v.attribute.display == "swatches"}
+        return next((i.image for i in self.product.images.all()
+                     if i.metal_colour_id and colour_key(i.metal_colour.name) in colours), None)
 
     @property
     def is_purchasable(self):

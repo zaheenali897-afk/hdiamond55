@@ -37,6 +37,8 @@
 .pdp-shot:hover img { transform: scale(1.03); }
 .pdp-shot:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
 .pdp-shot--empty { display: grid; place-items: center; background: var(--cream); color: var(--line-strong); font-size: 48px; cursor: default; }
+.pdp-shot--empty { align-content: center; gap: 14px; }
+.pdp-soon { color: var(--muted); font-family: var(--font-sans); font-size: 13px; }
 .pdp-nav {
     position: absolute;
     top: 50%;
@@ -215,6 +217,13 @@ body.pdp-no-scroll { overflow: hidden; }
 .card-swatch.is-selected { box-shadow: var(--ring-selected); }
 .pdp-card-thumbs { display: flex; gap: 6px; margin-bottom: 12px; }
 .pdp-card-thumbs img { width: 38px; height: 38px; border: 1px solid var(--line); object-fit: contain; }
+/* Every photo of the chosen colour; more than fit in the row can be scrolled sideways (card-swatches.js). */
+.pdp-card-thumbs { max-width: 100%; overflow-x: auto; scrollbar-width: thin; }
+.pdp-card-thumbs[hidden] { display: none; }
+.pdp-card-thumbs img { flex: none; cursor: pointer; }
+.pdp-card-thumbs img.is-active { border-color: var(--gold); }
+.pdp-card-image img { transition: opacity .2s ease; }
+.pdp-card-image img.is-changing { opacity: .45; }
 .pdp-card-text { margin-bottom: 8px; color: var(--navy); font-size: 14px; line-height: 1.45; text-decoration: none; }
 .pdp-card-price { color: var(--muted); font-family: var(--font-sans); font-size: 12px; letter-spacing: .08em; }
 .pdp-card-price s { margin-right: 6px; opacity: .7; }

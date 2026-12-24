@@ -40,8 +40,8 @@
         <a href="{% url 'dashboard:resource_list' 'tags' %}" class="{% if res == 'tags' %}active{% endif %}"><i class="fa-solid fa-hashtag"></i>Tags</a>
         <a href="{% url 'dashboard:review_list' %}" class="{% if 'review' in url %}active{% endif %}"><i class="fa-solid fa-star-half-stroke"></i>Reviews{% if badge.reviews %}<b class="count">{{ badge.reviews }}</b>{% endif %}</a>
         <h4>Homepage</h4>
+        <a href="{% url 'dashboard:home_sections' %}" class="{% if 'home_section' in url %}active{% endif %}"><i class="fa-solid fa-bars-staggered"></i>Homepage management</a>
         <a href="{% url 'dashboard:homepage' %}" class="{% if url == 'homepage' %}active{% endif %}"><i class="fa-solid fa-house"></i>Homepage settings</a>
-        <a href="{% url 'dashboard:home_sections' %}" class="{% if 'home_section' in url %}active{% endif %}"><i class="fa-solid fa-bars-staggered"></i>Homepage sections</a>
         <a href="{% url 'dashboard:resource_list' 'sections' %}" class="{% if res == 'sections' %}active{% endif %}"><i class="fa-solid fa-table-cells-large"></i>Homepage cards</a>
         <a href="{% url 'dashboard:resource_list' 'home-products' %}" class="{% if res == 'home-products' %}active{% endif %}"><i class="fa-solid fa-gem"></i>Homepage product cards</a>
         <h4>Website</h4>

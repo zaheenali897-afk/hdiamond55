@@ -1,0 +1,16 @@
+{% extends 'frontend/home.html' %}{% load static %}
+{# One homepage section exactly as the homepage shows it, for Dashboard › Homepage management. Staff only. #}
+{% block title %}Preview{% endblock %}
+{% block extra_head %}<meta name="robots" content="noindex">
+    <link rel="stylesheet" href="{% static 'css/home-products.css' %}">
+    <style>body { padding: 0; } .float-buttons { display: none !important; } .card-wish { opacity: 1 !important; transform: none !important; }</style>{% endblock %}
+{% block site_header %}{% endblock %}
+{% block site_footer %}{% endblock %}
+{% block scripts %}<script>
+    // Colours and thumbnails work in the preview; links, buttons and forms don't leave it.
+    window.addEventListener('click', function (e) {
+        if (e.target.closest('[data-colour], [data-thumb]')) return;
+        if (e.target.closest('a, button, form, [data-href]')) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    window.addEventListener('submit', function (e) { e.preventDefault(); }, true);
+</script>{% endblock %}

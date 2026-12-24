@@ -41,6 +41,12 @@
 
     // ---------------- Gallery ----------------
     var shared = Array.isArray(media.shared) ? media.shared : (media['default'] || []);
+    var anyColour = Object.keys(media.colours).length > 0;
+    // A colour without photos shows the photos that belong to no colour; if there are none either, “coming soon” —
+    // never another colour's photos.
+    function photosOfColour(key) {
+        return media.colours[key] || (anyColour ? media.untagged || [] : shared);
+    }
     var active = 0;
     function select(i) {   // photo i becomes the main photo
         if (!photos.length) return;
@@ -53,10 +59,7 @@
         });
     }
     function render(list) {
-        // An empty colour gallery must not leave the previous colour's photos on screen.
-        // The server supplies shared (untagged) photos as a fallback when any exist.
-        if (!list || !list.length) list = shared;
-        var same = list.length === photos.length && list.every(function (p, i) { return p.src === photos[i].src; });
+        var same = list.length && list.length === photos.length && list.every(function (p, i) { return p.src === photos[i].src; });
         if (same) return;
         photos = list;
         thumbs.innerHTML = list.map(function (p, i) {
@@ -130,7 +133,7 @@
             if (colourInput) colourInput.value = sw.dataset.id;   // the colour that goes into the bag
             if (colourName) colourName.textContent = sw.dataset.name;
             if (colourSelect) colourSelect.value = sw.dataset.id;
-            render(media.colours[sw.dataset.colourKey] || shared);
+            render(photosOfColour(sw.dataset.colourKey));
         });
     });
     if (colourSelect) colourSelect.addEventListener('change', function () {
@@ -193,8 +196,10 @@
         hidden.value = match ? match.id : '';
 
         // photos: the variation's (the server adds its colour's gallery), else the chosen colour's, else the parent's own
-        var colour = choice.filter(function (p) { return p && media.colours[p.key]; })[0];
-        render((match && media.variations[match.id]) || (colour && media.colours[colour.key]) || shared);
+        var colour = choice.filter(function (p, i) {
+            return p && (media.colours[p.key] || groups[i].querySelector('[data-colour-select]'));
+        })[0];
+        render((match && media.variations[match.id]) || (colour ? photosOfColour(colour.key) : shared));
 
         if (!match) {
             priceEl.innerHTML = startPrice;

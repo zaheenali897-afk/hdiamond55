@@ -1,0 +1,31 @@
+{# One metal colour in “Variation images & gallery”. Sent again by ColourGalleryView after every change. #}
+<section class="vg-colour" data-colour-gallery="{{ g.slug }}">
+    <div class="vg-head">
+        {% if not g.shared %}{% if g.swatch %}<img class="vg-dot" src="{{ g.swatch.url }}" alt="">{% else %}<span class="vg-dot" style="background:{{ g.hex }}"></span>{% endif %}{% endif %}
+        <h3>{{ g.name }}</h3><small class="muted">{{ g.photos|length }} photo{{ g.photos|length|pluralize }}</small>
+        <span class="vg-tools">
+            <label class="btn btn-outline btn-sm"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" data-upload="main"><span><i class="fa-regular fa-image"></i> Upload main image</span></label>
+            <label class="btn btn-gold btn-sm"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple data-upload="gallery"><span><i class="fa-solid fa-plus"></i> Add gallery images</span></label>
+        </span>
+    </div>
+    {% if g.photos %}
+    <ul class="vg-photos">
+        {% for p in g.photos %}
+        <li class="vg-photo{% if forloop.first %} is-main{% endif %}" data-photo="{{ p.id }}">
+            <img src="{{ p.src }}" alt="{{ g.name }}, photo {{ forloop.counter }}" loading="lazy" data-zoom>
+            {% if forloop.first %}<span class="vg-main-badge">Main</span>{% endif %}
+            <div class="vg-photo-tools">
+                <span class="hm-handle" title="Drag to reorder" aria-hidden="true"><i class="fa-solid fa-grip-vertical"></i></span>
+                {% if not forloop.first %}<button type="button" class="icon-btn" data-do="earlier" title="Move earlier" aria-label="Move photo {{ forloop.counter }} earlier"><i class="fa-solid fa-arrow-left"></i></button>
+                <button type="button" class="icon-btn" data-do="main" title="Set as main image" aria-label="Set photo {{ forloop.counter }} as main image"><i class="fa-regular fa-star"></i></button>{% endif %}
+                <label title="Replace this photo"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" data-upload="replace" aria-label="Replace photo {{ forloop.counter }}"><span><i class="fa-solid fa-rotate"></i></span></label>
+                <button type="button" class="icon-btn danger" data-do="delete" data-confirm="Delete this photo of {{ g.name }}?" title="Delete" aria-label="Delete photo {{ forloop.counter }}"><i class="fa-regular fa-trash-can"></i></button>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% elif g.shared %}<p class="vg-empty">No shared photos. Photos added here are shown with every colour.</p>
+    {% else %}<p class="vg-empty">No photos of this colour yet. Until you add some, customers see the photos shared by all colours, or “Photo coming soon”. Another colour's photo is never shown.</p>{% endif %}
+    {% if g.elsewhere %}<p class="vg-empty">These variations also have photos of their own, shown first when chosen: {% for v in g.elsewhere %}{{ v.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}. Edit them in Product data › Variations.</p>{% endif %}
+    <p class="vg-status" role="status" hidden></p>
+</section>

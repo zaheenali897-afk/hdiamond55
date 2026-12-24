@@ -267,9 +267,11 @@ class ProductPageAndHomepageTests(Base):
     def test_homepage_card_dots_carry_each_colours_photo(self):
         HomeProductCard.objects.create(section="favourites", product=self.product, sort_order=0)
         self.client.logout()
-        html = self.client.get("/").content.decode()
+        page = self.client.get("/")
+        html = page.content.decode()
         rose_url = self.product.images.get(metal_colour=self.rose).image.url
-        self.assertIn(f'data-swatch-image="{rose_url}"', html)
+        self.assertIn('data-colour="18k-rose-gold"', html)
+        self.assertEqual(page.context["card_media"][str(self.product.pk)]["18k-rose-gold"][0]["src"], rose_url)
         self.assertIn('class="card-extras"', html)
 
     def test_quick_add_for_simple_products_without_choices(self):

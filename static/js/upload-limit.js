@@ -64,6 +64,17 @@
     }
     function mb(bytes) { return (bytes / 1048576).toFixed(1) + " MB"; }
 
+    // For screens that upload photos one at a time (Dashboard › product › Variation images): the largest file a
+    // request can hold, and the same scaling.
+    window.HDUpload = {
+        max: LIMIT - OVERHEAD,
+        fit: function (file) {
+            return STEPS.reduce(function (done, side) {
+                return done.then(function (f) { return f.size <= LIMIT - OVERHEAD ? f : shrink(f, side); });
+            }, Promise.resolve(file));
+        }
+    };
+
     document.addEventListener("submit", function (event) {
         var form = event.target;
         if (!(form instanceof HTMLFormElement) || form.dataset.uploadChecked === "1") { return; }

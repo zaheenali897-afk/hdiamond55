@@ -49,7 +49,7 @@ FEATURES = [
 BEGIN_TEXT = ("Start with a silhouette you love, then select metal and stone. "
               "We make it to your size in about eight weeks.")
 # The original HTML repeats the same card three times with different photos. Edit them in
-# Dashboard › Homepage sections.
+# Dashboard › Homepage management.
 BEGIN = [("Build your ring", BEGIN_TEXT, "Choose a setting →", "/shop/", img)
          for img in ("craftImg-CkY35JEe.jpg", "section1-Dwb_nXRA.jpg", "section3-BH-GDSTR.jpg")]
 MAKE = [

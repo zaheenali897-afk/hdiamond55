@@ -1,0 +1,3 @@
+{# The gallery of the chosen colour. Clicking a photo shows it large on this card only (card-swatches.js). #}
+{% for img in card.thumbs %}<img src="{{ img.src }}" class="{{ thumb }}" alt="{{ img.alt }}" loading="lazy" decoding="async" data-thumb="{{ forloop.counter0 }}" role="button" tabindex="0" aria-label="Show photo {{ forloop.counter }}" aria-pressed="false">
+{% endfor %}

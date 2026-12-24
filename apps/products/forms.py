@@ -1,5 +1,6 @@
 from django import forms
 
+from .media import product_colours
 from .models import MetalColour, ProductVariation, Review, RingSize, StoneOption
 
 
@@ -29,7 +30,7 @@ class AddToCartForm(forms.Form):
             self.fields["variation"].queryset = product.variations.filter(is_active=True)
             self.attributes = list(product.variation_attributes.filter(is_active=True))
             return
-        colours = product.metal_colours.filter(is_active=True)
+        colours = MetalColour.objects.filter(pk__in=[c.pk for c in product_colours(product)])  # those the page offers
         sizes = product.ring_sizes.filter(is_active=True)
         self.fields["colour"].queryset = colours
         self.fields["size"].queryset = sizes

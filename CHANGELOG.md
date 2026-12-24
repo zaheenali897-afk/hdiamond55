@@ -1,5 +1,18 @@
 # Changelog
 
+## V12 — Homepage management and colour galleries (24 December 2026)
+
+One additive migration (`website 0009`: new fields, a link from product cards to sections); no record is deleted.
+- Dashboard › Homepage › Homepage management: product sections (Best Sellers, New Arrivals, Ready to Ship, any name)
+  with texts, button, colours, background, spacing, layout, columns per device; drag to order; hide, delete.
+- Product cards per section: choose existing products, order, switch off, remove. Every part of the card has a switch.
+- Preview of unsaved changes at computer, tablet and phone width. Staff only; nothing is stored.
+- Products › edit › Variation images & gallery: each metal colour's photos (upload, replace, delete, order, main).
+  It uses the existing product gallery; a variation's own photos join it at the first change, files stay in place.
+- Homepage cards: a dot shows that colour's photos, thumbnails change the photo, each card on its own
+  (`website/product_rows.py`, `js/card-swatches.js`). The product page opens in the chosen colour (`?colour=`).
+- A colour without photos shows the shared photos or “Photo coming soon”, never another colour's photo.
+
 ## V11 — Mega menu with dashboard management (24 December 2026)
 
 Two additive migrations (`megamenu 0001` new tables, `0002` starting content); no existing record is deleted.

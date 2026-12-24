@@ -248,7 +248,7 @@ class OrderItem(models.Model):
                 return default_storage.url(self.image)
             except Exception:  # storage not reachable: fall back to the live photo
                 pass
-        for photo in ((self.variation.image if self.variation_id else None),
+        for photo in ((self.variation.main_photo if self.variation_id else None),
                       (self.product.display_image if self.product_id else None)):
             if photo:
                 try:

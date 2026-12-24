@@ -1,0 +1,110 @@
+/*
+ * home-products.css — homepage product sections (Dashboard › Homepage management).
+ * 1. working swatches and thumbnails in the two original rows (their design is unchanged)
+ * 2. product sections added in the dashboard (.hs-products)
+ * 3. per-section settings: text colour, spacing, columns, hover effect
+ * Columns: computers from 1001px, tablets 601–1000px, phones up to 600px.
+ */
+
+/* ===== 1. Swatches and thumbnails ===== */
+[data-colour], [data-thumb] { cursor: pointer; }
+[data-colour]:focus-visible, [data-thumb]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.page-home [data-colour].is-selected { position: relative; z-index: 1; }   /* the ring is never cut off by its neighbours */
+.page-home .color img.is-selected { box-shadow: 0 0 0 1px var(--gold); }   /* these pictures have a clear edge of their own */
+.page-home [data-thumb] { transition: border-color .2s ease; }
+.page-home [data-thumb]:hover, .page-home [data-thumb].is-active { border-color: var(--gold); }
+[data-card-image] { transition: opacity .2s ease, transform .4s ease; }
+[data-card-image].is-changing { opacity: .45; }
+.page-home [data-thumbs] { justify-content: safe center; max-width: 100%; overflow-x: auto; scrollbar-width: thin; }   /* many photos: scroll inside the card */
+.page-home [data-thumbs] > img { flex: none; }
+.page-home div.small-image > img[data-thumb] { width: 48px; height: 48px; margin: 0; }
+.page-home div.small-image2 > img[data-thumb] { width: 40px; height: 40px; margin: 0; }
+.page-home [data-thumbs]:has(> :nth-child(5)) { gap: 8px; }
+.page-home div.small-image2:has(> :nth-child(5)) { gap: 5px; }
+
+/* ===== 2. Product sections added in the dashboard ===== */
+.hs-products { max-width: 1400px; margin: 0 auto; padding: 60px 40px; }
+.hs-head { display: flex; align-items: center; justify-content: space-between; gap: 30px; margin-bottom: 34px; }
+.hs-head-text { max-width: 620px; }
+.hs-eyebrow { margin-bottom: 10px; color: var(--gold); font-size: 14px; font-weight: 700; }
+.hs-head h2 { margin-bottom: 12px; color: var(--navy); font-family: Georgia, "Times New Roman", serif; font-size: 40px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.hs-text { color: var(--muted); font-size: 16px; line-height: 1.5; }
+.hs-text + .hs-text { margin-top: 10px; }
+.hs-button {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 240px; min-height: 50px; padding: 12px 30px;
+    border: 1px solid currentColor; background: var(--white); color: #000; font-size: 13px; font-weight: 700; text-align: center; text-decoration: none;
+    transition: background-color .2s ease, color .2s ease;
+}
+.hs-button:hover { background: var(--navy); color: var(--white); }
+.hs-grid { display: grid; grid-template-columns: repeat(var(--cols-d, 4), minmax(0, 1fr)); gap: 34px 26px; }
+.hs-card { display: flex; flex-direction: column; min-width: 0; text-align: center; }
+.hs-photo { position: relative; overflow: hidden; aspect-ratio: 1; margin-bottom: 14px; background: var(--white); }
+.hs-photo > a, .hs-photo > a img { display: block; width: 100%; height: 100%; }
+.hs-photo > a img { object-fit: cover; }
+.hs-colours { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 34px; margin-bottom: 12px; }
+.hs-colours > img, .hs-colours > .swatch-dot { width: 30px; height: 30px; margin: 0; border-radius: 50%; }
+.hs-colours > .is-selected { box-shadow: var(--ring-selected); }
+.hs-thumbs { display: flex; gap: 8px; min-height: 50px; margin-bottom: 14px; padding-bottom: 2px; }
+.hs-thumbs > img { width: 46px; height: 46px; border: 1px solid var(--line); background: var(--white); object-fit: cover; }
+.hs-title { font-size: 16px; font-weight: 400; line-height: 1.35; overflow-wrap: anywhere; }
+.hs-title a { color: #000; text-decoration: none; }
+.hs-price { margin-top: 4px; color: var(--muted); font-size: 14px; }
+.hs-price s { margin-right: 4px; opacity: .7; }
+.hs-note { color: var(--muted); font-size: 11px; }
+/* text beside the cards */
+.hs-products--side { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); gap: 50px; align-items: start; }
+.hs-products--side .hs-head { flex-direction: column; align-items: flex-start; margin: 0; }
+.hs-products--side .hs-head h2 { font-size: 32px; font-style: italic; font-weight: 400; }
+.hs-products--side .hs-button { min-width: 200px; border-color: var(--navy); color: var(--navy); font-weight: 400; font-size: 16px; }
+.hs-products--side .hs-button:hover { color: var(--white); }
+.hs-products--side .hs-grid { gap: 26px 16px; }
+/* centred heading, button under the cards */
+.hs-products--centred { display: flex; flex-direction: column; align-items: stretch; }
+.hs-products--centred .hs-head { display: contents; }
+.hs-products--centred .hs-head-text { align-self: center; margin-bottom: 34px; text-align: center; }
+.hs-products--centred .hs-button { order: 2; align-self: center; margin-top: 34px; }
+
+/* ===== 3. Settings of a section ===== */
+.hs-space-compact { padding-top: 0; padding-bottom: 0; }
+.hs-space-compact .hs-products { padding-top: 28px; padding-bottom: 28px; }
+.hs-space-spacious { padding-top: 50px; padding-bottom: 50px; }
+.hs-has-text :is(h1, h2, h3, p, span, .hs-title a, .cs-eyebrow, .short-content span, .text p, .text2 span) { color: var(--hs-text) !important; }
+.hs-has-text .card-badge { color: var(--white) !important; }
+@media (hover: hover) {
+    .hs-hover :is(.hs-photo, div.main-image, div.main-image2) { overflow: hidden; }
+    .hs-hover [data-card]:hover [data-card-image] { transform: scale(1.05); }
+}
+@media (min-width: 1001px) {
+    /* the original rows with a chosen number of columns: the same cards, as many per line as asked for */
+    .hs-cols-d .conatiner { grid-template-columns: repeat(var(--cols-d), minmax(0, 300px)); grid-template-rows: none; grid-auto-rows: 600px; column-gap: 16px; }
+    .hs-cols-d .conatiner .product, .hs-cols-d .conatiner .main-image { width: 100%; }
+    .home-section--favourites .conatiner { grid-auto-rows: 600px; }
+    .home-section--new .product-grid { height: auto; min-height: 540px; }
+    .home-section--new .container2 { grid-auto-rows: 500px; }
+    .hs-cols-d .container2 { flex: 1 1 0; min-width: 0; grid-template-columns: repeat(var(--cols-d), minmax(0, 200px)); gap: 0 10px; }
+    .hs-cols-d .container2 .product-gallery { width: 100%; min-width: 0; margin-right: 0; margin-left: 0; }
+    .hs-cols-d .container2 :is(.main-image2, .main-image2 img, .color2, .small-image2) { max-width: 100%; }
+}
+@media (max-width: 1000px) {
+    .hs-products { padding: 40px 20px; }
+    .hs-head h2 { font-size: 30px; }
+    .hs-grid { grid-template-columns: repeat(var(--cols-t, 3), minmax(0, 1fr)); gap: 26px 16px; }
+    .hs-products--side { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+    .hs-cols-t .conatiner, .hs-cols-t .container2 { grid-template-columns: repeat(var(--cols-t), minmax(0, 1fr)); }
+    /* thumbnails of the original first row: also on tablets and phones, now that they change the photo */
+    .page-home .conatiner div.small-image { display: flex; gap: 6px; min-height: 0; margin: 0 0 14px; }
+    /* four photos fit the card; more can be scrolled */
+    .page-home .conatiner div.small-image > img[data-thumb], .page-home div.small-image2 > img[data-thumb] { display: block; width: calc((100% - 18px) / 4); max-width: 44px; height: auto; aspect-ratio: 1; }
+}
+@media (max-width: 600px) {
+    .hs-head { flex-direction: column; align-items: flex-start; gap: 18px; margin-bottom: 24px; }
+    .hs-products { padding: 32px 16px; }
+    .hs-grid { grid-template-columns: repeat(var(--cols-m, 2), minmax(0, 1fr)); gap: 22px 12px; }
+    .hs-cols-m .conatiner, .hs-cols-m .container2 { grid-template-columns: repeat(var(--cols-m), minmax(0, 1fr)); }
+    .hs-thumbs { gap: 6px; }
+    .page-home .hs-thumbs > img { width: calc((100% - 18px) / 4); max-width: 44px; height: auto; aspect-ratio: 1; }
+    .hs-title { font-size: 14px; }
+}
+@media (pointer: coarse) {   /* easier to touch: at least 34px, without changing the row's height */
+    .hs-colours > img, .hs-colours > .swatch-dot { width: 34px; height: 34px; }
+}

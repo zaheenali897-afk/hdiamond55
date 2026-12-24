@@ -1,0 +1,60 @@
+{% load static %}{# Settings of a product section. The product cards are part of the same form, so they are previewed and saved together. #}
+<div class="hm-form">
+    {% for title, fields in groups %}{% if fields %}
+    <div class="card form-section hm-group">
+        <div class="card-head"><h2>{{ title }}</h2></div>
+        <div class="card-body fields">{% for field in fields %}{% if field.is_hidden %}{{ field }}{% elif field.field.widget.input_type == 'file' %}
+            <div class="field full"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}{{ field.errors }}</div>
+            {% elif field.field.widget.attrs.rows or field.name == 'heading' or field.name == 'source' or field.name == 'layout' %}{% include 'dashboard/_field.html' with field=field full=True %}
+            {% else %}{% include 'dashboard/_field.html' with field=field full=False %}{% endif %}{% endfor %}</div>
+        {% if title == 'Products' %}
+        <div class="card-head hm-cards-head"><h2>Product cards</h2>
+            <button type="button" class="btn btn-gold btn-sm" data-picker-open><i class="fa-solid fa-plus"></i> Choose products</button></div>
+        <p class="hm-note">Drag to change the order. Removing a card never deletes the product. Names, prices, colours and photos come from the product and stay up to date by themselves.</p>
+        <ul class="hm-cards" id="hmCards">
+            {% for row in card_rows %}{% with p=row.product card=row.card %}
+            <li class="hm-card" data-key="{{ row.key }}" data-product="{{ p.pk }}">
+                <input type="hidden" name="card" value="{{ row.key }}">
+                <span class="hm-handle" title="Drag to reorder" aria-hidden="true"><i class="fa-solid fa-grip-vertical"></i></span>
+                <img src="{% if card.image %}{{ card.image.url }}{% elif p.display_image %}{{ p.display_image.url }}{% else %}{% static 'img/photo-coming-soon.svg' %}{% endif %}" alt="" loading="lazy">
+                <span class="hm-card-name"><strong>{{ p.name }}</strong><small class="muted">{{ p.price_prefix }} £{{ p.current_price|floatformat:"-2g" }}{% if card.image %} · own photo{% endif %}{% if not p.is_active %} · <span class="hm-hidden">draft, not shown</span>{% endif %}</small></span>
+                {% if card.pk %}<a class="link-btn" href="{% url 'dashboard:resource_edit' 'home-products' card.pk %}">Photo &amp; text</a>{% endif %}
+                <label class="check hm-active"><input type="checkbox" name="card_active" value="{{ row.key }}"{% if card.is_active %} checked{% endif %}> Shown</label>
+                <span class="hm-card-tools">
+                    <button type="button" class="icon-btn" data-up aria-label="Move {{ p.name }} earlier"><i class="fa-solid fa-arrow-up"></i></button>
+                    <button type="button" class="icon-btn" data-down aria-label="Move {{ p.name }} later"><i class="fa-solid fa-arrow-down"></i></button>
+                    <button type="button" class="icon-btn danger" data-remove aria-label="Remove {{ p.name }} from this section" title="Remove from this section"><i class="fa-solid fa-xmark"></i></button>
+                </span>
+            </li>
+            {% endwith %}{% endfor %}
+        </ul>
+        <p class="hm-empty" id="hmEmpty">No products chosen: the section is filled automatically{% if form.source %} as set above{% else %} with the products ticked {% if object.kind == 'favourites' %}“Featured”{% else %}“New arrival”{% endif %} (or the category above){% endif %}.</p>
+        <template id="hmCardTemplate">
+            <li class="hm-card is-new">
+                <input type="hidden" name="card">
+                <span class="hm-handle" title="Drag to reorder" aria-hidden="true"><i class="fa-solid fa-grip-vertical"></i></span>
+                <img src="{% static 'img/photo-coming-soon.svg' %}" alt="">
+                <span class="hm-card-name"><strong></strong><small class="muted"></small></span>
+                <label class="check hm-active"><input type="checkbox" name="card_active" checked> Shown</label>
+                <span class="hm-card-tools">
+                    <button type="button" class="icon-btn" data-up aria-label="Move earlier"><i class="fa-solid fa-arrow-up"></i></button>
+                    <button type="button" class="icon-btn" data-down aria-label="Move later"><i class="fa-solid fa-arrow-down"></i></button>
+                    <button type="button" class="icon-btn danger" data-remove aria-label="Remove from this section"><i class="fa-solid fa-xmark"></i></button>
+                </span>
+            </li>
+        </template>
+        <div class="card-head hm-cards-head"><h2>Shown on each card</h2></div>
+        <div class="card-body hm-options">{% for field in card_options %}{% include 'dashboard/_field.html' with field=field full=False %}{% endfor %}</div>
+        {% endif %}
+    </div>
+    {% endif %}{% endfor %}
+</div>
+<div class="hm-modal hm-picker" id="pickerModal" hidden role="dialog" aria-modal="true" aria-label="Choose products">
+    <div class="hm-picker-box">
+        <div class="card-head"><h2>Choose products</h2><button type="button" class="icon-btn" data-picker-close aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="hm-picker-search"><input type="search" class="input" id="pickerSearch" placeholder="Search by name, SKU or category" aria-label="Search products"></div>
+        <div class="hm-picker-list" id="pickerList" aria-live="polite"></div>
+        <div class="form-actions"><button type="button" class="btn btn-outline" data-picker-close>Cancel</button>
+            <button type="button" class="btn btn-gold" id="pickerAdd" disabled>Add selected</button></div>
+    </div>
+</div>

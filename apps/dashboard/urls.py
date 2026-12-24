@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
-from . import views, views_catalogue as cat, views_content as content, views_megamenu as mega
+from . import views, views_catalogue as cat, views_content as content, views_gallery as gallery, views_megamenu as mega
 
 app_name = "dashboard"
 
@@ -28,6 +28,7 @@ urlpatterns = [
     path("products/add/", views.ProductFormView.as_view(), name="product_add"),
     path("products/bulk/", views.ProductBulkView.as_view(), name="product_bulk"),
     path("products/<int:pk>/edit/", views.ProductFormView.as_view(), name="product_edit"),
+    path("products/<int:pk>/colour-gallery/", gallery.ColourGalleryView.as_view(), name="product_colour_gallery"),
     path("products/<int:pk>/delete/", views.ProductDeleteView.as_view(), name="product_delete"),
     path("products/<int:pk>/duplicate/", views.ProductDuplicateView.as_view(), name="product_duplicate"),
     path("products/<int:pk>/toggle/<str:field>/", views.ProductToggleView.as_view(), name="product_toggle"),
@@ -64,6 +65,11 @@ urlpatterns = [
     path("website/homepage/", views.HomePageEditView.as_view(), name="homepage"),
     path("website/sections/", content.HomeSectionListView.as_view(), name="home_sections"),
     path("website/sections/add/", content.HomeSectionFormView.as_view(), name="home_section_add"),
+    path("website/sections/order/", content.HomeSectionOrderView.as_view(), name="home_section_order"),
+    path("website/sections/products/", content.HomeProductPickerView.as_view(), name="home_section_products"),
+    path("website/sections/preview/", content.HomeSectionPreviewView.as_view(http_method_names=["post"]),
+         name="home_section_preview_new"),
+    path("website/sections/<int:pk>/preview/", content.HomeSectionPreviewView.as_view(), name="home_section_preview"),
     path("website/sections/<int:pk>/edit/", content.HomeSectionFormView.as_view(), name="home_section_edit"),
     path("website/sections/<int:pk>/delete/", content.HomeSectionDeleteView.as_view(), name="home_section_delete"),
     path("website/sections/<int:pk>/toggle/", content.HomeSectionToggleView.as_view(), name="home_section_toggle"),

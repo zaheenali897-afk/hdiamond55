@@ -40,7 +40,7 @@
 </head>
 
 <body class="{% block body_class %}{% endblock %}">
-    {% include 'frontend/_header.html' %}
+    {% block site_header %}{% include 'frontend/_header.html' %}{% endblock %}
 
     {% if css_preview %}<div class="preview-note">Previewing draft CSS — only you can see this. Publish it in the dashboard to make it live.</div>{% endif %}
     {% if messages %}
@@ -49,7 +49,7 @@
 
     {% block content %}{% endblock %}
 
-    {% include 'frontend/_footer.html' %}
+    {% block site_footer %}{% include 'frontend/_footer.html' %}{% endblock %}
     {# Tablets and phones only. The number is the one in Dashboard › Site settings; empty = no WhatsApp button. #}
     <div class="float-buttons m-only">
         <button type="button" class="float-top" id="backToTop" aria-label="Back to top" hidden><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
@@ -78,7 +78,7 @@
     </script>
     <script src="{% static 'js/site-mobile.js' %}"></script>
     <script src="{% static 'js/mega-menu.js' %}" defer></script>
-    <script src="{% static 'js/card-swatches.js' %}" defer></script>
+    <script src="{% static 'js/card-swatches.js' %}" data-no-photo="{% static 'img/photo-coming-soon.svg' %}" defer></script>
     {% if upload_request_limit %}<script src="{% static 'js/upload-limit.js' %}" data-limit="{{ upload_request_limit }}"></script>{% endif %}
     {% block scripts %}{% endblock %}
 </body>

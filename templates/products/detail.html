@@ -22,7 +22,7 @@
         <div class="pdp-gallery" role="group" aria-label="Product photos">
             <div class="pdp-stage" id="pdpStage">
                 <button type="button" class="pdp-shot" id="pdpMain" aria-label="Zoom photo"{% if not initial_gallery %} hidden{% endif %}><img id="pdpMainImage"{% if initial_gallery %} src="{{ initial_gallery.0.src }}"{% endif %} alt="{{ initial_gallery.0.alt }}"></button>
-                <div class="pdp-shot pdp-shot--empty" id="pdpEmpty"{% if initial_gallery %} hidden{% endif %}><i class="fa-regular fa-gem" aria-hidden="true"></i></div>
+                <div class="pdp-shot pdp-shot--empty" id="pdpEmpty"{% if initial_gallery %} hidden{% endif %}><i class="fa-regular fa-gem" aria-hidden="true"></i><span class="pdp-soon">Photo coming soon</span></div>
                 <button type="button" class="pdp-nav prev" id="pdpPrev" aria-label="Previous photo"{% if initial_gallery|length < 2 %} hidden{% endif %}>‹</button>
                 <button type="button" class="pdp-nav next" id="pdpNext" aria-label="Next photo"{% if initial_gallery|length < 2 %} hidden{% endif %}>›</button>
             </div>
@@ -218,12 +218,13 @@
     <section class="pdp-related">
         <div class="pdp-related-head"><h2>You may also like</h2><a href="{% url 'products:category' product.category.slug %}">View all</a></div>
         <div class="pdp-related-grid">
-            {% for r in related %}{% include 'products/_related_card.html' with p=r.product colours=r.colours photos=r.photos %}{% endfor %}
+            {% for r in related %}{% include 'products/_related_card.html' with p=r.product colours=r.colours photos=r.photos selected=r.selected %}{% endfor %}
         </div>
     </section>
     {% endif %}
 
     {{ media|json_script:"pdp-media" }}
+    {% if related %}{{ card_media|json_script:"card-media" }}{% endif %}
     {% if product.is_variable %}{{ variation_data|json_script:"variation-data" }}{% endif %}
 {% endblock %}
 

@@ -8,13 +8,15 @@ Website content managed from the dashboard.
 - NavLink: header menu and the three footer link columns.
 - FAQ, PaymentIcon.
 - HomeSection: the ORDER, visibility and background of every homepage section, plus your own
-  extra sections (banner, image + text, text, image gallery).
+  extra sections (product cards, banner, image + text, text, image gallery).
 - SystemPage: editable heading/intro/image/SEO text for built-in pages (shop, product, journal…).
 - Page + PageBlock: your own pages (privacy, about…) built from text, image and button blocks.
 - CustomStyle: global / per-page CSS with draft → preview → publish, and revision history.
 - ContactMessage: messages sent through the contact form.
 """
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 
@@ -152,11 +154,11 @@ class HomePage(SingletonModel):
     styles_title = models.CharField(max_length=120, default="Settings with presence")
     styles_subtitle = models.CharField(max_length=250, blank=True, default="Clean lines, quiet detail, and proportions that sit well on the hand. Pick a style, then make it yours.")
     shapes_title = models.CharField(max_length=120, default="Shape is the first decision")
-    favourites_eyebrow = models.CharField(max_length=60, default="Selected for the tray")
+    favourites_eyebrow = models.CharField(max_length=60, blank=True, default="Selected for the tray")
     favourites_title = models.CharField(max_length=120, default="Engagement favourites")
     favourites_text = models.CharField(max_length=250, blank=True, default="A shortlist of settings our clients ask for most. Try them in person, or reserve one with a diamond we source for you.")
-    favourites_button_text = models.CharField(max_length=60, default="See all engagement rings")
-    favourites_button_url = models.CharField(max_length=200, default="/shop/")
+    favourites_button_text = models.CharField(max_length=60, blank=True, default="See all engagement rings")
+    favourites_button_url = models.CharField(max_length=200, blank=True, default="/shop/")
     favourites_limit = models.PositiveSmallIntegerField("Cards shown in “Engagement favourites”", default=4)
     favourites_category = models.ForeignKey(
         "products.Category", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
@@ -178,11 +180,11 @@ class HomePage(SingletonModel):
     workshop_footnote_title = models.CharField(max_length=60, blank=True, default="Private appointments")
     workshop_footnote = models.CharField(max_length=150, blank=True, default="H Diamond Workshop · 33 Hatton Garden · Tuesday to Saturday")
     # New this season
-    new_eyebrow = models.CharField(max_length=60, default="New this season")
+    new_eyebrow = models.CharField(max_length=60, blank=True, default="New this season")
     new_title = models.CharField(max_length=120, default="Fresh from London")
     new_text = models.CharField(max_length=250, blank=True, default="Recent finishes and stones our clients are choosing right now — available to view or order.")
-    new_button_text = models.CharField(max_length=60, default="Browse new pieces")
-    new_button_url = models.CharField(max_length=200, default="/shop/?label=new")
+    new_button_text = models.CharField(max_length=60, blank=True, default="Browse new pieces")
+    new_button_url = models.CharField(max_length=200, blank=True, default="/shop/?label=new")
     new_limit = models.PositiveSmallIntegerField("Cards shown in “Fresh from London”", default=4)
     new_category = models.ForeignKey(
         "products.Category", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
@@ -402,6 +404,7 @@ class HomeSection(models.Model):
         FAQ = "faq", "FAQ section"
         CATEGORIES = "categories", "Product categories (from your categories)"
         TESTIMONIALS = "testimonials", "Testimonials (approved customer reviews)"
+        PRODUCTS = "custom_products", "Product section (product cards)"
         CUSTOM_BANNER = "custom_banner", "Custom: banner (heading, text, button)"
         CUSTOM_IMAGE_TEXT = "custom_image_text", "Custom: image + text"
         CUSTOM_TEXT = "custom_text", "Custom: text"
@@ -411,6 +414,27 @@ class HomeSection(models.Model):
                 "visit", "making", "about", "faq", "categories", "testimonials"]
     HIDDEN_BY_DEFAULT = ["categories", "testimonials"]
     CARD_SECTIONS = {"features", "begin", "make", "styles", "promo", "making"}
+    # The two original product rows: their texts, category and card count are stored in HomePage under this prefix.
+    PRODUCT_ROWS = {"favourites": "favourites", "new": "new"}
+    COLUMNS = [(n, str(n)) for n in range(1, 7)]
+
+    class Source(models.TextChoices):
+        MANUAL = "manual", "Only the products I choose"
+        FEATURED = "featured", "Featured jewellery (products ticked “Featured”)"
+        NEW_ARRIVALS = "new_arrivals", "New arrivals (products ticked “New arrival”)"
+        BEST_SELLERS = "best_sellers", "Best sellers (products ticked “Best seller”)"
+        READY_TO_SHIP = "ready_to_ship", "Ready to ship (products in stock now)"
+        CATEGORY = "category", "Products of a category"
+
+    class Layout(models.TextChoices):
+        ROW = "row", "Heading and button above the cards (like Engagement Favourites)"
+        SIDE = "side", "Text beside the cards (like Fresh from London)"
+        CENTRED = "centred", "Centred heading, cards, button underneath"
+
+    class Spacing(models.TextChoices):
+        COMPACT = "compact", "Compact"
+        NORMAL = "", "Normal"
+        SPACIOUS = "spacious", "Spacious"
 
     kind = models.CharField(max_length=30, choices=Kind.choices)
     admin_title = models.CharField("Name in dashboard", max_length=120, blank=True)
@@ -427,12 +451,75 @@ class HomeSection(models.Model):
     image = models.ImageField(upload_to="home/sections/", blank=True, validators=[validate_image_size])
     button_text = models.CharField(max_length=60, blank=True)
     button_url = models.CharField(max_length=200, blank=True)
+    text_colour = models.CharField(max_length=7, blank=True, help_text="Leave empty to keep the normal text colours.")
+    spacing = models.CharField("Space above and below", max_length=10, choices=Spacing.choices, blank=True, default="")
+    # Product sections: which products, and what each card shows
+    source = models.CharField(
+        "Fill automatically with", max_length=20, choices=Source.choices, default=Source.MANUAL,
+        help_text="Used only while no products are chosen below. Products you choose always come first.")
+    category = models.ForeignKey(
+        "products.Category", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        help_text="For “Products of a category”. Includes its sub-categories.")
+    product_limit = models.PositiveSmallIntegerField(
+        "Number of cards shown", default=4, validators=[MinValueValidator(1), MaxValueValidator(24)],
+        help_text="If you choose more products than this, only the first ones are shown.")
+    layout = models.CharField("Product layout", max_length=10, choices=Layout.choices, default=Layout.ROW)
+    columns_desktop = models.PositiveSmallIntegerField("Columns on computers", choices=COLUMNS, null=True, blank=True)
+    columns_tablet = models.PositiveSmallIntegerField("Columns on tablets", choices=COLUMNS[:4], null=True, blank=True)
+    columns_mobile = models.PositiveSmallIntegerField("Columns on phones", choices=COLUMNS[:2], null=True, blank=True)
+    show_title = models.BooleanField("Product title", default=True)
+    show_price = models.BooleanField("Price", default=True)
+    show_wishlist = models.BooleanField("Wishlist heart", default=True)
+    show_swatches = models.BooleanField("Metal colour selector", default=True)
+    show_thumbs = models.BooleanField("Gallery thumbnails", default=True)
+    show_extra_images = models.BooleanField(
+        "Additional product images", default=True,
+        help_text="On: every photo of the chosen colour. Off: only its first four photos.")
+    show_badge = models.BooleanField("Product badge (Sale / New)", default=True)
+    hover_effect = models.BooleanField("Image hover effect", default=False, help_text="The photo enlarges slightly.")
 
     class Meta:
         ordering = ["sort_order", "id"]
 
     def __str__(self):
-        return self.admin_title or self.get_kind_display()
+        return self.admin_title or (self.heading if self.kind == self.Kind.PRODUCTS else "") or self.get_kind_display()
+
+    @property
+    def shows_products(self):
+        return self.kind == self.Kind.PRODUCTS or self.kind in self.PRODUCT_ROWS
+
+    def cards(self):
+        """The product cards chosen for this section (the original rows' cards are found by the row's name)."""
+        if self.kind in self.PRODUCT_ROWS:
+            return HomeProductCard.objects.filter(section=self.kind)
+        return HomeProductCard.objects.filter(home_section_id=self.pk) if self.pk else HomeProductCard.objects.none()
+
+    @property
+    def style(self):
+        """CSS for the section's wrapper: background, text colour and columns (values are validated when saved)."""
+        css = []
+        if self.background_colour:
+            css.append(f"background-color:{self.background_colour}")
+        if self.text_colour:
+            css.append(f"--hs-text:{self.text_colour}")
+        for name, value in (("d", self.columns_desktop), ("t", self.columns_tablet), ("m", self.columns_mobile)):
+            if value:
+                css.append(f"--cols-{name}:{value}")
+        return ";".join(css)
+
+    @property
+    def css_classes(self):
+        css = []
+        if self.text_colour:
+            css.append("hs-has-text")
+        if self.spacing:
+            css.append(f"hs-space-{self.spacing}")
+        for name, value in (("d", self.columns_desktop), ("t", self.columns_tablet), ("m", self.columns_mobile)):
+            if value:
+                css.append(f"hs-cols-{name}")
+        if self.shows_products and self.hover_effect:
+            css.append("hs-hover")
+        return " ".join(css)
 
     @property
     def is_builtin(self):
@@ -624,7 +711,8 @@ class ContactMessage(models.Model):
 
 
 class HomeProductCard(models.Model):
-    """One product card in the homepage rows "Engagement favourites" and "Fresh from London".
+    """One product card of a homepage product section: the original rows "Engagement favourites" and "Fresh from
+    London" (`section`), or a product section added in Homepage management (`home_section`).
 
     Your original homepage shows four cards in each row, all for the same ring with a different main photo.
     A card points to a real product (so nothing is duplicated in the shop) and can have its own photo.
@@ -634,7 +722,11 @@ class HomeProductCard(models.Model):
         FAVOURITES = "favourites", "Engagement favourites"
         NEW = "new", "New this season (Fresh from London)"
 
-    section = models.CharField(max_length=20, choices=Section.choices, db_index=True)
+    section = models.CharField("Original row", max_length=20, choices=Section.choices, db_index=True, blank=True)
+    home_section = models.ForeignKey(
+        HomeSection, null=True, blank=True, on_delete=models.CASCADE, related_name="product_cards",
+        verbose_name="Or your own product section", limit_choices_to={"kind": "custom_products"},
+        help_text="A card belongs to one of the two original rows or to one of your own product sections.")
     product = models.ForeignKey("products.Product", on_delete=models.CASCADE, related_name="home_cards")
     image = img("home/cards/")
     image_file = models.CharField(
@@ -651,9 +743,21 @@ class HomeProductCard(models.Model):
 
     class Meta:
         ordering = ["section", "sort_order", "id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(home_section__isnull=True) & ~models.Q(section=""))
+                | (models.Q(home_section__isnull=False) & models.Q(section="")),
+                name="home_card_in_one_section"),
+            models.UniqueConstraint(fields=["home_section", "product"], name="home_card_product_once_per_section",
+                                    condition=models.Q(home_section__isnull=False)),
+        ]
 
     def __str__(self):
-        return f"{self.get_section_display()}: {self.product}"
+        return f"{self.get_section_display() or self.home_section}: {self.product}"
+
+    def clean(self):
+        if bool(self.section) == bool(self.home_section_id):
+            raise ValidationError({"section": "Choose one place: an original row, or one of your own product sections."})
 
     @property
     def card_text(self):

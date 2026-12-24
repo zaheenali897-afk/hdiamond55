@@ -1,4 +1,3 @@
-from django.db.models import Q
 import hashlib
 
 from django.conf import settings
@@ -8,54 +7,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.generic import TemplateView
 
-from apps.products.models import Category, Product, Review
+from apps.products.models import Category, Review
 from apps.products.shapes import shape_values
 
 from .forms import ContactForm
 from .models import (
-    FAQ, ContactMessage, ContentCard, HomePage, HomeProductCard, HomeSection, Page, SiteSettings, SystemPage,
+    FAQ, ContactMessage, ContentCard, HomePage, HomeSection, Page, SiteSettings, SystemPage,
 )
-
-
-PREFETCH = ("metal_colours", "images__metal_colour", "ring_sizes", "stone_options",
-            "variations__attribute_values__attribute", "variations__gallery_images")
-
-
-def card_data(product, picture=None, text="", colour_order=""):
-    """Everything a homepage product card shows, read from the Product itself (one product database)."""
-    from apps.products.media import colour_options, product_media
-
-    options = colour_options(product)
-    names = [n.strip().lower() for n in colour_order.split(",") if n.strip()]
-    if names:  # the card's own dot order (e.g. gold, silver, rose as in the original HTML)
-        by_name = {o["name"].lower(): o for o in options}
-        options = [by_name[n] for n in names if n in by_name]
-    # Quick add works for simple products with nothing to choose except the colour (which uses the first dot).
-    needs_choice = product.is_variable or product.ring_sizes.exists() or product.stone_options.exists()
-    colours = [c for c in product.metal_colours.all() if c.is_active]
-    first_colour = product.default_colour if product.default_colour in colours else (colours[0] if colours else None)
-    return {
-        "product": product,
-        "picture": picture or product.display_image,
-        "text": text or product.short_description or product.name,
-        "options": options,
-        "thumbs": product_media(product)["default"][:4],
-        "quick_add": not needs_choice and product.in_stock,
-        "quick_colour": first_colour.pk if first_colour else "",
-    }
-
-
-def home_product_cards(section, fallback, limit=4, category=None):
-    """The product cards of a homepage row: the cards set in Dashboard › Homepage product cards; when the row has
-    none, products of the chosen category, otherwise the products ticked Featured / New arrival."""
-    limit = limit or 4
-    cards = list(HomeProductCard.objects.filter(section=section, is_active=True, product__is_active=True)
-                 .select_related("product").prefetch_related(*("product__" + p for p in PREFETCH))[:limit])
-    if cards:
-        return [card_data(c.product, c.image or None, c.text, c.swatch_colours) for c in cards]
-    if category is not None:
-        fallback = Product.objects.active().filter(Q(category=category) | Q(category__parent=category))
-    return [card_data(p) for p in fallback.prefetch_related(*PREFETCH)[:limit]]
+from .product_rows import fill_product_sections
 
 
 def faq_groups():
@@ -67,35 +26,37 @@ def faq_groups():
     return groups
 
 
+def home_context(user, sections, home=None):
+    """Everything the homepage templates need for these sections. Also used by the dashboard's section preview."""
+    home = home or HomePage.load()
+    kinds = {s.kind for s in sections}
+    cards = {}
+    for card in ContentCard.objects.filter(is_active=True):
+        cards.setdefault(card.section, []).append(card)
+    return {
+        "sections": sections,
+        "home": home,
+        "cards": cards,
+        "shapes": shape_values() if "shapes" in kinds else [],
+        "card_media": fill_product_sections(sections, home),  # and section.row = its product cards
+        "wishlist_ids": set(user.wishlist.values_list("product_id", flat=True)) if user.is_authenticated else set(),
+        "faq_groups": faq_groups() if "faq" in kinds else [],
+        "home_categories": (Category.objects.filter(is_active=True, parent__isnull=True)[:6]
+                            if "categories" in kinds else []),
+        "testimonials": (Review.objects.approved().select_related("product", "user")
+                         .order_by("-review_date", "-created_at")[:3] if "testimonials" in kinds else []),
+    }
+
+
 class HomeView(TemplateView):
     template_name = "frontend/home.html"
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         HomeSection.ensure_builtins()
-        sections = list(HomeSection.objects.filter(is_visible=True).prefetch_related("images"))
-        kinds = {s.kind for s in sections}
-        cards = {}
-        for card in ContentCard.objects.filter(is_active=True):
-            cards.setdefault(card.section, []).append(card)
-        products = Product.objects.active()
-        home = HomePage.load()
-        ctx.update(
-            sections=sections,
-            home=home,
-            cards=cards,
-            shapes=shape_values() if "shapes" in kinds else [],
-            favourite_cards=home_product_cards("favourites", products.filter(is_featured=True), home.favourites_limit,
-                                               home.favourites_category) if "favourites" in kinds else [],
-            new_cards=home_product_cards("new", products.filter(is_new_arrival=True), home.new_limit,
-                                         home.new_category) if "new" in kinds else [],
-            wishlist_ids=set(self.request.user.wishlist.values_list("product_id", flat=True))
-            if self.request.user.is_authenticated else set(),
-            faq_groups=faq_groups() if "faq" in kinds else [],
-            home_categories=Category.objects.filter(is_active=True, parent__isnull=True)[:6] if "categories" in kinds else [],
-            testimonials=(Review.objects.approved().select_related("product", "user").order_by("-review_date", "-created_at")[:3]
-                          if "testimonials" in kinds else []),
-        )
+        sections = list(HomeSection.objects.filter(is_visible=True).select_related("category")
+                        .prefetch_related("images"))
+        ctx.update(home_context(self.request.user, sections))
         return ctx
 
 
