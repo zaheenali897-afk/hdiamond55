@@ -86,6 +86,7 @@
     .is-open > .mega { display: block; }
     .nav-menu .mega a { font-family: var(--font-mobile); }
     .nav-menu .mega .mega-all { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 14px; font-weight: 600; }
+    .nav-menu .mega .mega-all span { display: inline; margin: 0; padding: 0; color: inherit; font: inherit; }
     .mega-heading { position: relative; min-height: 48px; padding: 14px 34px 14px 0; border-top: 1px solid #dcdad5; cursor: pointer; font-size: 12px; letter-spacing: .14em; line-height: 1.5; }
     .mega-body { display: none; padding-bottom: 14px; }
     .mega-col.is-open > .mega-body, .mega-col > .mega-body:first-child { display: block; }
