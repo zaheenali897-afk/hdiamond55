@@ -107,7 +107,9 @@
             use(control);
             return;
         }
-        if (e.target.closest('.card-extras, .card-action')) e.stopPropagation();   // heart / quick add work on their own
+        // A click just beside a dot or thumbnail is a near miss, not a wish to open the product.
+        var row = e.target.closest('[data-card]') && e.target.querySelector(CONTROL) && !e.target.querySelector('[data-card-image]') && !e.target.matches('[data-card]');
+        if (row || e.target.closest('.card-extras, .card-action')) e.stopPropagation();   // heart / quick add work on their own
     }, true);
     document.addEventListener('keydown', function (e) {
         var control = e.target.closest && e.target.closest(CONTROL);
