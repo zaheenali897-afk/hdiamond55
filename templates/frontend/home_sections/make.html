@@ -1,12 +1,12 @@
 {% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
 {% if cards.make %}
-<div class="made">
+<div class="made make-head">
         <h2>{{ home.make_title }}</h2>
         <p>{{ home.make_subtitle }}</p>
 
 
     </div>
-    <div class="made-box">
+    <div class="made-box make-cards">
         {% for c in cards.make %}<div class="made-box2"{% if c.url %} data-href="{{ c.url }}" role="link" tabindex="0"{% endif %}>
             <img src="{{ c.image|src }}" class="image-box2" alt="{{ c.title }}">
             <h1>{{ c.title }}</h1>

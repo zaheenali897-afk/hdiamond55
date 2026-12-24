@@ -128,6 +128,13 @@ div.main-image, div.main-image2 { position: relative; }
    ========================================================================== */
 .page-home .made { padding-top: 40px; }
 .page-home .made-box { padding-top: 20px; }
+/* "Three ways to begin" and "What we make": the same space above the heading, above the cards and below the cards. */
+.page-home { --section-space: 80px; }
+@media (max-width: 1000px) { .page-home { --section-space: 60px; } }
+@media (max-width: 560px) { .page-home { --section-space: 40px; } }
+.page-home .blogs, .page-home .make-head { padding-top: var(--section-space); padding-bottom: var(--section-space); }
+.page-home .blogs-box, .page-home .make-cards { padding-top: 0; padding-bottom: var(--section-space); }
+.page-home .make-head p { padding-bottom: 0; }
 
 /* Gold is for booking a visit, navy for everything else (the "Plan your visit" button is gold already). */
 .page-home .A-content button[data-href^="/book-appointment"],
