@@ -95,6 +95,7 @@
     border: 1px solid white;
     color: white;
 }
+.image3 { width: 600px; }   /* 572px in the original style.css, which stays unchanged */
 .image3 a.cta {
     font-size: 14px;
     color: white;

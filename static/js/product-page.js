@@ -1,6 +1,6 @@
 /*
  * Product page (WooCommerce-style):
- * - photo grid (desktop) / swipe gallery with dots (mobile), click a photo to zoom
+ * - main photo with arrows (swipe on phones), every photo as a thumbnail below; click the main photo to zoom
  * - metal colour → that colour's real photos (uploaded in the dashboard, never tinted)
  * - variable products: the exact variation matching the chosen options gives price, SKU, stock, availability
  *   and its own photos; impossible options are greyed out and can't be bought
@@ -12,8 +12,13 @@
     var root = document.querySelector('[data-pdp]');
     if (!root) return;
     var media = JSON.parse(document.getElementById('pdp-media').textContent);
-    var grid = document.getElementById('pdpGrid');
-    var dots = document.getElementById('pdpDots');
+    var stageEl = document.getElementById('pdpStage');
+    var main = document.getElementById('pdpMain');
+    var mainImage = document.getElementById('pdpMainImage');
+    var empty = document.getElementById('pdpEmpty');
+    var thumbs = document.getElementById('pdpThumbs');
+    var prev = document.getElementById('pdpPrev');
+    var next = document.getElementById('pdpNext');
     var form = document.getElementById('pdpForm');
     var priceEl = document.getElementById('pdpPrice');
     var skuEl = document.getElementById('pdpSku');
@@ -36,37 +41,50 @@
 
     // ---------------- Gallery ----------------
     var shared = Array.isArray(media.shared) ? media.shared : (media['default'] || []);
+    var active = 0;
+    function select(i) {   // photo i becomes the main photo
+        if (!photos.length) return;
+        active = (i + photos.length) % photos.length;
+        mainImage.src = photos[active].src;
+        mainImage.alt = photos[active].alt || '';
+        thumbs.querySelectorAll('.pdp-thumb').forEach(function (t, n) {
+            t.classList.toggle('is-active', n === active);
+            t.setAttribute('aria-pressed', n === active ? 'true' : 'false');
+        });
+    }
     function render(list) {
         // An empty colour gallery must not leave the previous colour's photos on screen.
         // The server supplies shared (untagged) photos as a fallback when any exist.
-        if (!list || !list.length) list = shared || [];
+        if (!list || !list.length) list = shared;
         var same = list.length === photos.length && list.every(function (p, i) { return p.src === photos[i].src; });
         if (same) return;
         photos = list;
-        if (!list.length) {
-            grid.innerHTML = '<div class="pdp-shot pdp-shot--empty"><i class="fa-regular fa-gem" aria-hidden="true"></i></div>';
-            grid.scrollLeft = 0;
-            renderDots();
-            return;
-        }
-        grid.innerHTML = list.map(function (p, i) {
-            return '<button type="button" class="pdp-shot" data-index="' + i + '" aria-label="Zoom photo ' + (i + 1) + '">' +
-                '<img src="' + esc(p.src) + '" alt="' + esc(p.alt || '') + '"' + (i ? ' loading="lazy"' : '') + '></button>';
+        thumbs.innerHTML = list.map(function (p, i) {
+            return '<button type="button" class="pdp-thumb" data-index="' + i + '" aria-label="Show photo ' + (i + 1) + '">' +
+                '<img src="' + esc(p.src) + '" alt="' + esc(p.alt || '') + '"></button>';
         }).join('');
-        grid.scrollLeft = 0;
-        renderDots();
+        main.hidden = !list.length;
+        empty.hidden = !!list.length;
+        thumbs.hidden = prev.hidden = next.hidden = list.length < 2;
+        select(0);
     }
-    function renderDots() {
-        if (!dots) return;
-        dots.innerHTML = photos.length > 1 ? photos.map(function (p, i) { return '<i class="' + (i ? '' : 'is-active') + '"></i>'; }).join('') : '';
-    }
-    grid.addEventListener('scroll', function () {   // mobile swipe: highlight the current dot
-        if (!dots || !grid.clientWidth) return;
-        var i = Math.round(grid.scrollLeft / grid.clientWidth);
-        dots.querySelectorAll('i').forEach(function (d, n) { d.classList.toggle('is-active', n === i); });
+    photos = Array.prototype.map.call(thumbs.querySelectorAll('img'), function (img) { return { src: img.getAttribute('src'), alt: img.alt }; });
+    thumbs.addEventListener('click', function (e) {
+        var thumb = e.target.closest('.pdp-thumb');
+        if (thumb) select(parseInt(thumb.dataset.index, 10));
+    });
+    prev.addEventListener('click', function () { select(active - 1); });
+    next.addEventListener('click', function () { select(active + 1); });
+    var touch = null;   // phones: swipe the main photo
+    stageEl.addEventListener('touchstart', function (e) {
+        touch = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
     }, { passive: true });
-    photos = Array.prototype.map.call(grid.querySelectorAll('.pdp-shot img'), function (img) { return { src: img.getAttribute('src'), alt: img.alt }; });
-    renderDots();
+    stageEl.addEventListener('touchend', function (e) {
+        if (!touch) return;
+        var dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
+        touch = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) select(active + (dx < 0 ? 1 : -1));
+    }, { passive: true });
 
     // ---------------- Zoom (lightbox) ----------------
     var box = document.getElementById('pdpLightbox');
@@ -80,10 +98,7 @@
     }
     function openBox(i) { if (!photos.length) return; show(i); box.hidden = false; document.body.classList.add('pdp-no-scroll'); box.querySelector('[data-close]').focus(); }
     function closeBox() { box.hidden = true; document.body.classList.remove('pdp-no-scroll'); }
-    grid.addEventListener('click', function (e) {
-        var shot = e.target.closest('.pdp-shot');
-        if (shot && shot.dataset.index !== undefined) openBox(parseInt(shot.dataset.index, 10));
-    });
+    main.addEventListener('click', function () { openBox(active); });
     box.querySelector('[data-close]').addEventListener('click', closeBox);
     box.querySelector('[data-prev]').addEventListener('click', function () { show(current - 1); });
     box.querySelector('[data-next]').addEventListener('click', function () { show(current + 1); });
@@ -105,6 +120,7 @@
     // ---------------- Simple products: metal colour ----------------
     var colourInput = document.getElementById('colourInput');
     var colourName = document.getElementById('colourName');
+    var colourSelect = document.getElementById('colourSelect');
     root.querySelectorAll('button.pdp-swatch').forEach(function (sw) {
         sw.addEventListener('click', function () {
             root.querySelectorAll('button.pdp-swatch').forEach(function (s) {
@@ -113,8 +129,13 @@
             });
             if (colourInput) colourInput.value = sw.dataset.id;   // the colour that goes into the bag
             if (colourName) colourName.textContent = sw.dataset.name;
+            if (colourSelect) colourSelect.value = sw.dataset.id;
             render(media.colours[sw.dataset.colourKey] || shared);
         });
+    });
+    if (colourSelect) colourSelect.addEventListener('change', function () {
+        var sw = root.querySelector('button.pdp-swatch[data-id="' + colourSelect.value + '"]');
+        if (sw) sw.click();
     });
 
     // ---------------- Variable products ----------------
@@ -127,9 +148,10 @@
 
     function picked(group) {
         var radio = group.querySelector('input[type=radio]:checked');
-        if (radio) return { id: parseInt(radio.value, 10), name: radio.dataset.name, key: radio.dataset.colourKey, swatch: group.dataset.display === 'swatches' };
-        var select = group.querySelector('select');
-        if (select && select.value) return { id: parseInt(select.value, 10), name: select.options[select.selectedIndex].text.replace(/ \(unavailable\)$/, '') };
+        if (radio) return { id: parseInt(radio.value, 10), name: radio.dataset.name, key: radio.dataset.colourKey };
+        var list = group.querySelector('select');
+        var option = list && list.value ? list.options[list.selectedIndex] : null;
+        if (option) return { id: parseInt(option.value, 10), name: option.text.replace(/ \(unavailable\)$/, ''), key: option.dataset.colourKey };
         return null;
     }
     function has(v, ids) { return ids.every(function (id) { return v.values.indexOf(id) !== -1; }); }
@@ -150,6 +172,8 @@
             var sel = choice[gi];
             var name = group.querySelector('[data-selected-name]');
             if (name) name.textContent = sel ? sel.name : '';
+            var list = group.querySelector('[data-colour-select]');
+            if (list && sel) list.value = sel.id;
             var others = choice.filter(function (p, i) { return p && i !== gi; }).map(function (p) { return p.id; });
             group.querySelectorAll('input[type=radio], option[value]').forEach(function (input) {
                 if (!input.value) return;
@@ -168,8 +192,8 @@
         match = complete ? variations.filter(function (v) { return v.values.length === ids.length && has(v, ids); })[0] || null : null;
         hidden.value = match ? match.id : '';
 
-        // photos: the variation's own gallery, else the chosen colour's photos, else the parent product's own photos
-        var colour = choice.filter(function (p) { return p && p.swatch; })[0];
+        // photos: the variation's (the server adds its colour's gallery), else the chosen colour's, else the parent's own
+        var colour = choice.filter(function (p) { return p && media.colours[p.key]; })[0];
         render((match && media.variations[match.id]) || (colour && media.colours[colour.key]) || shared);
 
         if (!match) {
@@ -197,6 +221,12 @@
         updateStone();
     }
     if (variations && groups.length) {
+        root.querySelectorAll('[data-colour-select]').forEach(function (list) {   // dropdown → the matching swatch
+            list.addEventListener('change', function () {
+                var radio = list.closest('.variation-group').querySelector('input[type=radio][value="' + list.value + '"]');
+                if (radio) radio.checked = true;
+            });
+        });
         form.addEventListener('change', function (e) { if (e.target.name !== 'stone') updateVariation(); });
         updateVariation();
     }

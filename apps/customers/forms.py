@@ -11,9 +11,9 @@ User = get_user_model()
 class RegisterForm(UserCreationForm):
     """Sign up with email + password. The email is also stored as the username."""
 
-    first_name = forms.CharField(max_length=60)
-    last_name = forms.CharField(max_length=60)
-    email = forms.EmailField()
+    first_name = forms.CharField(max_length=60, widget=forms.TextInput(attrs={"autocomplete": "given-name"}))
+    last_name = forms.CharField(max_length=60, widget=forms.TextInput(attrs={"autocomplete": "family-name"}))
+    email = forms.EmailField(widget=forms.EmailInput(attrs={"autocomplete": "email"}))
 
     class Meta:
         model = User

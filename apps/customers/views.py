@@ -33,6 +33,15 @@ class CustomerLoginView(auth_views.LoginView):
     authentication_form = LoginForm
     redirect_authenticated_user = True
 
+    def get_context_data(self, **kwargs):
+        # Django's LoginView adds its own "site" (django.contrib.sites) and "site_name". Template context wins over
+        # context processors, so they replaced this shop's site settings and emptied the header, the footer and the
+        # brand colours on the sign-in page only.
+        context = super().get_context_data(**kwargs)
+        context.pop("site", None)
+        context.pop("site_name", None)
+        return context
+
 
 class CustomerLogoutView(auth_views.LogoutView):
     next_page = reverse_lazy("home")

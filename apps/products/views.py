@@ -132,11 +132,17 @@ class ProductDetailView(DetailView):
             # Start with the default metal colour chosen (WooCommerce "default form values"), so the photos shown
             # on arrival match a selected swatch instead of jumping when the customer picks one.
             for group in ctx["variation_attributes"]:
-                if group["attribute"].display == "swatches":
+                # Metal colour: shown as swatches, or (dropdown / buttons) its values have gallery photos.
+                group["is_colour"] = group["attribute"].display == "swatches" or any(
+                    colour_key(v.value) in media["colours"] for v in group["values"])
+                if group["is_colour"]:
                     wanted = colour_key(selected.name) if selected else None
                     value = next((v for v in group["values"] if colour_key(v.value) == wanted), group["values"][0])
                     preselected.add(value.pk)
                     initial = media["colours"].get(colour_key(value.value)) or media["shared"]
+            # Every option already chosen (colour is the only one): the photos of that exact variation.
+            chosen = next((v["id"] for v in ctx["variation_data"] if set(v["values"]) == preselected), None)
+            initial = media["variations"].get(chosen) or initial
 
         # Attributes ticked for the product but not used for variations: shown as product information (WooCommerce)
         used = set(product.variation_attributes.values_list("pk", flat=True))
@@ -167,7 +173,7 @@ class ProductDetailView(DetailView):
             product_shapes=shapes,
             # variable products: the colours their variations come in; simple products: the ticked metal colours
             colour_names=", ".join(
-                v.value for g in ctx.get("variation_attributes", []) if g["attribute"].display == "swatches"
+                v.value for g in ctx.get("variation_attributes", []) if g["is_colour"]
                 for v in g["values"]) if product.is_variable else ", ".join(c.name for c in colours),
             info_attributes=[(name, ", ".join(values)) for name, values in info.items()],
             description_lead=(paras[0] if paras else product.short_description),

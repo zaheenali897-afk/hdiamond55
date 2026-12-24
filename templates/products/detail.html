@@ -18,18 +18,18 @@
     {% endwith %}
 
     <div class="pdp" data-pdp>
-        {# ---- Left: photo gallery (grid on desktop, swipe on mobile); click to zoom ---- #}
-        <div class="pdp-gallery" aria-label="Product photos">
-            <div class="pdp-grid" id="pdpGrid">
-                {% for img in initial_gallery %}
-                <button type="button" class="pdp-shot" data-index="{{ forloop.counter0 }}" aria-label="Zoom photo {{ forloop.counter }}">
-                    <img src="{{ img.src }}" alt="{{ img.alt }}"{% if not forloop.first %} loading="lazy"{% endif %}>
-                </button>
-                {% empty %}
-                <div class="pdp-shot pdp-shot--empty"><i class="fa-regular fa-gem" aria-hidden="true"></i></div>
+        {# ---- Left: main photo (click to zoom, arrows / swipe) with every gallery photo as a thumbnail below ---- #}
+        <div class="pdp-gallery" role="group" aria-label="Product photos">
+            <div class="pdp-stage" id="pdpStage">
+                <button type="button" class="pdp-shot" id="pdpMain" aria-label="Zoom photo"{% if not initial_gallery %} hidden{% endif %}><img id="pdpMainImage"{% if initial_gallery %} src="{{ initial_gallery.0.src }}"{% endif %} alt="{{ initial_gallery.0.alt }}"></button>
+                <div class="pdp-shot pdp-shot--empty" id="pdpEmpty"{% if initial_gallery %} hidden{% endif %}><i class="fa-regular fa-gem" aria-hidden="true"></i></div>
+                <button type="button" class="pdp-nav prev" id="pdpPrev" aria-label="Previous photo"{% if initial_gallery|length < 2 %} hidden{% endif %}>‹</button>
+                <button type="button" class="pdp-nav next" id="pdpNext" aria-label="Next photo"{% if initial_gallery|length < 2 %} hidden{% endif %}>›</button>
+            </div>
+            <div class="pdp-thumbs" id="pdpThumbs"{% if initial_gallery|length < 2 %} hidden{% endif %}>
+                {% for img in initial_gallery %}<button type="button" class="pdp-thumb{% if forloop.first %} is-active{% endif %}" data-index="{{ forloop.counter0 }}" aria-label="Show photo {{ forloop.counter }}" aria-pressed="{{ forloop.first|yesno:'true,false' }}"><img src="{{ img.src }}" alt="{{ img.alt }}"></button>
                 {% endfor %}
             </div>
-            <div class="pdp-dots" id="pdpDots" aria-hidden="true"></div>
         </div>
 
         {# ---- Right: product information ---- #}
@@ -74,9 +74,14 @@
                     {% if group.attribute.display == 'dropdown' %}
                     <select name="attr_{{ group.attribute.slug }}" class="pdp-select variation-select" required aria-label="{{ group.attribute.name }}">
                         <option value="">Choose your {{ group.attribute.name|lower }}</option>
-                        {% for v in group.values %}<option value="{{ v.pk }}">{{ v.value }}</option>{% endfor %}
+                        {% for v in group.values %}<option value="{{ v.pk }}" data-colour-key="{{ v.value|lower }}"{% if v.pk in preselected %} selected{% endif %}>{{ v.value }}</option>{% endfor %}
                     </select>
                     {% else %}
+                    {% if group.is_colour %}{# the same choice as the swatches below, as a dropdown; product-page.js keeps both in step #}
+                    <select class="pdp-select pdp-colour-select" data-colour-select aria-label="{{ group.attribute.name }}">
+                        {% for v in group.values %}<option value="{{ v.pk }}"{% if v.pk in preselected %} selected{% endif %}>{{ v.value }}</option>{% endfor %}
+                    </select>
+                    {% endif %}
                     <div class="{% if group.attribute.display == 'swatches' %}pdp-swatches{% else %}pdp-chips{% endif %}" role="radiogroup" aria-label="{{ group.attribute.name }}">
                         {% for v in group.values %}
                         <label class="{% if group.attribute.display == 'swatches' %}pdp-swatch{% elif v.image %}pdp-shape{% else %}pdp-chip{% endif %}" title="{{ v.value }}">
@@ -93,6 +98,9 @@
                 <div class="pdp-option">
                     <p class="pdp-label">Metal Colour : <b id="colourName">{{ selected_colour.name }}</b></p>
                     <input type="hidden" name="colour" id="colourInput" value="{{ selected_colour.pk|default:'' }}">
+                    <select class="pdp-select pdp-colour-select" id="colourSelect" aria-label="Metal Colour">
+                        {% for c in colours %}<option value="{{ c.pk }}"{% if c == selected_colour %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+                    </select>
                     <div class="pdp-swatches" role="group" aria-label="Choose metal colour">
                         {% for c in colours %}
                         <button type="button" class="pdp-swatch{% if c == selected_colour %} is-selected{% endif %}" data-colour-key="{{ c.name|lower }}" data-id="{{ c.pk }}" data-name="{{ c.name }}" aria-pressed="{% if c == selected_colour %}true{% else %}false{% endif %}" title="{{ c.name }}">

@@ -1,0 +1,25 @@
+{% extends 'frontend/base.html' %}{# Shared layout of sign in, create account and the password reset pages (static/css/auth-pages.css) #}
+{% load static %}
+{% block page_css %}<link rel="stylesheet" href="{% static 'css/style2.css' %}">
+<link rel="stylesheet" href="{% static 'css/auth-pages.css' %}">{% endblock %}
+{% block body_class %}page-auth{% endblock %}
+{% block content %}
+<div class="shop-page auth-page">
+    <div class="auth-card">
+        <aside class="auth-aside" style="background-image:url('{% static 'images/EngagementRings-DAiNypbU.jpg' %}')">
+            <div class="auth-aside-text">
+                <p class="eyebrow">{{ site.site_name }}</p>
+                <p class="auth-aside-title">Your account</p>
+                <ul>
+                    <li>Track your orders</li>
+                    <li>Save your addresses</li>
+                    <li>Keep a wishlist</li>
+                </ul>
+            </div>
+        </aside>
+        <div class="auth-main">
+            {% block auth %}{% endblock %}
+        </div>
+    </div>
+</div>
+{% endblock %}
