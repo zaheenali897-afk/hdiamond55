@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.generic import TemplateView
 
+from apps.dashboard.owner import can_use_admin
 from apps.products.models import Category, Review
 from apps.products.shapes import shape_values
 
@@ -63,7 +64,7 @@ class HomeView(TemplateView):
 def page_view(request, slug):
     """Text pages (About, Privacy, Terms …). Drafts are visible only to signed-in staff (for previewing)."""
     page = get_object_or_404(Page.objects.prefetch_related("content_blocks"), slug=slug)
-    if not page.is_published and not request.user.is_staff:
+    if not page.is_published and not can_use_admin(request.user):
         # A draft that the menus link to (e.g. Privacy Policy before you've written it): show a short notice
         # instead of an error page. Nothing of the draft text is shown.
         return render(request, "frontend/page_draft.html", {"page": page}, status=200)

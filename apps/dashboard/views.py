@@ -2,7 +2,7 @@
 Custom admin dashboard views.
 
 Every view here uses StaffRequiredMixin, so only logged-in staff users
-(is_staff=True) can open the dashboard. Everyone else is sent to the login page.
+(owner.can_use_admin) can open the dashboard. Everyone else is sent to the login page.
 """
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
@@ -41,6 +41,7 @@ from .forms import (
     CustomerForm, HomePageForm, OrderNoteForm, OrderStatusForm, PaymentRecordForm, ProductForm, ProductImageFormSet, RefundForm,
     SiteSettingsForm, VariationFormSet, resource_form_for, unique_variation_sku,
 )
+from .owner import can_use_admin
 from .resources import REGISTRY
 
 User = get_user_model()
@@ -52,7 +53,7 @@ class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     login_url = reverse_lazy("dashboard:login")
 
     def test_func(self):
-        return self.request.user.is_active and self.request.user.is_staff
+        return can_use_admin(self.request.user)
 
     def handle_no_permission(self):
         if self.request.user.is_authenticated:

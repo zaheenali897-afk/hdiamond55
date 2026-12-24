@@ -141,6 +141,12 @@ class ThrottledLoginMixin:
             allowed, counting = True, False
         if not allowed:
             raise forms.ValidationError(BLOCKED_MESSAGE, code="throttled")
+        users = get_user_model().objects
+        if not users.filter(username=username).exists():  # the email address, or another letter case
+            match = users.filter(username__iexact=username.strip()).first() or \
+                users.filter(email__iexact=username.strip()).first()
+            if match:
+                self.cleaned_data["username"] = match.username
         cleaned = super().clean()  # raises when the password is wrong: the attempt stays counted
         if counting:
             release_attempt(self.request, username)

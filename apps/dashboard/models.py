@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
@@ -79,3 +80,36 @@ class DashboardTheme(SingletonModel):
         for name, (_, default, _) in self.VARIABLES.items():
             setattr(self, name, default)
         self.save()
+
+
+class OwnerAccount(SingletonModel):
+    """The ONE account with full admin rights, and its authorised email (see owner.py). Never hard-coded elsewhere."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    email = models.EmailField(blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    changed_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return "Owner account"
+
+
+class OwnerEmailChange(models.Model):
+    """One row per verification code sent; also the history of changes. The code itself is never stored."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    old_email = models.EmailField(blank=True)
+    new_email = models.EmailField()
+    code_hash = models.CharField(max_length=64, editable=False)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    verified_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)  # used, cancelled, replaced or too many wrong codes
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-pk"]
+
+    def __str__(self):
+        return f"Owner email change {self.pk}"

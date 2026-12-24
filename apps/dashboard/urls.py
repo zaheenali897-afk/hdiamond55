@@ -2,6 +2,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
 from . import views, views_catalogue as cat, views_content as content, views_gallery as gallery, views_megamenu as mega
+from .views_owner import OwnerEmailView
 
 app_name = "dashboard"
 
@@ -11,6 +12,7 @@ urlpatterns = [
     path("", views.DashboardHomeView.as_view(), name="home"),
     # Password (signed-in) and "forgot password" (by email)
     path("password/", content.PasswordChangeView.as_view(), name="password"),
+    path("settings/owner-email/", OwnerEmailView.as_view(), name="owner_email"),
     path("password-reset/", auth_views.PasswordResetView.as_view(
         template_name="dashboard/password_reset/form.html",
         email_template_name="dashboard/password_reset/email.txt",

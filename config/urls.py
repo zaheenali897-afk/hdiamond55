@@ -7,10 +7,12 @@ from django.urls import include, path, re_path
 from django.views.static import serve
 
 from apps.customers.throttle import ThrottledAdminAuthenticationForm
+from apps.dashboard.owner import can_use_admin
 from apps.website.views import HomeView, about_view, contact_view, faq_view, page_view
 
 admin.site.site_header = "H Diamond — Maintenance Admin"
 admin.site.login_form = ThrottledAdminAuthenticationForm  # login rate limiting
+admin.site.has_permission = lambda request: can_use_admin(request.user)  # same rule as the dashboard
 
 urlpatterns = [
     path("", HomeView.as_view(), name="home"),

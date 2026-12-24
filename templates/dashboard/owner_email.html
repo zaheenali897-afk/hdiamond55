@@ -1,0 +1,61 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Owner email settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Owner email settings</h1><p>The one email address with full admin rights on this website.</p></div></div>
+<section class="card" style="max-width:640px;margin-bottom:18px">
+    <div class="card-body">
+        <p><strong>Current owner email</strong><br>{{ current_email|default:"No email address on this account" }}</p>
+        <p style="margin-top:12px"><strong>Status</strong><br>
+            {% if owner.verified_at %}<span class="badge green">Verified</span> on {{ owner.verified_at|date:"j F Y, H:i" }}
+            {% else %}<span class="badge amber">Not verified yet</span>{% endif %}</p>
+        <p style="margin-top:12px"><strong>Last changed</strong><br>{{ owner.changed_at|date:"j F Y, H:i"|default:"Never" }}</p>
+        {% if not owner %}<p class="muted" style="margin-top:12px">No owner is recorded yet. Finish the steps below and this account becomes the owner.</p>{% endif %}
+    </div>
+</section>
+
+{% if other_admins %}
+<ul class="messages" style="max-width:640px"><li class="warning">{% if owner %}These accounts have admin rights but are not the owner, so the dashboard refuses them:{% else %}These accounts lose their admin access when you finish:{% endif %}
+    {% for u in other_admins %}{{ u.email|default:u.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</li></ul>
+{% endif %}
+{% if not can_send %}
+<ul class="messages" style="max-width:640px"><li class="error">Email sending isn't set up on this website, so a code can't be sent. Add the EMAIL_ settings at your hosting provider first (DEPLOYMENT_GUIDE.md).</li></ul>
+{% endif %}
+
+<form method="post" class="card" style="max-width:640px;margin-bottom:14px" novalidate>{% csrf_token %}
+    <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+        {% if step == 'start' %}
+        <h2>{% if owner.verified_at %}Change the owner email{% else %}Verify or change the owner email{% endif %}</h2>
+        <p class="muted">We send a code to the address you enter. Nothing changes until you have typed it in and confirmed.{% if not owner.verified_at %} To verify the current address, enter it again.{% endif %}</p>
+        {% elif step == 'verify' %}
+        <h2>Enter the code</h2>
+        <p>We sent a 6-digit code to <strong>{{ change.new_email }}</strong>. It works until {{ change.expires_at|date:"H:i" }}.</p>
+        {% else %}
+        <h2>Confirm the change</h2>
+        <p><strong>{{ change.new_email }}</strong> is verified. When you confirm:</p>
+        <ul style="padding-left:18px">
+            <li>it becomes the owner email, and the way you sign in{% if old_username|lower != current_email|lower %} (instead of “{{ old_username }}”){% endif %};</li>
+            {% if current_email and current_email|lower != change.new_email %}<li>{{ current_email }} loses its access and gets a notice;</li>{% endif %}
+            <li>you are signed out on every device. Your password stays the same.</li>
+        </ul>
+        {% endif %}
+        {% for field in form %}{% include 'dashboard/_field.html' with field=field full=True %}{% endfor %}
+    </div>
+    <div class="form-actions">
+        {% if step == 'start' %}
+        <button class="btn btn-gold" name="action" value="start"{% if not can_send %} disabled{% endif %}><i class="fa-solid fa-paper-plane"></i> Send code</button>
+        {% elif step == 'verify' %}
+        <button class="btn btn-gold" name="action" value="verify"><i class="fa-solid fa-check"></i> Verify address</button>
+        <button class="btn btn-outline" name="action" value="resend">Send a new code</button>
+        <button class="btn btn-outline" name="action" value="cancel">Stop</button>
+        {% else %}
+        <button class="btn btn-gold" name="action" value="confirm"><i class="fa-solid fa-check"></i> Confirm new owner email</button>
+        <button class="btn btn-outline" name="action" value="cancel">Stop</button>
+        {% endif %}
+    </div>
+</form>
+
+{% if staff %}
+<p class="muted" style="max-width:640px">Staff members with limited access, not affected: {% for u in staff %}{{ u.email|default:u.username }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% if owner %} Manage them in Django admin.{% endif %}</p>
+{% endif %}
+<p class="muted" style="max-width:640px">You don't need access to the old mailbox. If you have also lost the password, use “Owner email recovery” in DEPLOYMENT_GUIDE.md.</p>
+{% endblock %}

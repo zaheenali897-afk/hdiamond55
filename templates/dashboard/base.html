@@ -60,6 +60,7 @@
         {% if perms.dashboard.change_dashboardtheme %}<a href="{% url 'dashboard:theme' %}" class="{% if url == 'theme' %}active{% endif %}"><i class="fa-solid fa-fill-drip"></i>Dashboard theme</a>{% endif %}
         {% if perms.website.change_customstyle %}<a href="{% url 'dashboard:css_list' %}" class="{% if 'css' in url %}active{% endif %}"><i class="fa-brands fa-css3-alt"></i>Custom CSS</a>{% endif %}
         <a href="{% url 'dashboard:password' %}" class="{% if url == 'password' %}active{% endif %}"><i class="fa-solid fa-key"></i>Password</a>
+        {% if request.user.is_superuser %}<a href="{% url 'dashboard:owner_email' %}" class="{% if url == 'owner_email' %}active{% endif %}"><i class="fa-solid fa-user-shield"></i>Owner email settings</a>{% endif %}
         <h4>Shortcuts</h4>
         <a href="{% url 'home' %}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i>View website</a>
         {% if request.user.is_superuser %}<a href="{% url 'admin:index' %}"><i class="fa-solid fa-screwdriver-wrench"></i>Django admin (users &amp; permissions)</a>{% endif %}
