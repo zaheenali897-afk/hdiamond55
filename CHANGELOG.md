@@ -1,5 +1,17 @@
 # Changelog
 
+## V11 — Mega menu with dashboard management (24 December 2026)
+
+Two additive migrations (`megamenu 0001` new tables, `0002` starting content); no existing record is deleted.
+- Header mega menus (Engagement Rings, Wedding Rings, Jewellery, Diamonds, Gemstones): `apps/megamenu`,
+  `css/mega-menu.css`, `js/mega-menu.js`. Accordions on tablets and phones.
+- Dashboard › Website › Mega menu: menus, columns, items, order (drag or arrows), pictures, icons, promotion, visibility.
+- `/collection/<slug>/`: the shop page with an item's filters applied, own title, SEO text and breadcrumbs.
+- Shop filters: gemstone, stone colour, diamond type, setting style, ready to ship; removable filter chips.
+  Tick these attributes on a product (Products › edit › Attributes); until then its name and material are used.
+- Menu links only accept safe addresses. "Bespoke design" links fill in the appointment form's interest.
+- Vercel production builds back up the database and apply waiting migrations (`vercel_release`).
+
 ## V10 — First deploy brings your old data (17 December 2026)
 
 Built on V9. Full details: `REPORT-V10.md`. **No migrations, no model, design or URL changes.**

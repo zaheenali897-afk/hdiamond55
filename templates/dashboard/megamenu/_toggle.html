@@ -1,0 +1,1 @@
+<form method="post" action="{% url 'dashboard:mega_toggle' kind pk %}">{% csrf_token %}<button class="toggle-pill badge {% if active %}green{% endif %}" title="Click to switch" aria-label="{{ name }}: {% if active %}shown{% else %}hidden{% endif %}">{% if active %}Shown{% else %}Hidden{% endif %}</button></form>

@@ -44,7 +44,7 @@
         <div class="nav-menu-box" id="siteMenu">
             <div class="nav-menu">
                 <ul>
-                        {% for link in nav_links.header %}<li><a href="{{ link.url }}"{% if link.open_in_new_tab %} target="_blank" rel="noopener"{% endif %}>{{ link.label|upper }}</a></li>
+                        {% for link in nav_links.header %}<li{% if link.mega %} class="has-mega"{% endif %}><a href="{{ link.url }}"{% if link.open_in_new_tab %} target="_blank" rel="noopener"{% endif %}{% if link.url == request.path or link.pk == active_nav_id %} class="current"{% endif %}{% if link.mega %} aria-expanded="false" aria-controls="mega-{{ link.pk }}"{% endif %}>{{ link.label|upper }}</a>{% if link.mega %}{% include 'frontend/megamenu/_panel.html' %}{% endif %}</li>
                         {% endfor %}<li class="m-only"><a href="{% if user.is_authenticated %}{% url 'customers:account' %}{% else %}{% url 'customers:login' %}{% endif %}">ACCOUNT</a></li>
                     </ul>
                 {% if site.announcement_left %}<p class="menu-note m-only">{{ site.announcement_left }}</p>{% endif %}

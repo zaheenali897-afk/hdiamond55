@@ -47,6 +47,7 @@
         <h4>Website</h4>
         <a href="{% url 'dashboard:page_list' %}" class="{% if url == 'page_list' or url == 'page_add' or url == 'page_edit' or url == 'page_delete' %}active{% endif %}"><i class="fa-solid fa-file-lines"></i>Website pages</a>
         <a href="{% url 'dashboard:system_pages' %}" class="{% if 'system_page' in url %}active{% endif %}"><i class="fa-solid fa-heading"></i>Page headings &amp; texts</a>
+        <a href="{% url 'dashboard:mega_menus' %}" class="{% if 'mega_' in url %}active{% endif %}"><i class="fa-solid fa-table-columns"></i>Mega menu</a>
         <a href="{% url 'dashboard:resource_list' 'links' %}" class="{% if res == 'links' %}active{% endif %}"><i class="fa-solid fa-link"></i>Menus &amp; footer links</a>
         <a href="{% url 'dashboard:footer_settings' %}" class="{% if url == 'footer_settings' %}active{% endif %}"><i class="fa-solid fa-shoe-prints"></i>Footer settings</a>
         <a href="{% url 'dashboard:product_page_settings' %}" class="{% if url == 'product_page_settings' %}active{% endif %}"><i class="fa-solid fa-store"></i>Product page settings</a>

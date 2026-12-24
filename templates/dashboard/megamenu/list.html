@@ -1,0 +1,34 @@
+{% extends 'dashboard/base.html' %}{% load static %}
+{% block title %}Mega menu{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/dashboard-megamenu.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><h1>Mega menu</h1><p>Your header links in order, and the menu that opens under each one. Drag a row to change the order. Changes are live straight away.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-outline" href="{% url 'home' %}" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> View website</a>
+        <a class="btn btn-outline" href="{% url 'dashboard:resource_add' 'links' %}?location=header"><i class="fa-solid fa-plus"></i> Add header link</a>
+        <a class="btn btn-gold" href="{% url 'dashboard:mega_menu_add' %}"><i class="fa-solid fa-plus"></i> Add mega menu</a>
+    </div>
+</div>
+<div class="card mm-list" data-sort="{% url 'dashboard:mega_order' 'link' %}">
+    {% for row in rows %}
+    <div class="mm-row{% if not row.link.is_active %} is-hidden{% endif %}" data-id="{{ row.link.pk }}">
+        {% include 'dashboard/megamenu/_order.html' with kind='link' pk=row.link.pk name=row.link.label %}
+        <div class="mm-main"><a href="{% url 'dashboard:resource_edit' 'links' row.link.pk %}"><strong>{{ row.link.label }}</strong></a><small class="muted">{{ row.link.url }}</small></div>
+        <div class="mm-menu">{% if row.menu %}<a class="btn btn-outline btn-sm" href="{% url 'dashboard:mega_menu_edit' row.menu.pk %}"><i class="fa-regular fa-pen-to-square"></i> Edit menu</a>
+            <small class="muted">{{ row.menu.n_columns }} column{{ row.menu.n_columns|pluralize }}, {{ row.menu.n_items }} item{{ row.menu.n_items|pluralize }}</small>
+            <span class="muted">Menu:</span>{% include 'dashboard/megamenu/_toggle.html' with kind='menu' pk=row.menu.pk active=row.menu.is_active name=row.menu.name %}
+            <a class="icon-btn danger" href="{% url 'dashboard:mega_delete' 'menu' row.menu.pk %}" title="Delete menu" aria-label="Delete menu {{ row.menu }}"><i class="fa-regular fa-trash-can"></i></a>
+            {% else %}<small class="muted">Plain link</small> <a class="btn btn-outline btn-sm" href="{% url 'dashboard:mega_menu_add' %}?link={{ row.link.pk }}"><i class="fa-solid fa-plus"></i> Add menu</a>{% endif %}</div>
+        <span class="muted">Link:</span>{% include 'dashboard/megamenu/_toggle.html' with kind='link' pk=row.link.pk active=row.link.is_active name=row.link.label %}
+    </div>
+    {% empty %}<p class="mm-empty">No header links yet. Add one first.</p>{% endfor %}
+</div>
+{% if unassigned %}
+<div class="card mm-list" style="margin-top:18px"><div class="card-head"><h2>Menus without a header link (not shown)</h2></div>
+    {% for menu in unassigned %}<div class="mm-row"><div class="mm-main"><a href="{% url 'dashboard:mega_menu_edit' menu.pk %}"><strong>{{ menu }}</strong></a></div>
+        <a class="icon-btn danger" href="{% url 'dashboard:mega_delete' 'menu' menu.pk %}" aria-label="Delete menu {{ menu }}"><i class="fa-regular fa-trash-can"></i></a></div>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/dashboard-megamenu.js' %}" data-csrf="{{ csrf_token }}"></script>{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'dashboard/base.html' %}{% load static %}
+{% block title %}{% if object.pk %}{{ object }}{% else %}Add {{ what }}{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/dashboard-megamenu.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><div class="breadcrumb"><a href="{% url 'dashboard:mega_menus' %}">Mega menu</a> / <a href="{% url 'dashboard:mega_menu_edit' menu.pk %}">{{ menu }}</a>{% if what == 'item' %} / {{ object.column }}{% endif %}</div>
+        <h1>{% if object.pk %}{{ object }}{% else %}Add {{ what }}{% endif %}</h1></div>
+    {% if public_url %}<a class="btn btn-outline" href="{{ public_url }}" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> Open its page</a>{% endif %}
+</div>
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:900px" data-switch="{{ switch }}" novalidate>{% csrf_token %}
+    {% if form.non_field_errors %}<ul class="messages"><li class="error">{{ form.non_field_errors|join:" " }}</li></ul>{% endif %}
+    {% if what == 'item' %}<p class="mm-hint">“Products” can combine choices: category <b>Diamonds</b>, shape <b>Round</b> and diamond type <b>Lab-grown</b> opens round lab-grown diamonds. Shape Emerald is the cut; gemstone Emerald is the stone.</p>{% endif %}
+    <div class="card-body fields">{% include 'dashboard/_form_fields.html' %}</div>
+    <div class="form-actions">
+        {% if delete_url %}<a href="{{ delete_url }}" class="btn btn-outline" style="margin-right:auto;color:var(--danger)"><i class="fa-regular fa-trash-can"></i> Delete</a>{% endif %}
+        <a href="{% url 'dashboard:mega_menu_edit' menu.pk %}" class="btn btn-outline">Cancel</a>
+        {% if what == 'item' %}<button type="submit" name="add_another" class="btn btn-outline">Save &amp; add another</button>{% endif %}
+        <button class="btn btn-gold" type="submit"><i class="fa-solid fa-check"></i> Save</button>
+    </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/dashboard-megamenu.js' %}" data-csrf="{{ csrf_token }}"></script>{% endblock %}

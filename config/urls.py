@@ -15,6 +15,7 @@ admin.site.login_form = ThrottledAdminAuthenticationForm  # login rate limiting
 urlpatterns = [
     path("", HomeView.as_view(), name="home"),
     path("", include("apps.products.urls")),
+    path("collection/", include("apps.megamenu.urls")),
     path("", include("apps.orders.urls")),
     path("bag/", include("apps.cart.urls")),
     path("account/", include("apps.customers.urls")),

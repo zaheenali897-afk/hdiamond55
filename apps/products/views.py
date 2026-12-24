@@ -7,12 +7,14 @@ from django.contrib import messages
 from django.db.models import Avg, Count, Q
 from django.utils import timezone
 from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.views.generic import DetailView, ListView
 
 from .forms import AddToCartForm, ReviewForm
-from .models import Category, MetalColour, Product, ProductVariation, Review
-from .shapes import products_with_shape, shape_values
+from .models import Category, MetalColour, Product, ProductVariation, Review, Tag
+from .shapes import shape_values
+from .stone_filters import GROUPS, LABELS, STONE_PARAMS, apply_filter, apply_label
 
 
 class ShopView(ListView):
@@ -29,20 +31,31 @@ class ShopView(ListView):
         "name": ("name",),
     }
 
+    def get_category(self):
+        slug = self.kwargs.get("slug")
+        return get_object_or_404(Category, slug=slug, is_active=True) if slug else None
+
+    def get_filters(self):
+        """The filters in use (a QueryDict). A menu collection adds its own (apps/megamenu/views.py)."""
+        return self.request.GET.copy()
+
     def get_queryset(self):
-        qs = Product.objects.active().select_related("category").prefetch_related("metal_colours")
-        g = self.request.GET
-        self.category = None
-        if slug := self.kwargs.get("slug"):
-            self.category = get_object_or_404(Category, slug=slug, is_active=True)
-            ids = [self.category.pk] + list(self.category.children.values_list("pk", flat=True))
-            qs = qs.filter(category_id__in=ids)
+        qs = Product.objects.active().select_related("category").prefetch_related("metal_colours", "images")
+        self.category = self.get_category()
+        self.filters = g = self.get_filters()
+        if self.category:
+            qs = qs.filter(Q(category=self.category) | Q(category__parent=self.category)
+                           | Q(category__parent__parent=self.category))
         if q := g.get("q", "").strip():
             qs = qs.filter(Q(name__icontains=q) | Q(sku__icontains=q) | Q(short_description__icontains=q)
                            | Q(description__icontains=q) | Q(category__name__icontains=q))
-        # Shape / colour filters also match variable products whose variations use a value with the same name.
-        if shape := g.get("shape"):
-            qs = products_with_shape(qs, shape)
+        # Shape, gemstone, stone colour, diamond type and style (see stone_filters.py)
+        for param in GROUPS:
+            if value := g.get(param):
+                qs = apply_filter(qs, param, value)
+        if tag := g.get("tag"):
+            qs = qs.filter(tags__slug=tag)
+        # The metal colour filter also matches variable products whose variations use a value with the same name.
         if colour := g.get("colour"):
             qs = qs.filter(Q(metal_colours__slug=colour) | Q(variations__is_active=True, variations__attribute_values__slug=colour))
         for key, lookup in (("min_price", "regular_price__gte"), ("max_price", "regular_price__lte")):
@@ -58,22 +71,53 @@ class ShopView(ListView):
             qs = qs.filter(is_best_seller=True)
         elif label == "sale":
             qs = qs.filter(sale_price__isnull=False)
+        elif label:
+            qs = apply_label(qs, label)
         if g.get("in_stock"):
             qs = qs.filter(Q(stock_quantity__gt=0) | Q(product_type="simple", made_to_order=True) | Q(variations__is_active=True,
                            variations__availability=ProductVariation.Availability.MADE_TO_ORDER))
         return qs.distinct().order_by(*self.SORTS.get(g.get("sort"), self.SORTS["featured"]))
 
+    def active_filters(self, shapes, stone_groups, colours):
+        """The filters in use as removable labels: [{"name": "Round", "remove_url": …}]."""
+        names = {"shape": {s.slug: s.name for s in shapes}, "colour": {c.slug: c.name for c in colours}, "label": LABELS}
+        names |= {group.param: {v.slug: v.value for v in values} for group, values in stone_groups}
+        base = reverse("products:category", args=[self.category.slug]) if self.category else reverse("products:shop")
+        found = []
+        for param in ["q", *names, "tag", "min_price", "max_price", "in_stock"]:
+            value = self.filters.get(param, "").strip()
+            if not value:
+                continue
+            text = names.get(param, {}).get(value, value)
+            if param == "tag":
+                text = Tag.objects.filter(slug=value).values_list("name", flat=True).first() or value
+            text = {"q": f"“{value}”", "min_price": f"From £{value}", "max_price": f"Up to £{value}",
+                    "in_stock": "In stock"}.get(param, text)
+            rest = self.filters.copy()
+            rest.pop(param)
+            rest.pop("page", None)
+            query = rest.urlencode()
+            found.append({"name": text, "remove_url": f"{base}?{query}" if query else base})
+        return found
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         params = self.request.GET.copy()
         params.pop("page", None)
+        shapes, colours = shape_values(), list(MetalColour.objects.filter(is_active=True))
+        stone_groups = [(GROUPS[p], values) for p in STONE_PARAMS if (values := list(GROUPS[p].values()))]
         ctx.update(
             category=self.category,
             categories=Category.objects.filter(is_active=True, parent__isnull=True).annotate(
-                n=Count("products", filter=Q(products__is_active=True))),
-            shapes=shape_values(),
-            colours=MetalColour.objects.filter(is_active=True),
-            filters=self.request.GET,
+                n=Count("products", filter=Q(products__is_active=True), distinct=True)
+                + Count("children__products", filter=Q(children__products__is_active=True), distinct=True)),
+            subcategories=self.category.children.filter(is_active=True) if self.category else [],
+            shapes=shapes,
+            colours=colours,
+            stone_groups=[{"param": g.param, "title": g.title, "values": values, "current": self.filters.get(g.param, "")}
+                          for g, values in stone_groups],
+            filters=self.filters,
+            active_filters=self.active_filters(shapes, stone_groups, colours),
             querystring=params.urlencode(),
         )
         return ctx

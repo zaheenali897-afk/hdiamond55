@@ -1,12 +1,14 @@
 {% extends 'frontend/base.html' %}
-{% block title %}{% if category %}{{ category.name }}{% else %}Shop{% endif %} | {{ site.site_name }}{% endblock %}
+{% block title %}{% if collection %}{{ collection.page_title|default:collection.title }}{% elif category %}{{ category.name }}{% else %}Shop{% endif %}{% if page_obj.number > 1 %} – page {{ page_obj.number }}{% endif %} | {{ site.site_name }}{% endblock %}
+{% block meta_description %}{% if collection %}{% filter truncatechars:160 %}{% firstof collection.description category.description page_content.meta_description "Handcrafted in our London workshop. Choose your setting, metal and size." %}{% endfilter %}{% else %}{% firstof page_content.meta_description category.description "Engagement rings, wedding bands and fine jewellery made at our Hatton Garden workshop." %}{% endif %}{% endblock %}
+{% block extra_head %}{% if collection or category %}<link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% if page_obj.number > 1 %}?page={{ page_obj.number }}{% endif %}">{% endif %}{% endblock %}
 {% block content %}
 <div class="shop-page">
-    <div class="breadcrumbs"><a href="{% url 'home' %}">Home</a> / <a href="{% url 'products:shop' %}">Shop</a>{% if category %} / {{ category.name }}{% endif %}</div>
+    <div class="breadcrumbs"><a href="{% url 'home' %}">Home</a> / <a href="{% url 'products:shop' %}">Shop</a>{% if category.parent %} / <a href="{% url 'products:category' category.parent.slug %}">{{ category.parent.name }}</a>{% endif %}{% if category %} / {% if collection %}<a href="{% url 'products:category' category.slug %}">{{ category.name }}</a>{% else %}{{ category.name }}{% endif %}{% endif %}{% if collection %} / <span aria-current="page">{{ collection.title }}</span>{% endif %}</div>
     {% if page_content.image %}<img class="page-hero-image" src="{{ page_content.image.url }}" alt="">{% endif %}
     <p class="eyebrow">{{ page_content.eyebrow|default:"Hatton Garden collection" }}</p>
-    <h1>{% if category %}{{ page_content.heading|default:category.name }}{% elif filters.q %}Results for “{{ filters.q }}”{% else %}{{ page_content.heading|default:"All jewellery" }}{% endif %}</h1>
-    <p class="page-intro">{% if category %}{{ page_content.intro|default:category.description|default:"Handcrafted in our London workshop. Choose your setting, metal and size." }}{% else %}{{ page_content.intro|default:"Handcrafted in our London workshop. Choose your setting, metal and size." }}{% endif %}</p>
+    <h1>{% if collection %}{{ collection.page_title|default:collection.title }}{% elif category %}{{ page_content.heading|default:category.name }}{% elif filters.q %}Results for “{{ filters.q }}”{% else %}{{ page_content.heading|default:"All jewellery" }}{% endif %}</h1>
+    <p class="page-intro">{% if collection.description %}{{ collection.description }}{% elif category %}{{ page_content.intro|default:category.description|default:"Handcrafted in our London workshop. Choose your setting, metal and size." }}{% else %}{{ page_content.intro|default:"Handcrafted in our London workshop. Choose your setting, metal and size." }}{% endif %}</p>
 
     <div class="shop-layout">
         <form class="filters-box panel" method="get" action="{% if category %}{% url 'products:category' category.slug %}{% else %}{% url 'products:shop' %}{% endif %}">
@@ -17,6 +19,8 @@
                 <li><a href="{% url 'products:shop' %}" class="{% if not category %}active{% endif %}">All <span class="muted">›</span></a></li>
                 {% for c in categories %}<li><a href="{% url 'products:category' c.slug %}" class="{% if category.pk == c.pk %}active{% endif %}">{{ c.name }} <span class="muted">{{ c.n }}</span></a></li>{% endfor %}
             </ul>
+            {% if subcategories %}<h3>{{ category.name }}</h3>
+            <ul class="cat-list">{% for c in subcategories %}<li><a href="{% url 'products:category' c.slug %}">{{ c.name }} <span class="muted">›</span></a></li>{% endfor %}</ul>{% endif %}
             <h3>Price (£)</h3>
             <div class="price-row">
                 <input class="shop-input" type="number" name="min_price" min="0" step="50" placeholder="Min" value="{{ filters.min_price|default:'' }}">
@@ -24,6 +28,8 @@
             </div>
             {% if shapes %}<h3>Diamond shape</h3>
             <div class="chip-row">{% for s in shapes %}<label class="chip"><input type="radio" name="shape" value="{{ s.slug }}" {% if filters.shape == s.slug %}checked{% endif %}>{{ s.name }}</label>{% endfor %}</div>{% endif %}
+            {% for group in stone_groups %}<details class="filter-group"{% if group.current %} open{% endif %}><summary>{{ group.title }}</summary>
+            <div class="chip-row">{% for v in group.values %}<label class="chip"><input type="radio" name="{{ group.param }}" value="{{ v.slug }}" {% if group.current == v.slug %}checked{% endif %}>{{ v.value }}</label>{% endfor %}</div></details>{% endfor %}
             {% if colours %}<h3>Metal</h3>
             <div class="chip-row">{% for c in colours %}<label class="chip"><input type="radio" name="colour" value="{{ c.slug }}" {% if filters.colour == c.slug %}checked{% endif %}><i class="swatch-dot" style="width:12px;height:12px;margin:0;background:{{ c.hex_code|default:'#ddd' }}"></i>{{ c.name }}</label>{% endfor %}</div>{% endif %}
             <h3>Show</h3>
@@ -31,8 +37,11 @@
                 <label class="chip"><input type="radio" name="label" value="new" {% if filters.label == 'new' %}checked{% endif %}>New</label>
                 <label class="chip"><input type="radio" name="label" value="best" {% if filters.label == 'best' %}checked{% endif %}>Best sellers</label>
                 <label class="chip"><input type="radio" name="label" value="sale" {% if filters.label == 'sale' %}checked{% endif %}>On sale</label>
+                <label class="chip"><input type="radio" name="label" value="ready" {% if filters.label == 'ready' %}checked{% endif %}>Ready to ship</label>
+                {% if filters.label == 'coloured' or filters.label == 'gemstone' %}<label class="chip"><input type="radio" name="label" value="{{ filters.label }}" checked>{% if filters.label == 'coloured' %}Coloured stones{% else %}With a gemstone{% endif %}</label>{% endif %}
                 <label class="chip"><input type="checkbox" name="in_stock" value="1" {% if filters.in_stock %}checked{% endif %}>In stock</label>
             </div>
+            {% if filters.tag %}<input type="hidden" name="tag" value="{{ filters.tag }}">{% endif %}
             <input type="hidden" name="sort" value="{{ filters.sort|default:'' }}">
             <div style="display:flex;gap:8px;margin-top:20px">
                 <button class="btn-navy" type="submit" style="flex:1">Apply</button>
@@ -54,11 +63,16 @@
                     </select>
                 </form>
             </div>
+            {% if active_filters %}<div class="active-filters" aria-label="Filters in use">
+                {% for f in active_filters %}<a class="chip" href="{{ f.remove_url }}" aria-label="Remove filter: {{ f.name }}" rel="nofollow">{{ f.name }} <span aria-hidden="true">×</span></a>{% endfor %}
+                <a class="clear-filters" href="{% if category %}{% url 'products:category' category.slug %}{% else %}{% url 'products:shop' %}{% endif %}">Clear all</a>
+            </div>{% endif %}
             {% if products %}
             <div class="product-cards">{% for p in products %}{% include 'frontend/_product_card.html' %}{% endfor %}</div>
             {% include 'frontend/_pager.html' %}
             {% else %}
-            <div class="empty-state"><i class="fa-regular fa-gem"></i>No pieces match your filters.<br><br><a class="btn-line" href="{% url 'products:shop' %}">See everything</a></div>
+            <div class="empty-state"><i class="fa-regular fa-gem"></i>{% if active_filters and not collection %}No pieces match your filters.{% else %}<strong class="empty-title">Nothing to show here online yet</strong>Tell us what you have in mind and our Hatton Garden team will help you find it.{% endif %}<br><br>
+                <a class="btn-navy" href="{% url 'appointments:book' %}">Book an appointment</a> <a class="btn-line" href="{% url 'products:shop' %}">See everything</a></div>
             {% endif %}
         </div>
     </div>

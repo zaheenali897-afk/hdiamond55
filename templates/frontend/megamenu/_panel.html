@@ -1,0 +1,27 @@
+{% load static %}{# One mega menu (link.mega = its columns). Edited in Dashboard › Mega menu. Styles: css/mega-menu.css #}
+<div class="mega" id="mega-{{ link.pk }}">
+    <div class="mega-inner" style="--mega-columns: {% for col in link.mega %}minmax(0, {{ col.width }}fr) {% endfor %}">
+        <a class="mega-all m-only" href="{{ link.url }}">All {{ link.label|lower }} <span aria-hidden="true">→</span></a>
+        {% for col in link.mega %}{% if col.kind == 'promo' %}
+        <div class="mega-col mega-promo">
+            {% if col.image_url %}<img src="{{ col.image_url }}" alt="" loading="lazy" style="object-position:{{ col.image_position }}">{% endif %}
+            <div class="mega-promo-text">
+                {% if col.promo_text or col.promo_highlight %}<p>{{ col.promo_text }}{% if col.promo_highlight %} <em>{{ col.promo_highlight }}</em>{% endif %}</p>{% endif %}
+                {% if col.button_label and col.safe_button_url %}<a class="mega-promo-button" href="{{ col.safe_button_url }}"{% if col.button_new_tab %} target="_blank" rel="noopener"{% endif %}>{{ col.button_label }} {% include 'frontend/megamenu/_arrow.html' %}</a>{% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="mega-col{% if col.kind == 'images' %} mega-col-images{% endif %}">
+            {% if col.heading %}<button type="button" class="mega-heading" aria-expanded="false" aria-controls="mega-col-{{ col.pk }}">{{ col.heading }}</button>{% endif %}
+            <div class="mega-body" id="mega-col-{{ col.pk }}">
+                {% if col.kind == 'images' %}<div class="mega-pictures" style="--mega-row: {{ col.pictures_per_row }}; --mega-size: {{ col.picture_size }}px">{% else %}<div class="mega-links">{% endif %}
+                    {% for item in col.links %}{% if col.kind == 'images' %}<a class="mega-picture" href="{{ item.url }}"{% if item.open_in_new_tab %} target="_blank" rel="noopener"{% endif %}><i>{% if item.image_url %}<img src="{{ item.image_url }}" alt="" width="{{ col.picture_size }}" height="{{ col.picture_size }}" loading="lazy">{% endif %}</i><b>{{ item.title }}</b></a>
+                    {% else %}<a class="mega-link" href="{{ item.url }}"{% if item.open_in_new_tab %} target="_blank" rel="noopener"{% endif %}>{% if item.icon_image %}<img class="mega-icon" src="{{ item.icon_image.url }}" alt="" width="20" height="20" loading="lazy">{% elif item.icon %}{% include 'frontend/megamenu/_icon.html' with icon=item.icon %}{% endif %}<b>{{ item.title }}</b></a>
+                    {% endif %}{% endfor %}
+                </div>
+                {% if col.button_label and col.safe_button_url %}<a class="mega-button{% if col.show_line %} with-line{% endif %}" href="{{ col.safe_button_url }}"{% if col.button_new_tab %} target="_blank" rel="noopener"{% endif %}><b>{{ col.button_label }}</b> {% include 'frontend/megamenu/_arrow.html' %}</a>{% endif %}
+            </div>
+        </div>
+        {% endif %}{% endfor %}
+    </div>
+</div>

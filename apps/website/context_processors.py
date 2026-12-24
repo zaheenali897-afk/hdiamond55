@@ -2,11 +2,14 @@ from django.urls import Resolver404, resolve
 
 from apps.cart.cart import Cart
 
+from apps.megamenu.menus import attach_mega_menus
+
 from .models import CustomStyle, NavLink, Page, PaymentIcon, SiteSettings, SystemPage
 
 # url name -> SystemPage key (editable heading/intro/meta texts of built-in pages)
 SYSTEM_PAGES = {
     "products:shop": "shop", "products:category": "category", "products:detail": "product",
+    "megamenu:collection": "category",
     "blog:list": "journal", "faqs": "faq", "contact": "contact", "cart:detail": "cart",
     "orders:checkout": "checkout", "appointments:book": "appointments", "customers:account": "account",
     "customers:login": "login", "customers:register": "register", "wishlist:list": "wishlist",
@@ -15,6 +18,7 @@ SYSTEM_PAGES = {
 # url name (or namespace) -> custom CSS scopes loaded on that page, besides "global"
 CSS_SCOPES = {
     "home": ["home"], "products:shop": ["shop"], "products:category": ["category"], "products:detail": ["product"],
+    "megamenu:collection": ["category"],
     "page": ["pages"], "about": ["pages"], "faqs": ["faq"], "contact": ["contact"],
     "blog": ["journal"], "cart": ["cart"], "orders": ["checkout"], "customers": ["account"], "wishlist": ["account", "wishlist"],
     "appointments": ["appointments"],
@@ -90,6 +94,7 @@ def site(request):
     for link in NavLink.objects.filter(is_active=True):
         link.url = _live_url(link.url, hidden)
         links.setdefault(link.location, []).append(link)
+    attach_mega_menus(links.get("header", []))
     wishlist_count = 0
     if request.user.is_authenticated:
         wishlist_count = request.user.wishlist.count()

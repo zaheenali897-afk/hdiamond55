@@ -70,13 +70,14 @@ class VariableProductAndGalleryTests(MediaTestMixin, TestCase):
     def test_setup_provides_metal_colour_and_ring_size_attributes_once(self):
         from django.core.management import call_command
         from apps.products.models import Attribute, ProductVariation
-        # Diamond shapes are an attribute too (its values are the shapes of the "Diamond shapes" list)
-        self.assertEqual(sorted(Attribute.objects.values_list("name", flat=True)),
-                         ["Diamond Shape", "Metal Colour", "Ring Size"])
+        # Diamond shapes are an attribute too (its values are the shapes of the "Diamond shapes" list),
+        # and the last four belong to the mega menu.
+        names = ["Diamond Shape", "Diamond type", "Gemstone", "Metal Colour", "Ring Size", "Setting style", "Stone colour"]
+        self.assertEqual(sorted(Attribute.objects.values_list("name", flat=True)), names)
         self.assertEqual(Attribute.objects.get(name="Metal Colour").values.count(), 3)
         self.assertTrue(Attribute.objects.get(name="Diamond Shape").is_diamond_shape)
         call_command("setup_site", stdout=io.StringIO())
-        self.assertEqual(Attribute.objects.count(), 3)
+        self.assertEqual(Attribute.objects.count(), len(names))
         self.assertEqual(ProductVariation.objects.count(), 0)  # never created automatically
 
     def woo(self, rows, values, **extra):

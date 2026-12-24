@@ -1,0 +1,26 @@
+/* dashboard-megamenu.css — Dashboard › Mega menu */
+.mm-row, .mm-item, .mm-column-head, .mm-menu { display: flex; align-items: center; gap: 6px; }
+.mm-row { flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line); background: #fff; }
+.mm-row:last-child { border-bottom: 0; }
+.mm-main { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.mm-row .mm-main small { display: block; }
+.mm-menu { flex-wrap: wrap; justify-content: flex-end; margin-right: 12px; }
+.mm-handle { padding: 6px; color: var(--muted); cursor: grab; touch-action: none; }
+.mm-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; align-items: start; }
+.mm-column { padding: 14px; }
+.mm-column-head .mm-handle { margin-right: 2px; }
+.mm-column-head .toggle-pill { margin: 0 6px; }
+.mm-column h2 { margin: 8px 0 0; font-size: 17px; }
+.mm-column p { margin: 10px 0 0; }
+.mm-items { margin: 12px 0; }
+.mm-item { min-height: 40px; border-top: 1px solid var(--line); background: #fff; font-size: 14px; }
+.mm-item img { flex: none; border: 1px solid var(--gold); border-radius: 50%; object-fit: cover; }
+.mm-item .mm-main { flex-basis: 60px; }
+.mm-item .icon-btn { padding: 5px; }
+.mm-promo { display: block; width: 100%; height: 130px; margin-top: 10px; object-fit: cover; }
+.mm-button { padding-top: 10px; border-top: 1px solid var(--line); font-weight: 600; overflow-wrap: anywhere; }
+.is-hidden > :not(.mm-column-head):not(form):not(.mm-handle) { opacity: .5; }
+.is-dragging { opacity: .45; outline: 2px dashed var(--gold); }
+.mm-empty { padding: 16px; color: var(--muted); }
+.mm-hint { margin: 0; padding: 14px 20px 0; color: var(--muted); font-size: 13px; }
+.mm-preview { display: block; width: 72px; height: 72px; margin-top: 8px; border: 1px solid var(--line); object-fit: cover; }

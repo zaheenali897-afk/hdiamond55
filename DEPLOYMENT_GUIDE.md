@@ -163,7 +163,7 @@ Vercel detects Django from `manage.py`, reads `WSGI_APPLICATION = "config.wsgi.a
 | Entry point | `config/wsgi.py` (`application`) |
 | Static files | collected by Vercel during the build, served by Vercel's CDN |
 | Database | Neon (Vercel Marketplace) or any PostgreSQL with SSL |
-| Migrations | run from your computer (Vercel has no release step) — see step 6 |
+| Migrations | automatic during the production build, after a database backup — see step 6 |
 
 Steps:
 1. https://vercel.com/new › import `hdiamond-website`. **Before** clicking Deploy, open *Environment Variables*.
@@ -186,14 +186,13 @@ Steps:
    values are missing (on purpose — otherwise the site would lose data).
 4. **Create the tables before the first deploy** (step 6 commands), then click **Deploy**.
 5. Open `https://<project>.vercel.app/healthz/` → `{"status": "ok"}`; `/readyz/` also checks the database.
-6. Migrations — run on your computer whenever a new version contains migrations, **before** deploying it
-   (migrations only add things, so the old version keeps working meanwhile):
-   ```powershell
-   $env:DATABASE_URL="postgresql://...neon.tech/neondb?sslmode=require"   # direct (non-pooler) URL is best here
-   python manage.py migrate_safely
-   Remove-Item Env:DATABASE_URL
-   ```
-   Mac/Linux: `DATABASE_URL="postgresql://..." python manage.py migrate_safely`
+6. Migrations run by themselves: `pyproject.toml` › `[tool.vercel.scripts]` calls `python manage.py vercel_release` in
+   every **production** build. When migrations are waiting it first copies all tables into a private schema of the same
+   database (`backup_<date>_<time>`), then runs `migrate_safely`. If anything fails the build stops and the old version
+   stays online. Preview builds never touch the database. If you ever set your own Build Command in Vercel, it replaces
+   this step: include `python manage.py vercel_release` in it. Old backups: `DROP SCHEMA backup_… CASCADE;` in the Neon
+   SQL editor when you no longer need them.
+   By hand (any time): `DATABASE_URL="postgresql://..." python manage.py migrate_safely`
 7. Move your data and images: **section 5**. Domain: Project › Settings › **Domains** › add yours.
 
 ---
@@ -325,8 +324,8 @@ accounts.
 
 1. Change and test on your computer (`python manage.py test`).
 2. `git add . && git commit -m "what changed" && git push`.
-3. Render and Railway deploy automatically (migrations included). Vercel: if the update contains new migrations,
-   run section 4C step 6 first, then push.
+3. Render and Railway deploy automatically (migrations included). Vercel too: it backs up the database and
+   applies new migrations during the production build (section 4C step 6).
 4. Check `https://<your-domain>/readyz/` → `{"status": "ok", "database": "ok"}`.
 5. Something wrong? Render: *Manual Deploy › Rollback*; Railway: deployment › *Rollback*; Vercel: deployment ›
    *Promote to Production* on the previous one. Database data is never touched by a rollback.

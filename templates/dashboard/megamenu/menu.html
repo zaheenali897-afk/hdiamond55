@@ -1,0 +1,52 @@
+{% extends 'dashboard/base.html' %}{% load static %}
+{% block title %}{{ menu.name|default:"Add mega menu" }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/dashboard-megamenu.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div><div class="breadcrumb"><a href="{% url 'dashboard:mega_menus' %}">Mega menu</a> / {{ menu.name|default:"Add" }}</div><h1>{{ menu.name|default:"Add mega menu" }}</h1></div>
+    {% if menu.pk %}<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-outline" href="{% url 'home' %}" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> View website</a>
+        <a class="btn btn-gold" href="{% url 'dashboard:mega_column_add' menu.pk %}"><i class="fa-solid fa-plus"></i> Add column</a></div>{% endif %}
+</div>
+<form method="post" class="card" style="margin-bottom:18px" novalidate>{% csrf_token %}
+    <div class="card-body fields">{% include 'dashboard/_form_fields.html' %}</div>
+    <div class="form-actions">
+        {% if menu.pk %}<a href="{% url 'dashboard:mega_delete' 'menu' menu.pk %}" class="btn btn-outline" style="margin-right:auto;color:var(--danger)"><i class="fa-regular fa-trash-can"></i> Delete menu</a>{% endif %}
+        <button class="btn btn-gold" type="submit"><i class="fa-solid fa-check"></i> Save</button>
+    </div>
+</form>
+{% if menu.pk %}
+<p class="muted" style="margin-bottom:12px">Columns appear on the website from left to right in this order. Drag columns and items, or use the arrows.</p>
+<div class="mm-columns" data-sort="{% url 'dashboard:mega_order' 'column' %}">
+    {% for col in columns %}
+    <section class="card mm-column{% if not col.is_active %} is-hidden{% endif %}" id="column-{{ col.pk }}" data-id="{{ col.pk }}">
+        <header class="mm-column-head">
+            {% include 'dashboard/megamenu/_order.html' with kind='column' pk=col.pk name=col prev='left' next='right' %}
+            {% include 'dashboard/megamenu/_toggle.html' with kind='column' pk=col.pk active=col.is_active name=col %}
+            <a class="icon-btn" href="{% url 'dashboard:mega_column_edit' menu.pk col.pk %}" title="Edit column" aria-label="Edit column {{ col }}"><i class="fa-regular fa-pen-to-square"></i></a>
+            <a class="icon-btn danger" href="{% url 'dashboard:mega_delete' 'column' col.pk %}" title="Delete column" aria-label="Delete column {{ col }}"><i class="fa-regular fa-trash-can"></i></a>
+        </header>
+        <h2><a href="{% url 'dashboard:mega_column_edit' menu.pk col.pk %}">{{ col }}</a></h2><small class="muted">{{ col.get_kind_display }}</small>
+        {% if col.kind == 'promo' %}
+        {% if col.image_url %}<img class="mm-promo" src="{{ col.image_url }}" alt="">{% endif %}
+        <p><strong>{{ col.promo_text }}</strong> <em>{{ col.promo_highlight }}</em></p>
+        {% else %}
+        <div class="mm-items" data-sort="{% url 'dashboard:mega_order' 'item' %}">
+            {% for item in col.items.all %}
+            <div class="mm-item{% if not item.is_active %} is-hidden{% endif %}" data-id="{{ item.pk }}">
+                {% include 'dashboard/megamenu/_order.html' with kind='item' pk=item.pk name=item.title %}
+                {% if item.image_url %}<img src="{{ item.image_url }}" alt="" width="28" height="28" loading="lazy">{% endif %}
+                <a class="mm-main" href="{% url 'dashboard:mega_item_edit' col.pk item.pk %}">{{ item.title }}</a>
+                {% include 'dashboard/megamenu/_toggle.html' with kind='item' pk=item.pk active=item.is_active name=item.title %}
+                <a class="icon-btn danger" href="{% url 'dashboard:mega_delete' 'item' item.pk %}" aria-label="Delete {{ item.title }}" title="Delete"><i class="fa-regular fa-trash-can"></i></a>
+            </div>
+            {% empty %}<p class="mm-empty">No items yet.</p>{% endfor %}
+        </div>
+        <a class="btn btn-outline btn-sm" href="{% url 'dashboard:mega_item_add' col.pk %}"><i class="fa-solid fa-plus"></i> Add item</a>
+        {% endif %}
+        {% if col.button_label %}<p class="mm-button">{{ col.button_label }} → <small class="muted">{{ col.button_url }}</small></p>{% endif %}
+    </section>
+    {% empty %}<p class="mm-empty">No columns yet. Use “Add column”.</p>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/dashboard-megamenu.js' %}" data-csrf="{{ csrf_token }}"></script>{% endblock %}

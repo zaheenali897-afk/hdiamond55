@@ -1,0 +1,4 @@
+{# Drag handle plus arrow buttons (the arrows also work without a mouse) #}
+<span class="mm-handle" title="Drag to reorder" aria-hidden="true"><i class="fa-solid fa-grip-vertical"></i></span>
+<form method="post" action="{% url 'dashboard:mega_move' kind pk 'up' %}">{% csrf_token %}<button class="icon-btn" aria-label="Move {{ name }} earlier" title="Earlier"><i class="fa-solid fa-arrow-{{ prev|default:'up' }}"></i></button></form>
+<form method="post" action="{% url 'dashboard:mega_move' kind pk 'down' %}">{% csrf_token %}<button class="icon-btn" aria-label="Move {{ name }} later" title="Later"><i class="fa-solid fa-arrow-{{ next|default:'down' }}"></i></button></form>

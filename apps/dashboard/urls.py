@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
-from . import views, views_catalogue as cat, views_content as content
+from . import views, views_catalogue as cat, views_content as content, views_megamenu as mega
 
 app_name = "dashboard"
 
@@ -75,6 +75,18 @@ urlpatterns = [
     path("website/pages/<int:pk>/edit/", content.PageFormView.as_view(), name="page_edit"),
     path("website/pages/<int:pk>/delete/", content.PageDeleteView.as_view(), name="page_delete"),
     path("website/pages/<int:pk>/toggle/", content.PageToggleView.as_view(), name="page_toggle"),
+    # Mega menu
+    path("website/mega-menu/", mega.MegaMenuListView.as_view(), name="mega_menus"),
+    path("website/mega-menu/add/", mega.MegaMenuFormView.as_view(), name="mega_menu_add"),
+    path("website/mega-menu/<int:pk>/", mega.MegaMenuFormView.as_view(), name="mega_menu_edit"),
+    path("website/mega-menu/<int:menu_pk>/columns/add/", mega.MegaMenuColumnFormView.as_view(), name="mega_column_add"),
+    path("website/mega-menu/<int:menu_pk>/columns/<int:pk>/", mega.MegaMenuColumnFormView.as_view(), name="mega_column_edit"),
+    path("website/mega-menu/column/<int:column_pk>/items/add/", mega.MegaMenuItemFormView.as_view(), name="mega_item_add"),
+    path("website/mega-menu/column/<int:column_pk>/items/<int:pk>/", mega.MegaMenuItemFormView.as_view(), name="mega_item_edit"),
+    path("website/mega-menu/<str:kind>/<int:pk>/toggle/", mega.MegaToggleView.as_view(), name="mega_toggle"),
+    path("website/mega-menu/<str:kind>/<int:pk>/move/<str:direction>/", mega.MegaMoveView.as_view(), name="mega_move"),
+    path("website/mega-menu/<str:kind>/<int:pk>/delete/", mega.MegaDeleteView.as_view(), name="mega_delete"),
+    path("website/mega-menu/<str:kind>/order/", mega.MegaOrderView.as_view(), name="mega_order"),
     path("website/css/", content.CustomStyleListView.as_view(), name="css_list"),
     path("website/css/page/<int:page_pk>/", content.CustomStyleEditView.as_view(), {"scope": "page"}, name="css_page_edit"),
     path("website/css/<str:scope>/", content.CustomStyleEditView.as_view(), name="css_edit"),

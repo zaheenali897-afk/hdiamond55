@@ -172,6 +172,11 @@ class Command(BaseCommand):
         from apps.products.models import Attribute, AttributeValue, DiamondShape, Product
         from apps.products.shapes import sync_diamond_shapes
         sync_diamond_shapes(Attribute, AttributeValue, DiamondShape, Product)
+        if first_run:
+            from django.apps import apps
+
+            from apps.megamenu.default_menus import load_default_menus
+            load_default_menus(apps.get_model)
 
     # ------------------------------------------------------------------ content
     def load_content(self):

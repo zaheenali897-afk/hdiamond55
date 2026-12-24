@@ -16,6 +16,7 @@ from apps.products.models import Category, DiamondShape, MetalColour, RingSize, 
 from apps.website.models import FAQ, ContentCard, HomeProductCard, NavLink, PaymentIcon
 
 from .forms import AppointmentAdminForm, CategoryForm
+from .forms_megamenu import NavLinkForm
 
 
 @dataclass
@@ -137,7 +138,9 @@ RESOURCES = [
         fields=["location", "label", "url", "open_in_new_tab", "sort_order", "is_active"],
         columns=_list(("label", "Label"), ("location", "Where"), ("url", "URL"), ("sort_order", "Order"), ("is_active", "Active")),
         search=["label", "url"], filters=["location", "is_active"], toggles=["is_active"], ordering=("location", "sort_order"),
-        intro="Header navigation and the footer link columns. Column titles are in Site settings.",
+        intro="Header navigation and the footer link columns. Column titles are in Site settings. What opens under a header "
+              "link is in Mega menu.",
+        form_class=NavLinkForm,
     ),
     Resource(
         slug="faqs", model=FAQ, title="FAQs", singular="FAQ", icon="fa-circle-question",

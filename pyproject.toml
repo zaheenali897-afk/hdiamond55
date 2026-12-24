@@ -22,3 +22,8 @@ dependencies = [
 
 [tool.vercel]
 entrypoint = "config.asgi:application"
+
+# Runs during the Vercel build, before the new version goes online. Production only: backs up the database, then
+# applies waiting migrations (apps/website/management/commands/vercel_release.py).
+[tool.vercel.scripts]
+build = "python manage.py vercel_release"

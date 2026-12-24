@@ -100,6 +100,7 @@ INSTALLED_APPS = [
     # Project apps
     "apps.products",
     "apps.website",
+    "apps.megamenu",
     "apps.customers",
     "apps.cart",
     "apps.orders",

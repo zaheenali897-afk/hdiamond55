@@ -1,0 +1,109 @@
+/*
+ * mega-menu.css — header navigation row and its mega menus (content: Dashboard › Mega menu; behaviour: mega-menu.js).
+ * Desktop (from 1001px): panels below the navigation row. Tablet and phone: the same markup as accordions in the menu.
+ * The panel sits inside `.nav-menu li`, so its links are styled as `.mega .…` to win over the original `.nav-menu li a`.
+ */
+
+/* ===== Shared ===== */
+.nav-menu .mega a { padding: 0; border: 0; color: var(--navy); font-family: var(--font-sans); letter-spacing: 0; text-decoration: none; }
+.nav-menu .mega b, .nav-menu .mega i { padding: 0; background: none; font-family: inherit; font-style: normal; }
+.mega b { font-weight: inherit; }
+.mega-heading { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--gold); font-family: var(--font-sans); font-weight: 700; letter-spacing: .17em; text-align: left; text-transform: uppercase; }
+.mega-pictures { display: grid; grid-template-columns: repeat(var(--mega-row, 5), minmax(0, 1fr)); }
+.nav-menu .mega .mega-picture { display: flex; flex-direction: column; align-items: center; min-width: 0; color: #4d5668; text-align: center; }
+.nav-menu .mega .mega-picture i { display: block; width: var(--mega-size, 46px); height: var(--mega-size, 46px); max-width: 100%; overflow: hidden; border: 1px solid var(--gold); border-radius: 50%; background: #eef1f8; box-shadow: 0 2px 6px rgba(29, 43, 74, .08); transition: box-shadow var(--ease); }
+.mega-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.nav-menu .mega .mega-picture:hover i { box-shadow: 0 0 0 2px var(--gold); }
+.mega-icon { flex: none; width: 20px; height: 20px; object-fit: contain; }
+.mega-icon-ring-gem .mega-stone { fill: #3d5a8c; stroke: #3d5a8c; }
+.mega-icon-diamond-gold { color: var(--gold); }
+.mega-icon-gem .mega-stone { fill: #3d5a8c; stroke: #3d5a8c; }
+.mega-icon-gem { color: #2c4673; }
+.nav-menu .mega .mega-link, .nav-menu .mega .mega-button { display: flex; align-items: center; }
+.nav-menu .mega a:hover, .nav-menu .mega a:hover b { color: var(--gold); }
+.nav-menu .mega .mega-button { gap: 8px; font-weight: 700; }
+.mega-arrow { flex: none; }
+.mega-promo { position: relative; overflow: hidden; background: var(--navy-dark); }
+.mega-promo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.mega-promo::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgba(12, 14, 22, .78)); }
+.mega-promo-text { position: absolute; z-index: 1; right: 24px; bottom: 28px; left: 28px; }
+.mega-promo-text p { max-width: 190px; color: var(--white); font-family: var(--font-serif); font-size: 21px; font-weight: 500; line-height: 1.3; }
+.mega-promo-text em { color: #d9b77c; font-family: inherit; font-style: italic; font-weight: 600; }
+.nav-menu .mega .mega-promo-button { display: inline-flex; align-items: center; gap: 10px; margin-top: 12px; color: #d9b77c; font-size: 13px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.nav-menu .mega .mega-promo-button:hover { color: var(--white); }
+.mega a:focus-visible, .mega-heading:focus-visible, .nav-menu > ul > li > a:focus-visible { outline: var(--focus-outline); outline-offset: 3px; }
+
+/* ===== Desktop ===== */
+@media (min-width: 1001px) {
+    header { position: relative; z-index: 60; background: var(--white); }
+    .nav-menu-box { width: 92%; padding: 0; border-top-color: #e6e6ea; }
+    .nav-menu { width: 100%; }
+    .nav-menu > ul { margin: 0; gap: clamp(14px, 1.8vw, 34px); }
+    .nav-menu > ul > li > a { display: block; padding: 18px 0 19px; color: var(--navy); font-family: var(--font-sans); font-size: clamp(10.5px, .82vw, 13px); font-weight: 600; letter-spacing: .09em; white-space: nowrap; transition: color var(--ease); }
+    .nav-menu > ul > li > a:hover, .nav-menu > ul > li > a.current, .nav-menu > ul > li.is-open > a { color: var(--gold); }
+
+    .mega { position: absolute; z-index: 1; top: 100%; right: 0; left: 0; visibility: hidden; max-height: calc(100vh - var(--mega-top, 180px)); overflow: hidden auto; border-top: 1px solid #d9dae0; background: #f6f4f0; box-shadow: 0 18px 30px rgba(29, 43, 74, .12); opacity: 0; transform: translateY(-6px); transition: opacity .18s ease, transform .18s ease, visibility 0s .18s; }
+    .is-open > .mega { visibility: visible; opacity: 1; transform: none; transition: opacity .18s ease, transform .18s ease; }
+    .mega-inner { display: grid; grid-template-columns: var(--mega-columns); width: min(1700px, 92%); min-height: 342px; margin: 0 auto; }
+    .mega-col { min-width: 0; padding: 28px clamp(14px, 1.5vw, 28px) 30px; border-left: 1px solid #dcdad5; }
+    .mega-col:first-of-type { padding-left: 24px; border-left: 0; }
+    .mega-col.mega-promo { min-height: 390px; padding: 0; border: 0; }
+    .mega-heading { margin-bottom: 20px; font-size: clamp(11.5px, .76vw, 14px); line-height: 1.6; pointer-events: none; }
+    .mega-links { display: flex; flex-direction: column; gap: 23px; padding-top: 8px; }
+    .nav-menu .mega .mega-link { gap: 12px; font-size: clamp(13.5px, .92vw, 17px); font-weight: 500; line-height: 1.45; }
+    .mega-pictures { gap: 20px clamp(4px, .6vw, 12px); }
+    .nav-menu .mega .mega-picture { gap: 7px; font-size: clamp(10.5px, .68vw, 12.5px); font-weight: 500; line-height: 1.2; }
+    .nav-menu .mega .mega-button { display: block; margin-top: 18px; font-size: clamp(13.5px, .92vw, 17px); line-height: 1.45; }
+    .mega-button .mega-arrow { margin-left: 5px; vertical-align: -2px; }
+    .nav-menu .mega .mega-button.with-line { margin-top: 26px; padding-top: 40px; border-top: 1px solid #dcdad5; }
+}
+/* Laptops: the longest labels (Aquamarine, Tourmaline) need the room */
+@media (min-width: 1280px) and (max-width: 1500px) {
+    .mega-col { padding-right: 10px; padding-left: 12px; }
+    .mega-pictures { gap: 20px 2px; }
+    .nav-menu .mega .mega-picture { font-size: 10px; }
+}
+/* Tablet landscape and small laptops: three columns per row instead of five squeezed ones */
+@media (min-width: 1001px) and (max-width: 1279px) {
+    .mega-inner { grid-template-columns: repeat(auto-fit, minmax(30%, 1fr)); min-height: 0; padding: 8px 0; }
+    .mega-col:nth-child(3n + 2) { padding-left: 24px; border-left: 0; }
+    .mega-pictures { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
+    .mega-col { padding-top: 20px; padding-bottom: 20px; }
+    .mega-heading { margin-bottom: 14px; }
+    .mega-links { gap: 14px; padding-top: 2px; }
+    .mega-pictures { gap: 14px 4px; }
+    .nav-menu .mega .mega-button.with-line { margin-top: 16px; padding-top: 16px; }
+    .mega-col.mega-promo { min-height: 230px; margin: 14px; }
+}
+
+/* ===== Tablet and phone: accordions inside the menu (breakpoint of responsive.css) ===== */
+@media (max-width: 1000px) {
+    .nav-menu li.has-mega > a { position: relative; padding-right: 34px; }
+    .nav-menu li.has-mega > a::after, .mega-heading::after { content: ""; position: absolute; top: 50%; right: 8px; width: 8px; height: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-70%) rotate(45deg); }
+    .nav-menu li.has-mega.is-open > a::after, .mega-col.is-open > .mega-heading::after { transform: translateY(-20%) rotate(-135deg); }
+    .nav-menu li.is-open > a, .nav-menu li > a.current { color: var(--gold); }
+    .mega { display: none; padding: 4px 14px 14px; border-bottom: 1px solid var(--line); background: #f6f4f0; }
+    .is-open > .mega { display: block; }
+    .nav-menu .mega a { font-family: var(--font-mobile); }
+    .nav-menu .mega .mega-all { display: flex; align-items: center; gap: 8px; min-height: 48px; font-size: 14px; font-weight: 600; }
+    .mega-heading { position: relative; min-height: 48px; padding: 14px 34px 14px 0; border-top: 1px solid #dcdad5; cursor: pointer; font-size: 12px; letter-spacing: .14em; line-height: 1.5; }
+    .mega-body { display: none; padding-bottom: 14px; }
+    .mega-col.is-open > .mega-body, .mega-col > .mega-body:first-child { display: block; }
+    .nav-menu .mega .mega-link { gap: 12px; min-height: 44px; font-size: 15px; font-weight: 500; line-height: 1.35; }
+    .mega-pictures { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 14px 6px; padding: 4px 0; }
+    .nav-menu .mega .mega-picture i { width: 56px; height: 56px; }
+    .nav-menu .mega .mega-picture { gap: 7px; min-height: 80px; font-size: 12px; font-weight: 500; line-height: 1.25; }
+    .nav-menu .mega .mega-button { min-height: 48px; margin-top: 8px; font-size: 14px; }
+    .mega-promo { height: 210px; margin-top: 10px; }
+    .nav-menu .mega .mega-promo-button { min-height: 40px; margin-top: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .mega, .is-open > .mega { transition: none; } }
+
+/* ===== Shop filters added with the mega menu ===== */
+.filter-group { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.filter-group summary { margin-bottom: 8px; cursor: pointer; font-family: var(--font-serif); font-size: 18px; font-weight: 600; }
+.active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; }
+.active-filters a.chip { min-height: 34px; border-color: var(--gold); background: var(--gold-tint); color: var(--navy); text-decoration: none; }
+.active-filters .chip span { background: none; font-size: 15px; }
+.active-filters .clear-filters { font-family: var(--font-sans); font-size: 12px; }
+.empty-title { display: block; margin-bottom: 8px; color: var(--navy); font-size: 20px; }

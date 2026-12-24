@@ -15,6 +15,8 @@ def book(request):
         product = Product.objects.active().filter(sku__iexact=sku).first()
         if product:
             initial["message"] = f"I'd like to see: {product.name} ({product.sku})"
+    if interest := request.GET.get("interest", "").strip()[:120]:  # e.g. the menu link “Bespoke design”
+        initial["interest"] = interest
     form = AppointmentForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         appt = form.save(commit=False)
