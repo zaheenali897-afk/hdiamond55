@@ -22,6 +22,10 @@
     function show(li) {
         clearTimeout(timer);
         if (!small.matches) header.style.setProperty('--mega-top', Math.max(0, header.getBoundingClientRect().bottom) + 'px');
+        if (li && !li.classList.contains('was-opened')) {
+            li.classList.add('was-opened');
+            li.offsetWidth;                          // lay the panel out first, so that it also fades in the first time
+        }
         items.forEach(function (other) { set(other, other === li); });
     }
     function closeAll() { show(null); }
