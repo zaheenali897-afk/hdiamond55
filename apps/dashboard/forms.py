@@ -10,7 +10,7 @@ from apps.appointments.services import save_and_notify
 from apps.megamenu.links import validate_menu_url
 from apps.orders.models import Order, Payment
 from apps.website.models import (
-    CustomStyle, HomePage, HomeSection, HomeSectionImage, Page, PageBlock, SiteSettings, SystemPage,
+    CustomStyle, HomePage, Page, PageBlock, SiteSettings, SystemPage,
 )
 from apps.products.models import (
     Attribute,
@@ -613,125 +613,11 @@ class RefundForm(StyledFormMixin, forms.Form):
 # ---------------------------------------------------------------------------
 # Website editing
 # ---------------------------------------------------------------------------
-PRODUCT_CARD_FIELDS = ["show_title", "show_price", "show_wishlist", "show_swatches", "show_thumbs", "show_extra_images",
-                       "show_badge", "hover_effect"]
-PRODUCT_SECTION_FIELDS = ["source", "category", "product_limit", "layout", "columns_desktop", "columns_tablet",
-                          "columns_mobile", *PRODUCT_CARD_FIELDS]
-
-
 def check_safe_url(value):
     """Buttons and links: this website, https://, e-mail or phone. Never javascript: and the like."""
     if value:
         validate_menu_url(value)
     return value
-
-
-class HomeSectionForm(DashboardModelForm):
-    """One homepage section. The two original product rows keep their texts, category and number of cards in HomePage
-    (as before); this form reads and saves them there, so every setting is stored in one place only."""
-
-    TEXT_FIELDS = ["eyebrow", "heading", "text", "image", "button_text", "button_url"]
-    ROW_FIELDS = {"eyebrow": "eyebrow", "heading": "title", "text": "text", "button_text": "button_text",
-                  "button_url": "button_url", "product_limit": "limit", "category": "category"}
-
-    class Meta:
-        model = HomeSection
-        fields = ["kind", "admin_title", "is_visible", "sort_order", "anchor",
-                  "eyebrow", "heading", "text", "image", "button_text", "button_url",
-                  *PRODUCT_SECTION_FIELDS, "background_colour", "background_image", "text_colour", "spacing"]
-        widgets = {"text": forms.Textarea(attrs={"rows": 4})}
-        labels = {"eyebrow": "Small subtitle", "text": "Description"}
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        section, drop = self.instance, []
-        self.row = HomeSection.PRODUCT_ROWS.get(section.kind) if section.pk else None
-        self.home = HomePage.load() if self.row else None
-        if section.pk and section.is_builtin:
-            self.fields["kind"].disabled = True
-        elif section.kind == HomeSection.Kind.PRODUCTS:
-            self.fields["kind"].widget = forms.HiddenInput()
-        else:
-            self.fields["kind"].choices = [(k, v) for k, v in HomeSection.Kind.choices
-                                           if k.startswith("custom_") and k != HomeSection.Kind.PRODUCTS]
-            self.fields["kind"].label = "Section type"
-        if not section.shows_products:
-            drop += PRODUCT_SECTION_FIELDS
-            if section.pk and section.is_builtin:
-                drop += self.TEXT_FIELDS
-        else:
-            drop += ["image"]
-            if self.row:
-                drop += ["source", "layout"]
-                for name, stored in self.ROW_FIELDS.items():
-                    field = HomePage._meta.get_field(f"{self.row}_{stored}")
-                    self.initial[name] = field.value_from_object(self.home)
-                    if name in ("eyebrow", "heading", "button_text"):
-                        self.fields[name].widget.attrs["maxlength"] = field.max_length
-                self.fields["heading"].required = True
-                self.fields["category"].help_text = ("Used only while no products are chosen below: products of this "
-                                                     "category instead of the ticked ones.")
-            original = "Original layout" if self.row else None
-            for name, usual in (("columns_desktop", 4), ("columns_tablet", 3), ("columns_mobile", 2)):
-                choices = [c for c in self.fields[name].choices if c[0] != ""]
-                self.fields[name].choices = [("", original or f"Automatic ({usual})")] + choices
-        for name in drop:
-            del self.fields[name]
-        self.fields["background_colour"].required = False
-
-    def clean_background_colour(self):
-        return validate_optional_hex(self.cleaned_data.get("background_colour"))
-
-    def clean_text_colour(self):
-        return validate_optional_hex(self.cleaned_data.get("text_colour"))
-
-    def clean_button_url(self):
-        return check_safe_url((self.cleaned_data.get("button_url") or "").strip())
-
-    def clean_anchor(self):
-        anchor = self.cleaned_data.get("anchor")
-        if anchor and HomeSection.objects.filter(anchor=anchor).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError("Another section already uses this anchor.")
-        return anchor
-
-    def clean(self):
-        cleaned = super().clean()
-        if self.row:
-            for name, stored in self.ROW_FIELDS.items():
-                limit = getattr(HomePage._meta.get_field(f"{self.row}_{stored}"), "max_length", None)
-                if limit and len(cleaned.get(name) or "") > limit:
-                    self.add_error(name, f"Please use at most {limit} characters.")
-        if self.instance.shows_products and cleaned.get("button_text") and not cleaned.get("button_url") \
-                and "button_url" not in self.errors:
-            self.add_error("button_url", "Enter the address the button opens, e.g. /shop/.")
-        if cleaned.get("source") == HomeSection.Source.CATEGORY and not cleaned.get("category"):
-            self.add_error("category", "Choose the category to show.")
-        return cleaned
-
-    def edited_home(self):
-        """HomePage with this form's row settings (not saved yet)."""
-        for name, stored in self.ROW_FIELDS.items():
-            setattr(self.home, f"{self.row}_{stored}", self.cleaned_data[name])
-        return self.home
-
-    def save(self, commit=True):
-        if self.row:
-            home = self.edited_home()
-            for name in self.ROW_FIELDS:  # stored in HomePage only
-                setattr(self.instance, name, HomeSection._meta.get_field(name).get_default())
-            if commit:
-                home.save(update_fields=[f"{self.row}_{stored}" for stored in self.ROW_FIELDS.values()])
-        return super().save(commit=commit)
-
-
-class HomeSectionImageForm(forms.ModelForm):
-    def clean_link_url(self):
-        return check_safe_url((self.cleaned_data.get("link_url") or "").strip())
-
-
-HomeSectionImageFormSet = inlineformset_factory(
-    HomeSection, HomeSectionImage, form=HomeSectionImageForm,
-    fields=["image", "alt_text", "caption", "link_url", "sort_order"], extra=3, can_delete=True)
 
 
 class SystemPageForm(DashboardModelForm):

@@ -58,11 +58,23 @@ class Base(MediaTestMixin, TestCase):
         values = {"kind": "custom_products", "heading": "Best Sellers", "sort_order": 5}
         return HomeSection.objects.create(**{**values, **extra})
 
-    def section_post(self, **extra):
-        data = {"kind": "custom_products", "heading": "Gift ideas", "is_visible": "on", "sort_order": "5", "source": "manual",
-                "product_limit": "4", "layout": "row", "show_title": "on", "show_price": "on", "show_wishlist": "on",
-                "show_swatches": "on", "show_thumbs": "on", "show_extra_images": "on", "show_badge": "on"}
-        return {k: v for k, v in {**data, **extra}.items() if v is not None}
+    def document(self, section=None):
+        """What the editor shows now (the draft, or the live version)."""
+        name = reverse("dashboard:home_section_edit", args=[section.pk]) if section else reverse("dashboard:home_design")
+        return self.client.get(name).context["editor"]["document"]
+
+    def send(self, section, action="publish", document=None, design=None, cards=None, **content):
+        """Change the document as the editor does and send it. content: heading=… (a field of the section)."""
+        document = document or self.document(section)
+        document["content"].update({k if ":" in k else f"section:{k}": v for k, v in content.items()})
+        document["design"].update(design or {})
+        if cards is not None:
+            document["items"] = [{"key": f"new{p.pk}", "values": {"row:product": p.pk, "row:is_active": True}, "design": {}}
+                                 for p in cards]
+        name, args = ("section", [section.pk]) if section else ("design", [])
+        kind = "preview" if action == "preview" else "draft"
+        return self.client.post(reverse(f"dashboard:home_{name}_{kind}", args=args),
+                                {"action": action, "document": document}, content_type="application/json")
 
     def row(self, section, client=None):
         page = (client or self.shopper).get("/")
@@ -72,20 +84,16 @@ class Base(MediaTestMixin, TestCase):
 class SectionAdminTests(Base):
     def test_create_edit_and_delete_a_section_without_touching_products(self):
         add = reverse("dashboard:home_section_add")
-        self.assertContains(self.client.get(add), "Ready to Ship")
-        self.assertContains(self.client.get(add + "?type=best_sellers"), 'value="Best Sellers"')
-        r = self.client.post(add, self.section_post(card=[f"new-{self.ring.pk}"], card_active=[f"new-{self.ring.pk}"]))
-        section = HomeSection.objects.get(heading="Gift ideas")
-        self.assertRedirects(r, reverse("dashboard:home_sections") + f"#s{section.pk}", fetch_redirect_response=False)
+        self.assertContains(self.client.get(add), "Ready to ship")
+        self.client.post(add, {"starter": "best_sellers"})
+        section = HomeSection.objects.get(heading="", kind="custom_products")
+        self.assertEqual(self.document(section)["content"]["section:heading"], "Best Sellers")
+        self.assertNotContains(self.shopper.get("/"), "Best Sellers")  # not before it is published
+        r = self.send(section, heading="Our gifts", eyebrow="For her", text="Small things.", button_text="See all",
+                      button_url="/shop/", background_colour="#FFEEDD", text_colour="#112233", spacing="spacious",
+                      columns_desktop="5", columns_tablet="3", columns_mobile="1", show_price=False, source="manual", cards=[self.ring])
+        self.assertEqual(r.json(), {"ok": True})
         self.assertEqual([c.product for c in section.cards()], [self.ring])
-        self.assertContains(self.shopper.get("/"), "Gift ideas")
-
-        card = section.cards().get()
-        edit = reverse("dashboard:home_section_edit", args=[section.pk])
-        self.client.post(edit, self.section_post(
-            heading="Our gifts", eyebrow="For her", text="Small things.", button_text="See all", button_url="/shop/",
-            background_colour="#FFEEDD", text_colour="#112233", spacing="spacious", columns_desktop="5",
-            columns_tablet="3", columns_mobile="1", show_price=None, card=[card.pk], card_active=[card.pk]))
         html = self.shopper.get("/").content.decode()
         for text in ("Our gifts", "For her", "Small things.", 'href="/shop/">See all</a>', "background-color:#FFEEDD",
                      "--hs-text:#112233", "hs-space-spacious", "--cols-d:5", "--cols-t:3", "--cols-m:1"):
@@ -114,27 +122,27 @@ class SectionAdminTests(Base):
         self.assertIsNotNone(self.row(b))
 
     def test_wrong_values_are_refused(self):
-        add = reverse("dashboard:home_section_add")
-        for bad in ({"button_text": "Go", "button_url": "javascript:alert(1)"}, {"button_text": "Go"},
+        section = self.section()
+        for bad in ({"button_text": "Go", "button_url": "javascript:alert(1)"}, {"button_text": "Go", "button_url": ""},
                     {"background_colour": "red;}"}, {"text_colour": "url(x)"}, {"product_limit": "0"},
-                    {"columns_desktop": "99"}, {"source": "category"}):
-            r = self.client.post(add, self.section_post(**bad))
-            self.assertEqual(r.status_code, 200, bad)
+                    {"columns_desktop": "99"}, {"source": "category", "category": None}):
+            r = self.send(section, heading="Gift ideas", **bad)
+            self.assertEqual(r.status_code, 400, bad)
+            self.assertTrue(r.json()["errors"], bad)
         self.assertFalse(HomeSection.objects.filter(heading="Gift ideas").exists())
 
     def test_original_rows_keep_their_texts_in_one_place(self):
         HomeSection.ensure_builtins()
         fav = HomeSection.objects.get(kind="favourites")
-        edit = reverse("dashboard:home_section_edit", args=[fav.pk])
-        self.assertContains(self.client.get(edit), HomePage.load().favourites_title)
+        self.assertEqual(self.document(fav)["content"]["home:favourites_title"], HomePage.load().favourites_title)
         old = HomeProductCard.objects.create(section="favourites", product=self.ring)
-        self.client.post(edit, self.section_post(
-            kind="favourites", source=None, layout=None, heading="Loved most", eyebrow="Chosen", text="Try them.",
-            button_text="All rings", button_url="/shop/?x=1", product_limit="2", card=[old.pk], card_active=[old.pk]))
+        self.send(fav, **{"home:favourites_title": "Loved most", "home:favourites_eyebrow": "Chosen", "home:favourites_text": "Try them.",
+                          "home:favourites_button_text": "All rings", "home:favourites_button_url": "/shop/?x=1", "home:favourites_limit": "2"})
         home, fav = HomePage.load(), HomeSection.objects.get(pk=fav.pk)
         self.assertEqual((home.favourites_title, home.favourites_eyebrow, home.favourites_limit, home.favourites_button_url),
                          ("Loved most", "Chosen", 2, "/shop/?x=1"))
         self.assertEqual((fav.heading, fav.eyebrow, fav.button_url), ("", "", ""))
+        self.assertTrue(HomeProductCard.objects.filter(pk=old.pk).exists())  # the same row, not a new one
         self.assertContains(self.shopper.get("/"), "Loved most")
         self.client.post(reverse("dashboard:home_section_delete", args=[fav.pk]))
         self.assertTrue(HomeSection.objects.filter(pk=fav.pk).exists())  # original sections are hidden, not deleted
@@ -143,15 +151,19 @@ class SectionAdminTests(Base):
         section = self.section()
         customer = Client()
         customer.force_login(User.objects.create_user("c@test.com", "c@test.com", "Pass-12345678"))
-        gets = [reverse("dashboard:home_section_edit", args=[section.pk]), reverse("dashboard:home_section_products"),
-                reverse("dashboard:home_section_preview", args=[section.pk])]
-        posts = [reverse("dashboard:home_section_order"), reverse("dashboard:home_section_preview_new"),
-                 reverse("dashboard:home_section_delete", args=[section.pk]),
-                 reverse("dashboard:product_colour_gallery", args=[self.ring.pk])]
-        for url in gets + posts:
-            method = "get" if url in gets else "post"
-            self.assertEqual(getattr(customer, method)(url).status_code, 403, url)
-            self.assertEqual(getattr(self.shopper, method)(url).status_code, 403, url)
+        one = [section.pk]
+        gets = [reverse(f"dashboard:{n}") for n in ("home_sections", "home_section_add", "home_design", "home_preview", "home_media",
+                                                    "home_section_products", "home_section_reviews", "home_design_preview")]
+        gets += [reverse(f"dashboard:{n}", args=one) for n in ("home_section_edit", "home_section_preview")]
+        posts = [reverse(f"dashboard:{n}") for n in ("home_section_order", "home_section_add", "home_media", "home_publish_all",
+                                                     "home_design_draft", "home_design_preview")]
+        posts += [reverse(f"dashboard:{n}", args=one) for n in ("home_section_draft", "home_section_preview", "home_section_toggle",
+                                                                "home_section_duplicate", "home_section_delete")]
+        posts.append(reverse("dashboard:product_colour_gallery", args=[self.ring.pk]))
+        for urls, method in ((gets, "get"), (posts, "post")):
+            for url in urls:
+                self.assertEqual(getattr(customer, method)(url).status_code, 403, url)
+                self.assertEqual(getattr(self.shopper, method)(url).status_code, 403, url)
         strict = Client(enforce_csrf_checks=True)
         strict.force_login(self.staff)
         for url in posts:
@@ -161,27 +173,31 @@ class SectionAdminTests(Base):
 class ProductCardAdminTests(Base):
     def test_add_order_switch_off_and_remove_cards(self):
         section, second, third = self.section(), self.make_ring("Mira"), self.make_ring("Nova")
-        edit = reverse("dashboard:home_section_edit", args=[section.pk])
-        keys = [f"new-{p.pk}" for p in (self.ring, second, third)]
-        self.client.post(edit, self.section_post(card=keys, card_active=keys))
+        self.send(section, cards=[self.ring, second, third])
         self.assertEqual([c["product"].name for c in self.row(section)], ["Luna", "Mira", "Nova"])
-        a, b, c = [card.pk for card in section.cards().order_by("sort_order")]
-        self.client.post(edit, self.section_post(card=[c, a, b], card_active=[c, b]))
+        rows = {c.product.name: c.pk for c in section.cards()}
+        document = self.document(section)
+        luna, mira, nova = document["items"]
+        luna["values"]["row:is_active"] = False
+        document["items"] = [nova, luna, mira]
+        self.send(section, document=document)
         self.assertEqual([x["product"].name for x in self.row(section)], ["Nova", "Mira"])
-        self.client.post(edit, self.section_post(card=[c, a], card_active=[c, a], card_remove=[b]))
+        luna["values"]["row:is_active"] = True
+        document["items"] = [nova, luna]
+        self.send(section, document=document)
         self.assertEqual([x["product"].name for x in self.row(section)], ["Nova", "Luna"])
+        self.assertEqual({c.pk for c in section.cards()}, {rows["Nova"], rows["Luna"]})  # the same rows as before
         self.assertTrue(Product.objects.filter(pk=second.pk).exists())
-        self.client.post(edit, self.section_post(product_limit="1", card=[c, a], card_active=[c, a]))
+        self.send(section, product_limit="1")
         self.assertEqual([x["product"].name for x in self.row(section)], ["Nova"])
 
     def test_a_product_is_never_twice_in_a_section(self):
         section = self.section()
-        key = f"new-{self.ring.pk}"
-        edit = reverse("dashboard:home_section_edit", args=[section.pk])
-        self.client.post(edit, self.section_post(card=[key, key], card_active=[key]))
-        r = self.client.post(edit, self.section_post(card=[section.cards().get().pk, key], card_active=[key]), follow=True)
-        self.assertContains(r, "already in this section")
-        self.assertEqual(section.cards().count(), 1)
+        r = self.send(section, cards=[self.ring, self.ring])
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("already in the section", str(r.json()["errors"]))
+        self.assertEqual(section.cards().count(), 0)
+        HomeProductCard.objects.create(home_section=section, product=self.ring)
         with self.assertRaises(IntegrityError), transaction.atomic():
             HomeProductCard.objects.create(home_section=section, product=self.ring)
         with self.assertRaises(IntegrityError), transaction.atomic():
@@ -190,8 +206,9 @@ class ProductCardAdminTests(Base):
     def test_cards_of_another_section_cannot_be_changed(self):
         mine, other = self.section(), self.section(heading="Other")
         card = HomeProductCard.objects.create(home_section=other, product=self.ring)
-        self.client.post(reverse("dashboard:home_section_edit", args=[mine.pk]),
-                         self.section_post(card=[card.pk], card_remove=[card.pk]))
+        document = self.document(mine)
+        document["items"] = [{"key": str(card.pk), "values": {"row:product": self.ring.pk, "row:is_active": False}, "design": {}}]
+        self.send(mine, document=document)
         card.refresh_from_db()
         self.assertTrue(card.is_active)
         self.assertEqual(card.home_section, other)
@@ -240,33 +257,27 @@ class ProductCardAdminTests(Base):
 class PreviewTests(Base):
     def test_unsaved_changes_are_shown_only_in_the_preview(self):
         section = self.section(is_visible=False)
-        preview = reverse("dashboard:home_section_preview", args=[section.pk])
-        key = f"new-{self.ring.pk}"
-        r = self.client.post(preview, self.section_post(heading="Draft heading", button_text="Go", button_url="/shop/",
-                                                        card=[key], card_active=[key]))
-        html = r.content.decode()
+        r = self.send(section, "preview", heading="Draft heading", button_text="Go", button_url="/shop/", cards=[self.ring])
+        self.assertEqual(r.json()["errors"], {})
         for text in ("Draft heading", "Luna", "Go</a>", 'data-colour="rose-gold"', "data-thumb=", "£100", "card-media"):
-            self.assertIn(text, html)
+            self.assertIn(text, r.json()["html"])
         self.assertIn("no-store", r["Cache-Control"])
         section.refresh_from_db()
         self.assertEqual(section.heading, "Best Sellers")
         self.assertEqual(section.cards().count(), 0)
         self.assertNotContains(self.shopper.get("/"), "Draft heading")
+        preview = reverse("dashboard:home_section_preview", args=[section.pk])
         self.assertContains(self.client.get(preview), "Best Sellers")  # as saved, although hidden
 
-    def test_new_section_original_row_and_mistakes(self):
-        new = reverse("dashboard:home_section_preview_new")
-        before = HomeSection.objects.count()
-        self.assertContains(self.client.post(new, self.section_post(heading="Not there yet")), "Not there yet")
-        self.assertContains(self.client.post(new, self.section_post(button_text="x", button_url="javascript:1")),
-                            "data-preview-errors")
-        self.assertEqual(self.client.post(new, {"kind": "hero"}).status_code, 400)
-        self.assertEqual(HomeSection.objects.count(), before)
+    def test_original_row_and_mistakes(self):
+        section = self.section()
+        r = self.send(section, "preview", heading="Still shown", button_text="x", button_url="javascript:1").json()
+        self.assertEqual(list(r["errors"]), ["content.section:button_url"])
+        self.assertIn("Still shown", r["html"])
+        self.assertNotIn("javascript:1", r["html"])
         HomeSection.ensure_builtins()
         fav = HomeSection.objects.get(kind="favourites")
-        r = self.client.post(reverse("dashboard:home_section_preview", args=[fav.pk]),
-                             self.section_post(kind="favourites", source=None, layout=None, heading="Trial"))
-        self.assertContains(r, "Trial")
+        self.assertIn("Trial", self.send(fav, "preview", **{"home:favourites_title": "Trial"}).json()["html"])
         self.assertNotEqual(HomePage.load().favourites_title, "Trial")
 
     def test_every_kind_of_section_has_a_preview(self):

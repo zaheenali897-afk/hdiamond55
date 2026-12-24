@@ -7,8 +7,9 @@ Website content managed from the dashboard.
   "what we make", ring styles, promo banners, making-path steps).
 - NavLink: header menu and the three footer link columns.
 - FAQ, PaymentIcon.
-- HomeSection: the ORDER, visibility and background of every homepage section, plus your own
-  extra sections (product cards, banner, image + text, text, image gallery).
+- HomeSection: the ORDER, visibility and design of every homepage section, plus your own extra sections. The
+  tables hold what is LIVE; HomeDraft holds unpublished changes and HomeRevision earlier versions (homepage/).
+- MediaAsset: the picture library of the homepage editor.
 - SystemPage: editable heading/intro/image/SEO text for built-in pages (shop, product, journal…).
 - Page + PageBlock: your own pages (privacy, about…) built from text, image and button blocks.
 - CustomStyle: global / per-page CSS with draft → preview → publish, and revision history.
@@ -212,6 +213,7 @@ class HomePage(SingletonModel):
     about_button_text = models.CharField(max_length=60, default="Read our story")
     about_button_url = models.CharField(max_length=200, default="/journal/")
     faq_title = models.CharField(max_length=120, default="Questions, answered")
+    design = models.JSONField(default=dict, blank=True, editable=False)  # design of the whole homepage (homepage/)
 
     class Meta:
         verbose_name = verbose_name_plural = "homepage"
@@ -263,6 +265,8 @@ class ContentCard(models.Model):
     url = models.CharField("Link URL", max_length=200, blank=True)
     sort_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    extras = models.JSONField(default=dict, blank=True, editable=False)  # more content, see homepage/schema.py
+    design = models.JSONField(default=dict, blank=True, editable=False)  # this card's own design
 
     class Meta:
         ordering = ["section", "sort_order", "id"]
@@ -304,6 +308,7 @@ class FAQ(models.Model):
     answer = models.TextField()
     sort_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    design = models.JSONField(default=dict, blank=True, editable=False)  # own design, set in the homepage editor
 
     class Meta:
         ordering = ["group", "sort_order", "id"]
@@ -422,6 +427,12 @@ class HomeSection(models.Model):
         CUSTOM_IMAGE_TEXT = "custom_image_text", "Custom: image + text"
         CUSTOM_TEXT = "custom_text", "Custom: text"
         CUSTOM_GALLERY = "custom_gallery", "Custom: image gallery"
+        CUSTOM_HERO = "custom_hero", "Custom: hero banner"
+        CUSTOM_CARDS = "custom_cards", "Custom: feature cards"
+        CUSTOM_ICONS = "custom_icons", "Custom: icon grid"
+        CUSTOM_TESTIMONIALS = "custom_testimonials", "Custom: testimonials"
+        CUSTOM_FAQ = "custom_faq", "Custom: questions & answers"
+        CUSTOM_CONTENT = "custom_content", "Custom: free content"
 
     BUILT_IN = ["hero", "features", "begin", "make", "styles", "shapes", "favourites", "workshop", "new", "promo",
                 "visit", "making", "about", "faq", "categories", "testimonials"]
@@ -490,6 +501,9 @@ class HomeSection(models.Model):
         help_text="On: every photo of the chosen colour. Off: only its first four photos.")
     show_badge = models.BooleanField("Product badge (Sale / New)", default=True)
     hover_effect = models.BooleanField("Image hover effect", default=False, help_text="The photo enlarges slightly.")
+    is_draft = models.BooleanField("Never published yet", default=False, editable=False)
+    extras = models.JSONField(default=dict, blank=True, editable=False)  # more content, see homepage/schema.py
+    design = models.JSONField(default=dict, blank=True, editable=False)
 
     class Meta:
         ordering = ["sort_order", "id"]
@@ -532,6 +546,9 @@ class HomeSection(models.Model):
                 css.append(f"hs-cols-{name}")
         if self.shows_products and self.hover_effect:
             css.append("hs-hover")
+        if own := (self.extras or {}).get("css_class"):
+            css.append(own)
+        css.append(f"hs-{self.pk}")  # the section's own CSS (homepage/styles.py)
         return " ".join(css)
 
     @property
@@ -567,12 +584,56 @@ class HomeSectionImage(models.Model):
     caption = models.CharField(max_length=200, blank=True)
     link_url = models.CharField(max_length=200, blank=True)
     sort_order = models.PositiveIntegerField(default=0)
+    design = models.JSONField(default=dict, blank=True, editable=False)  # own design, set in the homepage editor
 
     class Meta:
         ordering = ["sort_order", "id"]
 
     def __str__(self):
         return self.caption or self.alt_text or f"Image {self.pk}"
+
+
+class HomeDraft(models.Model):
+    """Unpublished changes of one homepage section (no section = the design of the whole homepage)."""
+
+    section = models.OneToOneField(HomeSection, null=True, blank=True, on_delete=models.CASCADE, related_name="draft")
+    data = models.JSONField(default=dict)
+    base = models.CharField(max_length=64)  # fingerprint of the live version the draft was started from
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+
+
+class HomeRevision(models.Model):
+    """A version of a homepage section that was live, kept so it can be restored."""
+
+    KEEP = 30  # per section
+
+    section = models.ForeignKey(HomeSection, null=True, blank=True, on_delete=models.CASCADE, related_name="revisions")
+    data = models.JSONField(default=dict)
+    note = models.CharField(max_length=80, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["-pk"]
+
+
+class MediaAsset(models.Model):
+    """A picture of the homepage editor's library. The file is in the normal media storage; smaller WebP copies
+    (`variants`: {"640": name, …}) let phones download less."""
+
+    file = models.ImageField(upload_to="library/", max_length=100, unique=True, validators=[validate_image_size])
+    name = models.CharField(max_length=150, blank=True)
+    width = models.PositiveIntegerField(default=0)
+    height = models.PositiveIntegerField(default=0)
+    variants = models.JSONField(default=dict, blank=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-pk"]
+
+    def __str__(self):
+        return self.name or self.file.name
 
 
 class SystemPage(models.Model):
@@ -753,6 +814,7 @@ class HomeProductCard(models.Model):
                   "Leave empty to show the product's colours.")
     sort_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    design = models.JSONField(default=dict, blank=True, editable=False)  # own design, set in the homepage editor
 
     class Meta:
         ordering = ["section", "sort_order", "id"]

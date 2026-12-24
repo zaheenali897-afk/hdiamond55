@@ -5,6 +5,7 @@
 
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'css/home-products.css' %}">
+    <link rel="stylesheet" href="{% static 'css/home-editor.css' %}">
     {# Fetched early on desktop only, so the animations start as promptly as before #}
     <link rel="preload" as="script" href="{% static 'vendor/gsap/gsap.min.js' %}" media="(min-width: 1001px) and (hover: hover)">
     <link rel="preload" as="script" href="{% static 'vendor/gsap/ScrollTrigger.min.js' %}" media="(min-width: 1001px) and (hover: hover)">
@@ -14,9 +15,11 @@
 
 {% block content %}
     {# Sections in the order set in Dashboard › Homepage management (hidden ones are skipped). #}
+    {% if homepage_css or editing %}<style{% if editing %} id="homepageCss"{% endif %}>{{ homepage_css }}</style>{% endif %}
     {% for section in sections %}
-    <div class="home-section home-section--{{ section.kind }}{% if section.css_classes %} {{ section.css_classes }}{% endif %}" id="{{ section.dom_id }}"{% if section.style or section.background_image %} style="{{ section.style }}{% if section.background_image %};background-image:url('{{ section.background_image.url }}');background-size:cover;background-position:center;{% endif %}"{% endif %}>
+    <div class="home-section home-section--{{ section.kind }}{% if section.css_classes %} {{ section.css_classes }}{% endif %}" id="{{ section.dom_id }}"{% if section.animation %} data-animate="{{ section.animation }}"{% endif %}{% if editing %} data-section="{{ section.pk }}"{% endif %}{% if section.style or section.background_image %} style="{{ section.style }}{% if section.background_image %};background-image:url('{{ section.background_image.url }}');background-size:cover;background-position:center;{% endif %}"{% endif %}>
         {% if section.background_colour or section.background_image %}<style>#{{ section.dom_id }} > * { background-color: transparent !important; }</style>{% endif %}
+        {% if section.css %}<style>{{ section.css }}</style>{% endif %}
         {% include section.template_name %}
     </div>
     {% endfor %}
@@ -24,6 +27,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{% static 'js/section-effects.js' %}"></script>
 {# Loads GSAP and your original file.js on desktop only: tablets and phones never download or run them. #}
 <script src="{% static 'js/home-animations.js' %}"
         data-gsap="{% static 'vendor/gsap/gsap.min.js' %}"

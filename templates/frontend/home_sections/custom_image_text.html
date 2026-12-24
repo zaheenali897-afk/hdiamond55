@@ -1,9 +1,7 @@
-<div class="custom-image-text">
-    {% if section.image %}<div class="cit-image"><img src="{{ section.image.url }}" alt="{{ section.heading }}" loading="lazy"></div>{% endif %}
+{% load homepage %}<div class="custom-image-text">
+    {% if section.image %}<div class="cit-image">{% home_picture section.image alt=section.heading own_alt=section.extras.image_alt mobile=section.extras.image_mobile %}</div>{% endif %}
     <div class="cit-content">
-        {% if section.eyebrow %}<span class="cs-eyebrow">{{ section.eyebrow }}</span>{% endif %}
-        {% if section.heading %}<h2>{{ section.heading }}</h2>{% endif %}
-        {% for p in section.paragraphs %}<p>{{ p }}</p>{% endfor %}
-        {% if section.button_text %}<a class="cta cs-button" href="{{ section.button_url|default:'#' }}">{{ section.button_text }}</a>{% endif %}
+        {% include 'frontend/home_sections/_texts.html' %}
+        {% if section.button_text %}<div class="cs-actions">{% section_button "button" section.button_text section.button_url css="cta cs-button" link=True %}</div>{% endif %}
     </div>
 </div>

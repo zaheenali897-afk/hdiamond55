@@ -8,7 +8,6 @@ too: they are listed here in the order customers see, and join the colour's gall
 where they are). When there are other options as well (e.g. shape), they stay with their variation and are only mentioned.
 """
 from django import forms
-from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.models import Max
 from django.http import JsonResponse
@@ -18,6 +17,7 @@ from django.views import View
 
 from apps.products.media import _photo_name, colour_key, colour_photos, colour_slug, product_colours, product_media
 from apps.products.models import MetalColour, Product, ProductImage, VariationImage, validate_image_size
+from apps.website.media_files import delete_file
 
 from .views import StaffRequiredMixin
 
@@ -137,15 +137,6 @@ def _put_in_order(rows):
         ProductImage.objects.filter(pk=row.pk).update(sort_order=n, is_featured=featured and n == 0)
 
 
-def _remove_file(name):
-    """Delete a file from storage unless something else still uses it (e.g. a copy of the product)."""
-    in_use = (ProductImage.objects.filter(image=name).exists() or VariationImage.objects.filter(image=name).exists()
-              or Product.objects.filter(main_image=name).exists()
-              or Product.objects.filter(variations__image=name).exists())
-    if name and not in_use:
-        default_storage.delete(name)
-
-
 class ColourGalleryView(StaffRequiredMixin, View):
     """POST colour=<slug> and action=upload|replace|main|delete|order. Answers with the colour's new gallery."""
 
@@ -192,7 +183,7 @@ class ColourGalleryView(StaffRequiredMixin, View):
                 old = current.image.name
                 current.image = upload
                 current.save()
-                transaction.on_commit(lambda: _remove_file(old))
+                transaction.on_commit(lambda: delete_file(old))
             elif action == "main":
                 rows.remove(current)
                 rows.insert(0, current)
@@ -203,7 +194,7 @@ class ColourGalleryView(StaffRequiredMixin, View):
                     ProductImage.objects.filter(pk=rows[0].pk).update(is_featured=True)
                     rows[0].is_featured = True
                 ProductImage.objects.filter(pk=current.pk).delete()  # the file goes below, if nothing else uses it
-                transaction.on_commit(lambda: _remove_file(old))
+                transaction.on_commit(lambda: delete_file(old))
             elif action == "order":
                 place = {p["id"]: n for n, p in enumerate(group["photos"])}
                 place.update({p["was"]: n for n, p in enumerate(group["photos"]) if "was" in p})

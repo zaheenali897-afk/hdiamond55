@@ -1,10 +1,7 @@
-{% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
+{% load original homepage %}{# Markup of your original index.html, kept as it was. Everything here is edited in Dashboard › Homepage management. #}
 <div class="banner">
     <span>{{ home.visit_eyebrow }}</span>
     <h1>{{ home.visit_title }}</h1>
     <p>{{ home.visit_text }}</p>
-    <button type="button" data-href="{{ home.visit_button_url }}">
-        <i class="fa-regular fa-calendar-days"></i>
-        {{ home.visit_button_text }}
-    </button>
+    {% section_button "button" home.visit_button_text home.visit_button_url icon="fa-regular fa-calendar-days" %}
 </div>

@@ -1,14 +1,14 @@
-{% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
+{% load original homepage %}{# Markup of your original index.html, kept as it was. Everything here is edited in Dashboard › Homepage management. #}
 <div class="accordion-box">
     <div class="accordion-content">
         <h1>{{ home.making_title }}</h1>
         <p>{{ home.making_text }}</p>
-        <button type="button" data-href="{{ home.making_button_url }}">{{ home.making_button_text }}</button>
+        {% section_button "button" home.making_button_text home.making_button_url %}
     </div>
     <ul id="accordion">
-        {% for c in cards.making %}<li>
-            <label for="making-{{ c.pk }}">{{ c.title }}<i class="fa-solid fa-angle-down"></i></label>
-            <input type="radio" name="accordion" id="making-{{ c.pk }}">
+        {% for c in section.items %}<li{{ c.mark }}>
+            <label for="making-{{ c.item_key }}">{% if c.icon_type == 'image' and c.image %}{% home_picture c.image css="step-icon" alt="" sizes="60px" %}{% elif c.icon_type == 'icon' and c.icon %}<span class="step-icon">{% home_icon c.icon %}</span>{% endif %}{{ c.title }}<i class="fa-solid fa-angle-down"></i></label>
+            <input type="radio" name="accordion" id="making-{{ c.item_key }}">
 
               <div class="content">
                 <p>{{ c.text }}</p>

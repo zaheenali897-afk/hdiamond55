@@ -1,0 +1,77 @@
+/*
+ * home-editor.css — parts of the homepage that only exist because of Dashboard › Homepage management:
+ * sections and options you add there. The original sections don't use anything from this file until you change them.
+ */
+:where(.home-section img[style*="--ratio"]) { aspect-ratio: var(--ratio); }
+.home-section > style { display: none; }
+
+/* ===== Options of the original sections ===== */
+.feature-text { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.feature-icon { width: 30px; height: 30px; object-fit: contain; }
+.benefit-icon { flex: none; }
+.ring-text { display: block; margin: 6px auto 0; max-width: 90%; color: var(--muted); font-size: 14px; line-height: 1.5; text-align: center; }
+.shape-text { display: block; margin-top: 6px; color: var(--white); font-size: 12px; line-height: 1.4; opacity: .8; }
+.step-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 26px; height: 26px; margin-right: 12px; color: var(--gold); object-fit: contain; vertical-align: middle; }
+.step-icon i { margin: 0; font-size: inherit; }
+.step-icon svg, .cs-icon svg { width: 100%; height: 100%; }
+
+/* ===== Sections you add ===== */
+.custom-cards, .custom-icons, .custom-faq, .custom-content { max-width: var(--page-width); margin: 0 auto; padding: 70px 20px; box-sizing: border-box; color: var(--ink); text-align: center; }
+.custom-faq { max-width: 860px; }
+.custom-content { max-width: 1000px; }
+:is(.custom-cards, .custom-icons, .custom-faq) > h2, .custom-content h2 { margin: 6px 0 16px; color: var(--navy); font-family: var(--font-serif); font-size: 40px; font-weight: 500; line-height: 1.1; overflow-wrap: anywhere; }
+.home-section .cs-eyebrow { padding-left: 0; }  /* style.css indents every span */
+:is(.custom-cards, .custom-icons, .custom-faq) > .cs-text { max-width: 720px; margin: 0 auto 14px; font-size: 16px; line-height: 1.7; }
+.custom-gallery > .cs-text { margin: 0 0 14px; color: var(--ink); font-size: 16px; line-height: 1.7; }
+.cs-actions { margin-top: 10px; }
+.cs-actions .cs-button { margin-top: 0; }
+.cs-button i, .cs-card-button i, .hs-button i, .cta i, .home-section :is(button, .cta, .cs-card-button, .hs-button) > .benefit-icon { margin-right: 8px; }
+.cs-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; margin: 30px 0; text-align: left; }
+.cs-card { display: flex; flex-direction: column; min-width: 0; padding-bottom: 20px; box-sizing: border-box; }
+.cs-card-image { display: block; width: 100%; height: 300px; margin-bottom: 18px; object-fit: cover; }
+.cs-card h3, .cs-icon-box h3 { margin: 0 0 8px; color: var(--navy); font-family: var(--font-serif); font-size: 24px; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+.cs-card-text { margin: 0 0 12px; color: var(--ink); font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
+.cs-card-button { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; padding: 12px 24px; border: 1px solid var(--navy); background: transparent; color: var(--navy); font-family: var(--font-sans); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; transition: background-color .2s ease, color .2s ease; }
+.cs-card-button:hover { background: var(--navy); color: var(--white); }
+.cs-icons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px 24px; margin: 30px 0; }
+.cs-icon-box { min-width: 0; box-sizing: border-box; }
+.cs-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0 auto 14px; color: var(--gold); font-size: 34px; object-fit: contain; }
+.cs-icon i { font-size: inherit; }
+.cs-question { border-bottom: 1px solid var(--line); text-align: left; }
+.cs-question summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 4px; color: var(--navy); font-size: 17px; font-weight: 500; cursor: pointer; list-style: none; }
+.cs-question summary::-webkit-details-marker { display: none; }
+.cs-question summary i { flex: none; font-size: 14px; transition: rotate .2s ease; }
+.cs-question[open] summary i { rotate: 180deg; }
+.cs-question .cs-card-text { padding: 0 4px 10px; }
+.cs-question:first-of-type { margin-top: 24px; }
+.cs-block { margin-bottom: 20px; }
+.cs-block img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.cs-block hr { height: 1px; margin: 30px 0; border: 0; background: var(--line); }
+.cs-block .cs-card-button { margin: 0 auto; }
+.hs-products .cs-actions { margin: 0; }
+
+@media (max-width: 1000px) {
+    .cs-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cs-icons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .custom-cards, .custom-icons, .custom-faq, .custom-content { padding: 48px 16px; }
+    :is(.custom-cards, .custom-icons, .custom-faq) > h2, .custom-content h2 { font-size: 32px; }
+}
+@media (max-width: 600px) {
+    .cs-cards { grid-template-columns: minmax(0, 1fr); }
+    .cs-card-image { height: 240px; }
+}
+
+/* ===== “Animation when it comes into view” (section-effects.js) ===== */
+.hs-wait { opacity: 0; }
+.hs-wait[data-animate="up"] { translate: 0 40px; }
+.hs-wait[data-animate="left"] { translate: -40px 0; }
+.hs-wait[data-animate="right"] { translate: 40px 0; }
+.hs-wait[data-animate="zoom"] { scale: .96; }
+.hs-wait.hs-in { opacity: 1; translate: none; scale: none; transition: opacity .8s ease, translate .8s ease, scale .8s ease; }
+body.page-home:has(.hs-wait) { overflow-x: clip; }
+
+/* More than two promo banners: the original row has room for two, the others go to the next line. */
+@media (min-width: 1001px) {
+    .bg-section:has(> :nth-child(3)) { flex-wrap: wrap; height: auto; }
+    .bg-section:has(> :nth-child(3)) > * { flex: 0 1 550px; height: auto; margin-bottom: 40px; }
+}

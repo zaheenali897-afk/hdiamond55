@@ -1,5 +1,0 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Preview</title></head>
-<body style="margin:0;padding:28px;font:15px/1.5 system-ui,sans-serif;color:#1d2b4a">
-<p><strong>The preview needs a small correction first:</strong></p>
-<ul data-preview-errors>{% for field in form %}{% for e in field.errors %}<li>{{ field.label }}: {{ e }}</li>{% endfor %}{% endfor %}{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
-</body></html>

@@ -119,7 +119,8 @@ RESOURCES = [
         fields=["section", "title", "text", "image", "image_file", "icon", "button_text", "url", "sort_order", "is_active"],
         columns=_list(("image", ""), ("title", "Title"), ("section", "Section"), ("url", "Link"), ("sort_order", "Order"), ("is_active", "Active")),
         search=["title", "text"], filters=["section", "is_active"], toggles=["is_active"], ordering=("section", "sort_order"),
-        intro="Cards inside homepage sections: feature icons, three ways to begin, what we make, ring styles, promo banners and making-path steps.",
+        intro="Cards inside homepage sections: feature icons, three ways to begin, what we make, ring styles, promo banners and making-path steps. "
+              "Saving here is live at once; “Homepage management” shows a preview first.",
     ),
     Resource(
         slug="home-products", model=HomeProductCard, title="Homepage product cards", singular="homepage product card",

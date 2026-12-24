@@ -466,20 +466,25 @@ class WebsiteEditingTests(MediaTestMixin, TestCase):
         self.assertEqual(after.index("faq"), before.index("faq") - 1)
 
     def test_custom_section_added_and_builtin_protected(self):
-        r = self.client.post(reverse("dashboard:home_section_add"), {
-            "kind": "custom_text", "admin_title": "Notice", "is_visible": "on", "sort_order": "5", "anchor": "notice",
-            "background_colour": "#F0E6D2", "eyebrow": "News", "heading": "Our new showroom is open", "text": "Come and see us.",
-            "button_text": "Visit", "button_url": "/book-appointment/"})
-        self.assertEqual(r.status_code, 302)
+        self.client.post(reverse("dashboard:home_section_add"), {"kind": "custom_text"})
+        section = HomeSection.objects.get(kind="custom_text")
+
+        def publish(**content):
+            document = self.client.get(reverse("dashboard:home_section_edit", args=[section.pk])).context["editor"]["document"]
+            document["content"].update({f"section:{k}": v for k, v in content.items()})
+            return self.client.post(reverse("dashboard:home_section_draft", args=[section.pk]),
+                                    {"action": "publish", "document": document}, content_type="application/json")
+
+        r = publish(admin_title="Notice", anchor="notice", background_colour="#F0E6D2", eyebrow="News",
+                    heading="Our new showroom is open", text="Come and see us.", button_text="Visit", button_url="/book-appointment/")
+        self.assertEqual(r.status_code, 200)
         page = self.client.get("/")
         self.assertContains(page, "Our new showroom is open")
         self.assertContains(page, "#F0E6D2")
         hero = HomeSection.objects.get(kind="hero")
         self.client.post(reverse("dashboard:home_section_delete", args=[hero.pk]))
         self.assertTrue(HomeSection.objects.filter(kind="hero").exists())
-        r = self.client.post(reverse("dashboard:home_section_add"), {"kind": "custom_text", "sort_order": "1",
-                                                                     "background_colour": "red"})
-        self.assertEqual(r.status_code, 200)  # invalid colour code
+        self.assertEqual(publish(background_colour="red").status_code, 400)  # invalid colour code
 
     def test_system_page_texts_show_on_site(self):
         page = SystemPage.get("shop")

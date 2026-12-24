@@ -1,13 +1,13 @@
-{% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
+{% load original homepage %}{# Markup of your original index.html, kept as it was. Everything here is edited in Dashboard › Homepage management. #}
 <div class="product-grid">
     <div class="product-content">
       <span>{{ home.new_eyebrow }}</span>
       <h1>{{ home.new_title }}</h1>
       <p>{{ home.new_text }}</p>
-      {% if home.new_button_text %}<button type="button" data-href="{{ home.new_button_url }}">{{ home.new_button_text }}</button>{% endif %}
+      {% section_button "button" home.new_button_text home.new_button_url %}
     </div>
    <div class="container2">
-     {% for card in section.row %}{% with p=card.product %}<div class="product-gallery" data-card data-href="{{ card.url }}" data-product="{{ p.pk }}"{% if not section.show_extra_images %} data-few="4"{% endif %} role="link" tabindex="0">
+     {% for card in section.row %}{% with p=card.product %}<div class="product-gallery" data-card data-href="{{ card.url }}" data-product="{{ p.pk }}"{% if not section.show_extra_images %} data-few="4"{% endif %} role="link" tabindex="0"{{ card.mark }}>
         <div class="main-image2">
 
             <img src="{{ card.picture|src }}" class="main-image2" alt="{{ p.name }}" loading="lazy" decoding="async" data-card-image>

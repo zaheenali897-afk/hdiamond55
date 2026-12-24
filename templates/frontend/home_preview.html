@@ -1,0 +1,6 @@
+{% extends 'frontend/home.html' %}
+{# The complete homepage with every draft in it (Dashboard › Homepage management › Preview). Staff only. #}
+{% block title %}Draft preview{% endblock %}
+{% block extra_head %}{{ block.super }}<meta name="robots" content="noindex">
+    <style>.draft-note { position: fixed; bottom: 0; left: 0; z-index: 9999; padding: 8px 14px; background: #1D2B4A; color: #fff; font: 13px/1.4 "Poppins", sans-serif; } .draft-note a { color: #fff; text-decoration: underline; }</style>{% endblock %}
+{% block content %}{{ block.super }}<p class="draft-note">Draft preview: customers don't see this page. <a href="{% url 'dashboard:home_sections' %}">Back to Homepage management</a></p>{% endblock %}

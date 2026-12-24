@@ -1,7 +1,8 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import views, views_catalogue as cat, views_content as content, views_gallery as gallery, views_megamenu as mega
+from . import views, views_catalogue as cat, views_content as content, views_gallery as gallery
+from . import views_homepage as homepage, views_megamenu as mega
 from .views_owner import OwnerEmailView
 
 app_name = "dashboard"
@@ -53,17 +54,24 @@ urlpatterns = [
     path("website/appearance/", views.AppearanceSettingsView.as_view(), name="appearance"),
     path("website/product-page/", views.ProductPageSettingsView.as_view(), name="product_page_settings"),
     path("website/homepage/", views.HomePageEditView.as_view(), name="homepage"),
-    path("website/sections/", content.HomeSectionListView.as_view(), name="home_sections"),
-    path("website/sections/add/", content.HomeSectionFormView.as_view(), name="home_section_add"),
-    path("website/sections/order/", content.HomeSectionOrderView.as_view(), name="home_section_order"),
-    path("website/sections/products/", content.HomeProductPickerView.as_view(), name="home_section_products"),
-    path("website/sections/preview/", content.HomeSectionPreviewView.as_view(http_method_names=["post"]),
-         name="home_section_preview_new"),
-    path("website/sections/<int:pk>/preview/", content.HomeSectionPreviewView.as_view(), name="home_section_preview"),
-    path("website/sections/<int:pk>/edit/", content.HomeSectionFormView.as_view(), name="home_section_edit"),
-    path("website/sections/<int:pk>/delete/", content.HomeSectionDeleteView.as_view(), name="home_section_delete"),
-    path("website/sections/<int:pk>/toggle/", content.HomeSectionToggleView.as_view(), name="home_section_toggle"),
-    path("website/sections/<int:pk>/move/<str:direction>/", content.HomeSectionMoveView.as_view(), name="home_section_move"),
+    path("website/sections/", homepage.HomeSectionListView.as_view(), name="home_sections"),
+    path("website/sections/add/", homepage.HomeSectionAddView.as_view(), name="home_section_add"),
+    path("website/sections/order/", homepage.HomeSectionOrderView.as_view(), name="home_section_order"),
+    path("website/sections/products/", homepage.HomeProductPickerView.as_view(), name="home_section_products"),
+    path("website/sections/reviews/", homepage.HomeReviewPickerView.as_view(), name="home_section_reviews"),
+    path("website/sections/media/", homepage.HomeMediaView.as_view(), name="home_media"),
+    path("website/sections/publish/", homepage.HomePublishAllView.as_view(), name="home_publish_all"),
+    path("website/sections/preview/", homepage.HomePreviewView.as_view(), name="home_preview"),
+    path("website/sections/design/", homepage.HomeEditorView.as_view(), name="home_design"),
+    path("website/sections/design/draft/", homepage.HomeDraftView.as_view(), name="home_design_draft"),
+    path("website/sections/design/preview/", homepage.HomeSectionPreviewView.as_view(), name="home_design_preview"),
+    path("website/sections/<int:pk>/edit/", homepage.HomeEditorView.as_view(), name="home_section_edit"),
+    path("website/sections/<int:pk>/draft/", homepage.HomeDraftView.as_view(), name="home_section_draft"),
+    path("website/sections/<int:pk>/preview/", homepage.HomeSectionPreviewView.as_view(), name="home_section_preview"),
+    path("website/sections/<int:pk>/duplicate/", homepage.HomeSectionDuplicateView.as_view(), name="home_section_duplicate"),
+    path("website/sections/<int:pk>/delete/", homepage.HomeSectionDeleteView.as_view(), name="home_section_delete"),
+    path("website/sections/<int:pk>/toggle/", homepage.HomeSectionToggleView.as_view(), name="home_section_toggle"),
+    path("website/sections/<int:pk>/move/<str:direction>/", homepage.HomeSectionMoveView.as_view(), name="home_section_move"),
     path("website/page-texts/", content.SystemPageListView.as_view(), name="system_pages"),
     path("website/page-texts/<str:key>/", content.SystemPageEditView.as_view(), name="system_page_edit"),
     path("website/pages/", content.PageListView.as_view(), name="page_list"),

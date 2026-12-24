@@ -3,45 +3,41 @@
 {% block head %}<link rel="stylesheet" href="{% static 'css/dashboard-megamenu.css' %}"><link rel="stylesheet" href="{% static 'css/dashboard-homepage.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-    <div><h1>Homepage management</h1><p>Every section of the homepage, in order. Drag a row to move it. Open a product section to choose its products, texts, colours and columns, and preview it before you save.</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a class="btn btn-outline" href="{% url 'home' %}" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> View homepage</a>
-        <a href="{% url 'dashboard:home_section_add' %}" class="btn btn-gold"><i class="fa-solid fa-plus"></i> Add section</a>
+    <div><h1>Homepage management</h1><p>Every section of the homepage, in order. Open one to change its texts, pictures, buttons and design with a live preview.</p></div>
+    <div class="hm-head-actions">
+        <a class="btn btn-outline" href="{% url 'home' %}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> View homepage</a>
+        <a class="btn btn-outline" href="{% url 'dashboard:home_design' %}"><i class="fa-solid fa-palette"></i> Homepage design{% if design_draft %} <span class="badge warn">Draft</span>{% endif %}</a>
+        <a class="btn btn-gold" href="{% url 'dashboard:home_section_add' %}"><i class="fa-solid fa-plus"></i> Add section</a>
     </div>
 </div>
-<div class="card"><div class="table-wrap">
-<table class="table">
-    <thead><tr><th style="width:120px">Order</th><th>Section</th><th class="hide-sm">Edit its content</th><th>Visible</th><th></th></tr></thead>
-    <tbody data-sort="{% url 'dashboard:home_section_order' %}">
+{% if drafts %}<div class="hm-drafts"><span><strong>{{ drafts }} draft{{ drafts|pluralize }}</strong> not published yet.</span>
+    <a class="btn btn-outline btn-sm" href="{% url 'dashboard:home_preview' %}" target="_blank" rel="noopener"><i class="fa-regular fa-eye"></i> Preview homepage with drafts</a>
+    <form method="post" action="{% url 'dashboard:home_publish_all' %}">{% csrf_token %}<button class="btn btn-gold btn-sm" data-confirm="Publish every draft now? Customers will see the changes at once.">Publish all</button></form></div>{% endif %}
+<ol class="hm-list" data-sort="{% url 'dashboard:home_section_order' %}">
     {% for s in sections %}
-    <tr class="section-row {% if not s.is_visible %}hidden-section{% endif %}" id="s{{ s.pk }}" data-id="{{ s.pk }}">
-        <td><div class="order-btns">
-            <span class="mm-handle" title="Drag to reorder" aria-hidden="true"><i class="fa-solid fa-grip-vertical"></i></span>
-            {% if not forloop.first %}<form method="post" action="{% url 'dashboard:home_section_move' s.pk 'up' %}">{% csrf_token %}<button class="icon-btn" title="Move up" aria-label="Move up"><i class="fa-solid fa-arrow-up"></i></button></form>{% endif %}
-            {% if not forloop.last %}<form method="post" action="{% url 'dashboard:home_section_move' s.pk 'down' %}">{% csrf_token %}<button class="icon-btn" title="Move down" aria-label="Move down"><i class="fa-solid fa-arrow-down"></i></button></form>{% endif %}
-        </div></td>
-        <td><a href="{% url 'dashboard:home_section_edit' s.pk %}"><strong>{{ s }}</strong></a>
-            <br><small class="muted">{% if s.is_builtin %}Original section{% else %}Custom section · {{ s.get_kind_display }}{% endif %}{% if s.shows_products %} · {% if s.card_count %}{{ s.card_count }} card{{ s.card_count|pluralize }} chosen{% else %}filled automatically{% endif %}{% endif %}{% if s.background_colour or s.background_image %} · custom background{% endif %}</small></td>
-        <td class="hide-sm" style="font-size:13px">
-            {% if s.shows_products %}<a href="{% url 'dashboard:home_section_edit' s.pk %}">Texts, products &amp; layout</a>
-            {% elif s.is_builtin %}
-                {% if s.help_texts %}<a href="{% url 'dashboard:homepage' %}">Texts &amp; images</a>{% endif %}
-                {% if s.help_texts and s.help_cards %} · {% endif %}
-                {% if s.help_cards %}<a href="{% url 'dashboard:resource_list' 'sections' %}?section={{ s.help_cards }}">Cards</a>{% endif %}
-                {% if s.kind == 'shapes' %} · <a href="{% url 'dashboard:diamond_shapes' %}">Diamond shapes</a>{% elif s.kind == 'faq' %} · <a href="{% url 'dashboard:resource_list' 'faqs' %}">FAQs</a>{% elif s.kind == 'categories' %}<a href="{% url 'dashboard:resource_list' 'categories' %}">Categories</a>{% elif s.kind == 'testimonials' %}<a href="{% url 'dashboard:review_list' %}?status=approved">Approved reviews</a>{% endif %}
-            {% else %}<a href="{% url 'dashboard:home_section_edit' s.pk %}">Edit section</a>{% if s.kind == 'custom_gallery' %} · {{ s.images.all|length }} image{{ s.images.all|length|pluralize }}{% endif %}{% endif %}
-        </td>
-        <td><form method="post" action="{% url 'dashboard:home_section_toggle' s.pk %}">{% csrf_token %}<button class="toggle-pill badge {% if s.is_visible %}green{% endif %}" title="Click to switch">{% if s.is_visible %}Shown{% else %}Hidden{% endif %}</button></form></td>
-        <td><div class="actions">
-            <a class="icon-btn" href="{% url 'dashboard:home_section_preview' s.pk %}" target="_blank" rel="noopener" title="Preview{% if not s.is_visible %} (hidden from customers){% endif %}" aria-label="Preview {{ s }}"><i class="fa-regular fa-eye"></i></a>
-            <a class="icon-btn" href="{% url 'dashboard:home_section_edit' s.pk %}" title="Settings"><i class="fa-regular fa-pen-to-square"></i></a>
-            {% if not s.is_builtin %}<a class="icon-btn danger" href="{% url 'dashboard:home_section_delete' s.pk %}" title="Delete"><i class="fa-regular fa-trash-can"></i></a>{% endif %}
-        </div></td>
-    </tr>
+    <li class="hm-row{% if not s.is_visible or s.is_draft %} is-hidden{% endif %}" id="s{{ s.pk }}" data-id="{{ s.pk }}">
+        <span class="mm-handle" title="Drag to reorder" aria-hidden="true"><i class="fa-solid fa-grip-vertical"></i></span>
+        <div class="order-btns">
+            <form method="post" action="{% url 'dashboard:home_section_move' s.pk 'up' %}">{% csrf_token %}<button class="icon-btn" title="Move up" aria-label="Move {{ s }} up"><i class="fa-solid fa-chevron-up"></i></button></form>
+            <form method="post" action="{% url 'dashboard:home_section_move' s.pk 'down' %}">{% csrf_token %}<button class="icon-btn" title="Move down" aria-label="Move {{ s }} down"><i class="fa-solid fa-chevron-down"></i></button></form>
+        </div>
+        <a class="hm-thumb" href="{% url 'dashboard:home_section_edit' s.pk %}" tabindex="-1" aria-hidden="true">{% if s.thumb %}<img src="{{ s.thumb }}" alt="" loading="lazy">{% else %}<i class="fa-solid {{ s.icon }}"></i>{% endif %}</a>
+        <div class="hm-name"><a href="{% url 'dashboard:home_section_edit' s.pk %}"><strong>{{ s }}</strong></a>
+            <small>{% if s.is_builtin %}Original section{% else %}{{ s.type_label }}{% endif %}</small></div>
+        <div class="hm-status">
+            {% if s.is_draft %}<span class="badge warn">New, not published</span>
+            {% else %}{% if s.has_draft %}<span class="badge warn">Draft</span>{% endif %}
+            <form method="post" action="{% url 'dashboard:home_section_toggle' s.pk %}">{% csrf_token %}<button class="toggle-pill badge {% if s.is_visible %}green{% endif %}" title="Click to {% if s.is_visible %}hide{% else %}show{% endif %} (at once)">{% if s.is_visible %}Shown{% else %}Hidden{% endif %}</button></form>{% endif %}
+        </div>
+        <div class="hm-actions">
+            <a class="btn btn-outline btn-sm" href="{% url 'dashboard:home_section_edit' s.pk %}"><i class="fa-regular fa-pen-to-square"></i> Edit</a>
+            <a class="icon-btn" href="{% url 'dashboard:home_section_preview' s.pk %}" target="_blank" rel="noopener" title="Preview" aria-label="Preview {{ s }}"><i class="fa-regular fa-eye"></i></a>
+            {% if not s.is_builtin %}<form method="post" action="{% url 'dashboard:home_section_duplicate' s.pk %}">{% csrf_token %}<button class="icon-btn" title="Duplicate" aria-label="Duplicate {{ s }}"><i class="fa-regular fa-copy"></i></button></form>
+            <a class="icon-btn danger" href="{% url 'dashboard:home_section_delete' s.pk %}" title="Delete" aria-label="Delete {{ s }}"><i class="fa-regular fa-trash-can"></i></a>{% endif %}
+        </div>
+    </li>
     {% endfor %}
-    </tbody>
-</table>
-</div></div>
-<p class="muted" style="margin-top:12px;font-size:13px">Original sections keep their original design and animations. Their texts and images are edited under <a href="{% url 'dashboard:homepage' %}">Homepage settings</a> and <a href="{% url 'dashboard:resource_list' 'sections' %}">Homepage cards</a>; they can be hidden but not deleted. Sections you add can be deleted.</p>
+</ol>
+<p class="muted hm-foot">Order and Shown/Hidden work at once. Everything in the editor is a draft until you publish it. Original sections can be hidden but not deleted.</p>
 {% endblock %}
 {% block scripts %}<script src="{% static 'js/dashboard-megamenu.js' %}" data-csrf="{{ csrf_token }}"></script>{% endblock %}

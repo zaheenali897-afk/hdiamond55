@@ -1,0 +1,55 @@
+{% extends 'dashboard/base.html' %}{% load static homepage %}
+{% block title %}{{ title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/dashboard-homepage.css' %}"><link rel="stylesheet" href="{% static 'css/dashboard-editor.css' %}">{% endblock %}
+{% block content %}
+<div class="ed" id="editor">
+    <header class="ed-bar">
+        <a class="icon-btn" href="{% url 'dashboard:home_sections' %}{% if section %}#s{{ section.pk }}{% endif %}" title="Back to Homepage management" aria-label="Back to Homepage management"><i class="fa-solid fa-arrow-left"></i></a>
+        <div class="ed-title"><h1>{{ title }}</h1>
+            <small>{% if section %}{% if section.is_builtin %}Original section{% else %}{{ kind.label }}{% endif %}{% if section.is_draft %} · <b>New: not on the website yet</b>{% endif %} · {% endif %}<span id="edState" role="status" data-saved="{% if draft %}Draft from {{ draft.updated_at|timesince }} ago, not published{% else %}Same as the live version{% endif %}"></span></small></div>
+        {% if section and not section.is_draft %}<label class="ed-visible" title="Works at once, without publishing"><input type="checkbox" id="edVisible" data-url="{% url 'dashboard:home_section_toggle' section.pk %}"{% if section.is_visible %} checked{% endif %}><span>Shown on the homepage</span></label>{% endif %}
+        <div class="ed-actions">
+            <a class="btn btn-outline btn-sm" href="{% url 'dashboard:home_preview' %}" target="_blank" rel="noopener" title="The complete homepage with your saved drafts, in a new tab"><i class="fa-regular fa-eye"></i> Preview draft</a>
+            <details class="ed-history"><summary class="btn btn-outline btn-sm"><i class="fa-solid fa-clock-rotate-left"></i> Earlier versions</summary>
+                <div>{% for r in revisions %}
+                    <p><span>{{ r.created_at|date:"j M Y, H:i" }}{% if r.note %} · {{ r.note }}{% endif %}<small>{{ r.created_by|default:"" }}</small></span>
+                        {% if r.is_live %}<em>Live now</em>{% else %}<button type="button" class="btn btn-outline btn-sm" data-restore="{{ r.pk }}" data-confirm="Load this earlier version as your draft? It replaces your present draft. Customers see it only after you publish.">Restore</button>{% endif %}</p>
+                    {% empty %}<p>Every version you publish is kept here ({% if section %}for this section{% else %}for the homepage design{% endif %}).</p>{% endfor %}</div></details>
+            <button type="button" class="btn btn-outline btn-sm" id="edDiscard" data-confirm="Discard the draft and all unsaved changes of this page? The live version stays as it is."{% if not draft or section.is_draft %} disabled{% endif %}>Discard draft</button>
+            <button type="button" class="btn btn-sm" id="edSave" disabled><i class="fa-regular fa-floppy-disk"></i> Save draft</button>
+            <button type="button" class="btn btn-gold btn-sm" id="edPublish" data-confirm="Publish now? Customers will see this version at once."><i class="fa-solid fa-upload"></i> Publish</button>
+        </div>
+    </header>
+    <div class="ed-alert" id="edAlert" role="alert" hidden></div>
+    {% if stale %}<div class="ed-alert is-error"><span>The live version was changed after this draft was started (for example under Homepage settings). Publishing the draft replaces those changes. Discard the draft to continue with the live version.</span></div>{% endif %}
+    <nav class="ed-tabs" aria-label="Editor"><button type="button" data-tab-to="edit" aria-pressed="true">Edit</button><button type="button" data-tab-to="preview" aria-pressed="false">Preview</button></nav>
+    <div class="ed-main">
+        <div class="ed-controls">
+            {% if section.kind == 'shapes' %}<p class="ed-intro">New shapes are added under <a href="{% url 'dashboard:diamond_shapes' %}">Diamond shapes</a>; here you change how they look on the homepage.</p>
+            {% elif section.kind == 'testimonials' or section.kind == 'custom_testimonials' %}<p class="ed-intro">Only <a href="{% url 'dashboard:review_list' %}?status=approved">approved reviews</a> are shown, in the customers' own words.</p>
+            {% elif section.kind == 'faq' %}<p class="ed-intro">These questions are also on the FAQ page.</p>
+            {% elif section.kind == 'categories' %}<p class="ed-intro">Categories are managed under <a href="{% url 'dashboard:resource_list' 'categories' %}">Categories</a>.</p>
+            {% elif not section %}<p class="ed-intro">For every section at once. A section's own settings win. For your own CSS on the whole page use <a href="{% url 'dashboard:css_list' %}">Custom CSS</a>.</p>{% endif %}
+            <div id="edPanels"></div>
+        </div>
+        <div class="ed-preview">
+            <div class="ed-preview-bar">
+                <div class="ed-devices" role="group" aria-label="Screen">
+                    <button type="button" data-device="d" aria-pressed="true"><i class="fa-solid fa-desktop"></i><span>Computer</span></button>
+                    <button type="button" data-device="t" aria-pressed="false"><i class="fa-solid fa-tablet-screen-button"></i><span>Tablet</span></button>
+                    <button type="button" data-device="m" aria-pressed="false"><i class="fa-solid fa-mobile-screen"></i><span>Phone</span></button>
+                </div>
+                {% if section %}<label class="ed-whole"><input type="checkbox" id="edWhole"> In the whole homepage</label>{% endif %}
+                <small id="edBusy" role="status" hidden>Updating…</small><small id="edHidden" hidden>Hidden on this screen</small>
+                <small class="ed-hint">Click something in the preview to edit it. Nothing here is live until you publish.</small>
+            </div>
+            <div class="ed-stage" id="edStage"><iframe title="Preview"></iframe></div>
+        </div>
+    </div>
+</div>
+<form id="editorCsrf" hidden>{% csrf_token %}</form>
+<datalist id="edLinks">{% for url, name in editor.links %}<option value="{{ url }}">{{ name }}</option>{% endfor %}</datalist>
+{% for name, label in editor.lineIcons %}<template id="icon-{{ name }}">{% home_icon name %}</template>{% endfor %}
+{{ editor|json_script:"editorData" }}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/home-editor.js' %}"></script>{% endblock %}

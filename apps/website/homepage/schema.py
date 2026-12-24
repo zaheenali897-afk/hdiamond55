@@ -1,0 +1,598 @@
+"""What can be edited in each homepage section. This is the only place that knows it: the editor's form, the checks when
+saving (documents.py) and the CSS (styles.py) are all made from these definitions.
+
+A section has ELEMENTS (heading, picture, button…), each with
+- content fields: where a value is stored is written in front of its name:
+      home:hero_heading   a field of HomePage (the texts of the original sections)
+      section:heading     a field of HomeSection (sections you add, and settings such as the background)
+      extras:image_alt    HomeSection.extras, for everything that has no field of its own
+- a design kind (text, picture, button, card…): the controls of STYLE, applied to its CSS selector.
+
+ITEMS are the repeated parts: cards, products, questions. Each can have its own design too.
+"""
+from dataclasses import dataclass
+
+from ..models import FAQ, HomePage, HomeSection
+
+# Fonts that the website loads itself.
+FONTS = {
+    "montserrat": ("Montserrat", "'Montserrat', sans-serif"),
+    "garamond": ("EB Garamond", "'EB Garamond', Georgia, serif"),
+    "playfair": ("Playfair Display", "'Playfair Display', Georgia, serif"),
+    "georgia": ("Georgia", "Georgia, 'Times New Roman', serif"),
+    "poppins": ("Poppins", "'Poppins', sans-serif"),
+    "roboto": ("Roboto", "'Roboto', sans-serif"),
+}
+LINE_ICONS = {"line-return": "Returns", "line-shield": "Shield", "line-medal": "Medal", "line-truck": "Delivery",
+              "line-heart": "Heart", "line-resize": "Resize", "line-gift": "Gift", "line-diamond": "Diamond"}
+ICONS = {
+    "fa-regular fa-calendar-days": "Calendar", "fa-solid fa-arrow-right": "Arrow", "fa-regular fa-gem": "Gem",
+    "fa-solid fa-ring": "Ring", "fa-regular fa-heart": "Heart (outline)", "fa-regular fa-star": "Star",
+    "fa-solid fa-location-dot": "Location", "fa-solid fa-phone": "Phone", "fa-regular fa-envelope": "Envelope",
+    "fa-brands fa-whatsapp": "WhatsApp", "fa-solid fa-bag-shopping": "Shopping bag", "fa-solid fa-truck-fast": "Fast delivery",
+    "fa-solid fa-award": "Award", "fa-solid fa-certificate": "Certificate", "fa-solid fa-shield-halved": "Shield (solid)",
+    "fa-solid fa-hammer": "Hammer", "fa-solid fa-pen-ruler": "Design", "fa-regular fa-comments": "Talk",
+    "fa-solid fa-magnifying-glass": "Magnifying glass", "fa-regular fa-clock": "Clock", "fa-solid fa-gift": "Gift (solid)",
+}
+
+
+# --------------------------------------------------------------------------
+# Design controls. (name, label, type, options). "dev": True = its own value for computers, tablets and phones.
+# --------------------------------------------------------------------------
+def _num(name, label, lo, hi, unit="px", step=1, dev=False, **more):
+    return {"name": name, "label": label, "type": "number", "min": lo, "max": hi, "unit": unit, "step": step, "dev": dev, **more}
+
+
+def _pick(name, label, choices, dev=False, **more):
+    return {"name": name, "label": label, "type": "select", "choices": choices, "dev": dev, **more}
+
+
+def _colour(name, label, **more):
+    return {"name": name, "label": label, "type": "colour", "dev": False, **more}
+
+
+def _switch(name, label, **more):
+    return {"name": name, "label": label, "type": "bool", "dev": False, **more}
+
+
+WEIGHTS = [(str(w), n) for w, n in ((300, "Light"), (400, "Normal"), (500, "Medium"), (600, "Semi-bold"), (700, "Bold"), (800, "Extra bold"))]
+ALIGN = [("left", "Left"), ("center", "Centre"), ("right", "Right")]
+SHADOWS = [("none", "No shadow"), ("soft", "Soft"), ("medium", "Medium"), ("strong", "Strong")]
+
+STYLE = {
+    "text": [
+        _pick("font", "Font", [(k, v[0]) for k, v in FONTS.items()]),
+        _num("size", "Size", 8, 120, dev=True),
+        _pick("weight", "Weight", WEIGHTS),
+        _colour("colour", "Colour"),
+        _num("line", "Line height", 0.8, 3, "×", 0.05),
+        _num("letter", "Letter spacing", -3, 20, step=0.1),
+        _pick("align", "Alignment", ALIGN, dev=True),
+        _pick("case", "Letters", [("none", "As typed"), ("uppercase", "CAPITALS"), ("capitalize", "Each Word Capitalised")]),
+        _pick("italic", "Slant", [("normal", "Upright"), ("italic", "Italic")]),
+        _num("gap_after", "Space below", 0, 120, dev=True),
+    ],
+    "picture": [
+        _num("width", "Width", 5, 100, "%", dev=True),
+        _num("height", "Height", 40, 1000, dev=True),
+        _pick("fit", "Picture size", [("cover", "Fill the space (may crop)"), ("contain", "Show the whole picture"), ("fill", "Stretch")]),
+        {"name": "focus", "label": "Focal point", "type": "focus", "dev": False,
+         "help": "The part of the picture that stays in view when it is cropped."},
+        _num("radius", "Rounded corners", 0, 300),
+        _num("opacity", "Opacity", 5, 100, "%"),
+        _pick("hover", "Mouse over", [("none", "No effect"), ("zoom", "Zoom in"), ("fade", "Fade slightly"), ("bright", "Brighten")]),
+    ],
+    "icon": [
+        _num("size", "Size", 12, 200, dev=True),
+        _colour("colour", "Colour"),
+    ],
+    "button": [
+        _colour("bg", "Background"), _colour("colour", "Text colour"),
+        _colour("hover_bg", "Background on mouse over"), _colour("hover_colour", "Text on mouse over"),
+        _colour("border_colour", "Border colour"), _num("border", "Border width", 0, 10),
+        _num("radius", "Rounded corners", 0, 60),
+        _pick("font", "Font", [(k, v[0]) for k, v in FONTS.items()]),
+        _num("size", "Text size", 8, 40, dev=True), _pick("weight", "Text weight", WEIGHTS),
+        _num("pad_y", "Space above and below the text", 0, 40, dev=True), _num("pad_x", "Space beside the text", 0, 100, dev=True),
+        _num("width", "Width", 60, 700, dev=True), _num("height", "Height", 24, 120, dev=True),
+        _pick("align", "Position", [*ALIGN, ("full", "Full width")], dev=True),
+        _pick("hover", "Mouse-over animation", [("none", "No effect"), ("lift", "Lift"), ("grow", "Grow"), ("shine", "Soft shadow")]),
+    ],
+    "card": [
+        _colour("bg", "Background"), _colour("border_colour", "Border colour"), _num("border", "Border width", 0, 12),
+        _num("radius", "Rounded corners", 0, 80), _num("pad", "Inner spacing", 0, 80, dev=True),
+        _pick("shadow", "Shadow", SHADOWS), _num("opacity", "Opacity", 5, 100, "%"),
+        _pick("hover", "Mouse over", [("none", "No effect"), ("lift", "Lift"), ("shadow", "Shadow")]),
+    ],
+    "grid": [_num("columns", "Columns", 1, 10, "", dev=True), _num("gap", "Space between", 0, 100, dev=True)],
+    "strip": [_num("gap", "Space between", 0, 100, dev=True)],
+    "overlay": [_colour("overlay", "Overlay colour"), _num("overlay_opacity", "Overlay strength", 0, 100, "%")],
+    "columns": [
+        _pick("layout", "Arrangement", [("row", "Side by side"), ("reverse", "Side by side, swapped"),
+                                        ("column", "Under each other"), ("column-reverse", "Under each other, swapped")], dev=True),
+        _num("gap", "Space between", 0, 160, dev=True),
+        _pick("valign", "Vertical position", [("flex-start", "Top"), ("center", "Middle"), ("flex-end", "Bottom")], dev=True),
+    ],
+    "section": [
+        _pick("bg_position", "Background picture: position", [
+            ("center", "Middle"), ("top", "Top"), ("bottom", "Bottom"), ("left", "Left"), ("right", "Right")], group="Background"),
+        _pick("bg_size", "Background picture: size", [("cover", "Fill the section"), ("contain", "Whole picture"), ("auto", "Original size")], group="Background"),
+        _pick("bg_repeat", "Background picture: repeat", [("no-repeat", "Don't repeat"), ("repeat", "Repeat"), ("repeat-x", "Across"), ("repeat-y", "Down")], group="Background"),
+        _colour("overlay", "Background overlay colour", group="Background"),
+        _num("overlay_opacity", "Overlay strength", 0, 100, "%", group="Background"),
+        _pick("align", "Text alignment of the whole section", ALIGN, dev=True, group="Size and spacing"),
+        _num("section_width", "Section width (at most)", 320, 2400, group="Size and spacing"),
+        _num("content_width", "Content width (at most)", 280, 2000, group="Size and spacing"),
+        _num("height", "Height", 60, 1600, dev=True, group="Size and spacing"),
+        _num("min_height", "Minimum height", 0, 1600, dev=True, group="Size and spacing"),
+        _num("pad_top", "Space inside, top", 0, 300, dev=True, group="Size and spacing"),
+        _num("pad_bottom", "Space inside, bottom", 0, 300, dev=True, group="Size and spacing"),
+        _num("pad_left", "Space inside, left", 0, 300, dev=True, group="Size and spacing"),
+        _num("pad_right", "Space inside, right", 0, 300, dev=True, group="Size and spacing"),
+        _num("margin_top", "Extra space above", 0, 300, dev=True, group="Size and spacing"),
+        _num("margin_bottom", "Extra space below", 0, 300, dev=True, group="Size and spacing"),
+        _colour("border_colour", "Border colour", group="Border and effects"), _num("border", "Border width", 0, 30, group="Border and effects"),
+        _num("radius", "Rounded corners", 0, 120, group="Border and effects"), _pick("shadow", "Shadow", SHADOWS, group="Border and effects"),
+        _num("opacity", "Opacity", 5, 100, "%", group="Border and effects"),
+        _pick("animation", "Animation when it comes into view", [
+            ("none", "No animation"), ("fade", "Fade in"), ("up", "Slide up"), ("left", "Slide in from the left"),
+            ("right", "Slide in from the right"), ("zoom", "Zoom in")], group="Border and effects",
+            help="“Original” keeps the website's own animation."),
+        _switch("hide_d", "Hide on computers", group="Show on"), _switch("hide_t", "Hide on tablets", group="Show on"),
+        _switch("hide_m", "Hide on phones", group="Show on"),
+    ],
+}
+
+
+# --------------------------------------------------------------------------
+# Content fields and elements
+# --------------------------------------------------------------------------
+@dataclass(frozen=True)
+class Field:
+    store: str            # "home:…", "section:…", "extras:…"; for items "row:…" or "extras:…"
+    label: str
+    type: str = "text"    # text, textarea, url, bool, select, number, colour, image, icon, slug, classes, css, product
+    required: bool = False
+    max: int = 0          # longest text; 0 = the database field's own limit
+    choices: tuple = ()
+    help: str = ""
+    min: int = 0
+    default: object = None
+
+    @property
+    def place(self):
+        return self.store.split(":")[0]
+
+    @property
+    def name(self):
+        return self.store.split(":")[1]
+
+
+@dataclass(frozen=True)
+class Element:
+    key: str
+    label: str
+    style: str = ""        # a kind of STYLE; "" = content only
+    selector: str = ""     # inside the section; for items: inside the card
+    fields: tuple = ()
+    inline: bool = False   # an inline element of the original markup: needs display:block before it can be aligned
+    background: bool = False   # the picture is a CSS background, not an <img>
+    group: str = ""        # selector of the box that positions a button
+    display: str = ""      # what the original markup uses for `columns`
+    help: str = ""
+
+
+@dataclass(frozen=True)
+class Items:
+    source: str            # cards, faqs, gallery, products, json, shapes, categories, reviews
+    label: str             # "Cards"
+    singular: str
+    card: str              # selector of one item
+    fields: tuple = ()
+    elements: tuple = ()   # design of each item; also offered for all items together
+    grid: str = ""
+    grid_style: str = "grid"
+    limit: int = 40
+    help: str = ""
+
+
+@dataclass(frozen=True)
+class Kind:
+    label: str
+    icon: str
+    elements: tuple = ()
+    items: Items = None
+    main: str = ""              # the box that has the section's height
+    top: str = ""               # the boxes with the space inside; "" = the section itself
+    bottom: str = ""
+    sides: str = ""
+    clear: str = ""             # inner boxes with a background of their own, see-through when the section has one
+    base: str = "transparent"   # background of the original section
+    settings: tuple = ()        # more fields of the “Section” panel
+    description: str = ""
+
+
+def words(store, label, selector="", key="", required=False, long=False, inline=False, style="text", help=""):
+    return Element(key or store.split(":")[1].split("_")[-1], label, style, selector,
+                   (Field(store, "Text", "textarea" if long else "text", required=required, help=help),), inline=inline)
+
+
+def button(key, label, text, url, selector, group="", required=False, icon=""):
+    return Element(key, label, "button", selector, (
+        Field(text, "Button text", required=required, help="" if required else "Empty = no button."),
+        Field(url, "Opens", "url"),
+        Field(f"extras:{key}_new_tab", "Open in a new tab", "bool"),
+        Field(f"extras:{key}_icon", "Icon", "icon", default=icon)), group=group)
+
+
+def picture(store, label, selector, key="image", background=False, required=False):
+    return Element(key, label, "picture", selector, (
+        Field(store, "Picture", "image", required=required),
+        Field(f"extras:{key}_mobile", "Other picture on phones", "image", help="Optional. Shown on phones instead of the picture above."),
+        Field(f"extras:{key}_alt", "Description (alt text)", max=200, help="For search engines and people who can't see the picture.")),
+        background=background)
+
+
+ITEM_BUTTON = (
+    Field("row:button_text", "Button text", max=60, help="Empty = no button."), Field("row:url", "Opens", "url", max=200),
+    Field("extras:new_tab", "Open in a new tab", "bool"), Field("extras:button_icon", "Button icon", "icon"))
+ITEM_PICTURE = (
+    Field("row:image", "Picture", "image"), Field("extras:image_mobile", "Other picture on phones", "image"),
+    Field("extras:alt", "Description (alt text)", max=200))
+ACTIVE = Field("row:is_active", "Shown", "bool", default=True)
+ITEM_ICON = (
+    Field("extras:icon_type", "Icon or picture", "select", choices=(("", "Icon"), ("image", "My own picture"), ("none", "None"))),
+    Field("row:icon", "Icon", "icon", max=60), Field("row:image", "Own picture", "image", help="Used with “My own picture”."))
+
+CARD_OPTIONS = tuple(Field(f"section:{name}", label, "bool", default=True) for name, label in (
+    ("show_title", "Product title"), ("show_price", "Price"), ("show_wishlist", "Wishlist heart"),
+    ("show_swatches", "Metal colour selector"), ("show_thumbs", "Gallery thumbnails"),
+    ("show_extra_images", "All photos of the colour (off: the first four)"), ("show_badge", "Badge (Sale / New)"),
+    ("hover_effect", "Photo enlarges on mouse over")))
+COLUMNS = (
+    Field("section:columns_desktop", "Columns on computers", "select", choices=(("", "Original"), *((str(n), str(n)) for n in range(1, 7)))),
+    Field("section:columns_tablet", "Columns on tablets", "select", choices=(("", "Original"), *((str(n), str(n)) for n in range(1, 5)))),
+    Field("section:columns_mobile", "Columns on phones", "select", choices=(("", "Original"), ("1", "1"), ("2", "2"))))
+
+
+def product_items(card, photo, title, price):
+    return Items("products", "Products", "product", card, (
+        Field("row:product", "Product", "product", required=True), ACTIVE,
+        Field("row:image", "Own photo for this card", "image", help="Empty = the product's photo."),
+        Field("row:text", "Own text", max=300, help="Empty = the product's short description."),
+        Field("row:swatch_colours", "Colour dots", max=200, help="Metal colours in order, separated by commas. Empty = the product's colours.")),
+        elements=(Element("card", "Card", "card"), Element("photo", "Photo", "picture", photo),
+                  Element("title", "Product title", "text", title), Element("price", "Price", "text", price)),
+        limit=48, help="Names, prices and photos come from your products, so they are always up to date.")
+
+
+def row_settings(prefix):
+    return (Field(f"home:{prefix}_limit", "Number of products shown", "number", min=1, max=24),
+            Field(f"home:{prefix}_category", "Category", "category",
+                  help="Used only while no products are chosen: products of this category instead of the ticked ones."))
+
+
+CUSTOM_TEXTS = (
+    words("section:eyebrow", "Small text", ".cs-eyebrow, .cb-eyebrow"), words("section:heading", "Heading", ".cs-heading"),
+    words("section:text", "Text", ".cs-text", long=True, help="Leave a blank line between paragraphs."),
+    button("button", "Button", "section:button_text", "section:button_url", ".cs-button", ".cs-actions"))
+BANNER_TEXTS = (*CUSTOM_TEXTS[:3], button("button", "Button", "section:button_text", "section:button_url", ".cta"))
+REVIEW_SETTINGS = (
+    Field("extras:limit", "Number of reviews shown", "number", min=1, max=12, default=3),
+    Field("extras:min_rating", "Only reviews with at least", "select", default="",
+          choices=(("", "Any rating"), ("5", "5 stars"), ("4", "4 stars"), ("3", "3 stars"))))
+REVIEW_ITEMS = Items("reviews", "Chosen reviews", "review", ".ht-card", (Field("row:review", "Review", "review", required=True),),
+                     elements=(Element("card", "Card", "card"), Element("stars", "Stars", "text", ".ht-stars"),
+                               Element("title", "Title", "text", "h3"), Element("text", "Review", "text", "blockquote"),
+                               Element("name", "Name", "text", "figcaption")), grid=".ht-grid", limit=12,
+                     help="Only approved reviews can be chosen, and their words can't be changed here. Nothing chosen = the newest ones.")
+QUESTION = (Field("row:question", "Question", required=True, max=200), Field("row:answer", "Answer", "textarea", required=True))
+
+KINDS = {
+    "hero": Kind("Hero banner", "fa-panorama", (
+        words("home:hero_eyebrow", "Small text", ".hero-content > p"),
+        words("home:hero_heading", "Heading, first line", ".hero-content > h1", required=True,
+              help="A small word at the end (in, of, the …) is shown at the start of the second line."),
+        words("home:hero_heading_italic", "Heading, second line", ".hero-content > h2", key="heading2"),
+        words("home:hero_text", "Description", ".hero-content > span", long=True, inline=True),
+        picture("home:hero_image", "Picture", ".hero-image", background=True),
+        Element("overlay", "Picture overlay", "overlay", ".hero-image"),
+        button("button1", "First button", "home:hero_button1_text", "home:hero_button1_url",
+               ".hero-content-box > button:not(.button2)", ".hero-content-box"),
+        button("button2", "Second button", "home:hero_button2_text", "home:hero_button2_url",
+               ".hero-content-box > .button2", ".hero-content-box", icon="fa-regular fa-calendar-days"),
+        Element("content", "Text box", "card", ".hero-content"),
+        Element("layout", "Arrangement", "columns", ".hero-section")),
+        main=".hero-section", top=".hero-content", bottom=".hero-content", sides=".hero-section", clear=".hero-section", base="var(--cream)",
+        description="Large picture with a heading and two buttons."),
+    "features": Kind("Feature strip (icons)", "fa-icons", items=Items(
+        "cards", "Features", "feature", ".feature-box", (
+            Field("row:title", "Heading", required=True, max=120), Field("row:text", "Description", "textarea", help="Shown when “Show descriptions” is on."),
+            *ITEM_ICON, Field("row:url", "Opens (optional)", "url", max=200), ACTIVE),
+        elements=(Element("card", "Box", "card"), Element("icon", "Icon", "icon", ".benefit-icon, > i, .feature-icon"),
+                  Element("title", "Heading", "text", "> p"), Element("text", "Description", "text", ".feature-text")),
+        grid=".features"), settings=(Field("extras:show_text", "Show descriptions", "bool"),),
+        main=".features", top=".features", bottom=".features", sides=".features", description="A row of icons with short texts."),
+    "begin": Kind("Three ways to begin", "fa-signs-post", (
+        words("home:begin_eyebrow", "Small text", ".blogs > p"), words("home:begin_title", "Heading", ".blogs > h2", key="heading", required=True)),
+        Items("cards", "Cards", "card", ".box1", (
+            *ITEM_PICTURE, Field("row:title", "Heading", required=True, max=120), Field("row:text", "Description", "textarea"), *ITEM_BUTTON, ACTIVE),
+            elements=(Element("card", "Card", "card"), Element("image", "Picture", "picture", "img.image-box"), Element("title", "Heading", "text", "> h1"),
+                      Element("text", "Description", "text", "> span"), Element("button", "Button", "button", "> button")),
+            grid=".blogs-box"),
+        main=".blogs-box", top=".blogs", bottom=".blogs-box", sides=".blogs-box", clear=".blogs, .blogs-box", base="var(--cream)",
+        description="Cards with a picture, text and button."),
+    "make": Kind("What we make", "fa-hands", (
+        words("home:make_title", "Heading", ".made > h2", key="heading", required=True), words("home:make_subtitle", "Text", ".made > p", key="text")),
+        Items("cards", "Cards", "card", ".made-box2", (
+            *ITEM_PICTURE, Field("row:title", "Heading", required=True, max=120), Field("row:text", "Description", "textarea"),
+            Field("row:url", "Opens", "url", max=200), Field("extras:new_tab", "Open in a new tab", "bool"), ACTIVE),
+            elements=(Element("card", "Card", "card"), Element("image", "Picture", "picture", "img.image-box2"),
+                      Element("title", "Heading", "text", "> h1"), Element("text", "Description", "text", "> span")), grid=".made-box"),
+        main=".made-box", top=".made", bottom=".made-box", sides=".made-box", clear=".made, .made-box", base="var(--cream)",
+        description="Smaller cards that open a page."),
+    "styles": Kind("Ring styles grid", "fa-ring", (
+        words("home:styles_title", "Heading", ".grid-p > h1", key="heading", required=True), words("home:styles_subtitle", "Text", ".grid-p > p", key="text")),
+        Items("cards", "Ring styles", "style", ".ring", (
+            *ITEM_PICTURE, Field("row:title", "Name", required=True, max=120), Field("row:text", "Description", "textarea", help="Shown when “Show descriptions” is on."),
+            Field("row:url", "Opens", "url", max=200), Field("extras:new_tab", "Open in a new tab", "bool"), ACTIVE),
+            elements=(Element("card", "Box", "card"), Element("image", "Picture", "picture", "img.ring-image"),
+                      Element("title", "Name", "text", "> p"), Element("text", "Description", "text", ".ring-text")), grid=".GRID"),
+        settings=(Field("extras:show_text", "Show descriptions", "bool"),),
+        main=".GRID", top=".grid-p > h1", bottom=".GRID", sides=".GRID", clear=".grid-p > h1, .grid-p > p, .ring-grid, .ring > p", base="#FFFFFF",
+        description="Grid of ring pictures with a name."),
+    "shapes": Kind("Diamond shapes strip", "fa-diamond", (
+        words("home:shapes_title", "Heading", ".shapeh1 > h1", key="heading", required=True),),
+        Items("shapes", "Shapes", "shape", ".shape-box", (
+            Field("row:image", "Picture", "image", help="Empty = the picture of the diamond shape."),
+            Field("row:title", "Name", max=60, help="Empty = the name of the diamond shape."),
+            Field("row:text", "Description", max=200), Field("row:url", "Opens", "url", max=200, help="Empty = the shop, filtered by this shape."), ACTIVE),
+            elements=(Element("card", "Box", "card"), Element("image", "Picture", "picture", "img.shape-image"),
+                      Element("title", "Name", "text", "> p"), Element("text", "Description", "text", ".shape-text")),
+            grid=".shape", grid_style="strip",
+            help="Changes here are for this strip only. The shop filter and your products keep the shapes of Catalogue › Diamond shapes."),
+        main=".shape", top=".shapeh1", bottom=".shape", sides=".shape", clear=".shapeh1, .shape", base="var(--navy)",
+        description="Your diamond shapes in one line."),
+    "favourites": Kind("Engagement favourites", "fa-heart", (
+        words("home:favourites_eyebrow", "Small text", ".short-content > p"),
+        words("home:favourites_title", "Heading", ".short-content > h1", key="heading", required=True),
+        words("home:favourites_text", "Text", ".short-content > span", inline=True),
+        button("button", "Button", "home:favourites_button_text", "home:favourites_button_url", ".short-button > button", ".short-button")),
+        product_items(".product", "img.main-image", ".content p", ".text > span"), settings=(*row_settings("favourites"), *COLUMNS, *CARD_OPTIONS),
+        main=".conatiner", top=".short-note", bottom=".conatiner", sides=".conatiner", description="A row of your products."),
+    "workshop": Kind("Workshop section", "fa-hammer", (
+        words("home:workshop_eyebrow", "Small text", ".A-content > span", inline=True),
+        words("home:workshop_title", "Heading", ".A-content > h1", key="heading", required=True),
+        words("home:workshop_text", "Text", ".A-content > p", long=True),
+        words("home:workshop_points", "Bullet points", ".A-content li", long=True, help="One bullet point per line."),
+        picture("home:workshop_image", "Picture", "img.a-image"),
+        button("button", "Button", "home:workshop_button_text", "home:workshop_button_url", ".A-content > button"),
+        words("home:workshop_footnote_title", "Note, title", ".A-content > pre", key="note_title"),
+        words("home:workshop_footnote", "Note", ".A-content > pre2", key="note", inline=True),
+        Element("layout", "Arrangement", "columns", ".appointment")),
+        main=".appointment", top=".appointment", bottom=".appointment", sides=".appointment", clear=".appointment", base="var(--cream)",
+        description="Picture beside a text with bullet points."),
+    "new": Kind("New this season", "fa-wand-magic-sparkles", (
+        words("home:new_eyebrow", "Small text", ".product-content > span", inline=True),
+        words("home:new_title", "Heading", ".product-content > h1", key="heading", required=True), words("home:new_text", "Text", ".product-content > p"),
+        button("button", "Button", "home:new_button_text", "home:new_button_url", ".product-content > button"),
+        Element("layout", "Arrangement", "columns", ".product-grid")),
+        product_items(".product-gallery", "img.main-image2", ".content2 p", ".text2 > p"), settings=(*row_settings("new"), *COLUMNS, *CARD_OPTIONS),
+        main=".product-grid", top=".product-grid", bottom=".product-grid", sides=".product-grid", clear=".product-grid", base="#F6F5F1",
+        description="Text beside a row of products."),
+    "promo": Kind("Promotional banners", "fa-rectangle-ad", items=Items(
+        "cards", "Banners", "banner", ".bg-section > div", (
+            *ITEM_PICTURE, Field("row:title", "Heading", required=True, max=120), Field("row:text", "Text", "textarea"), *ITEM_BUTTON, ACTIVE),
+        elements=(Element("card", "Banner", "card"), Element("image", "Picture", "picture", "img.image3"), Element("title", "Heading", "text", "> h1"),
+                  Element("text", "Text", "text", "> p"), Element("button", "Button", "button", "> button")), grid=".bg-section"),
+        main=".bg-section", top=".bg-section", bottom=".bg-section", sides=".bg-section", description="Two or more banners beside each other."),
+    "visit": Kind("Plan your visit banner", "fa-calendar-check", (
+        words("home:visit_eyebrow", "Small text", ".banner > span"), words("home:visit_title", "Heading", ".banner > h1", key="heading", required=True),
+        words("home:visit_text", "Text", ".banner > p"),
+        button("button", "Button", "home:visit_button_text", "home:visit_button_url", ".banner > button", icon="fa-regular fa-calendar-days")),
+        main=".banner", top=".banner", bottom=".banner", sides=".banner", clear=".banner", base="var(--navy-dark)",
+        description="Banner over the full width. Its picture is the background picture under “Section”."),
+    "making": Kind("The making path", "fa-list-check", (
+        words("home:making_title", "Heading", ".accordion-content > h1", key="heading", required=True),
+        words("home:making_text", "Text", ".accordion-content > p", long=True),
+        button("button", "Button", "home:making_button_text", "home:making_button_url", ".accordion-content > button"),
+        Element("layout", "Arrangement", "columns", ".accordion-box")),
+        Items("cards", "Steps", "step", "#accordion > li", (
+            Field("row:title", "Heading", required=True, max=120), Field("row:text", "Description", "textarea"),
+            Field("extras:icon_type", "Icon or picture", "select", choices=(("", "None"), ("icon", "Icon"), ("image", "My own picture"))),
+            *ITEM_ICON[1:], ACTIVE),
+            elements=(Element("card", "Step", "card"), Element("icon", "Icon or picture", "icon", ".step-icon"),
+                      Element("title", "Heading", "text", "> label"), Element("text", "Description", "text", ".content p"))),
+        main=".accordion-box", top=".accordion-box", bottom=".accordion-box", sides=".accordion-box", clear=".accordion-box", base="var(--cream)",
+        description="Text beside steps that open."),
+    "about": Kind("About / London jewellery house", "fa-landmark", (
+        words("home:about_title", "Heading", ".content00 > h1", key="heading", required=True),
+        words("home:about_text", "Text", ".content00 > p", long=True, help="Leave a blank line between paragraphs."),
+        picture("home:about_image", "Picture", ".image00 img"),
+        button("button", "Button", "home:about_button_text", "home:about_button_url", ".content00 > button"),
+        Element("layout", "Arrangement", "columns", ".last-image")),
+        main=".last-image", top=".last-image", bottom=".last-image", sides=".last-image", description="Picture beside a longer text."),
+    "faq": Kind("FAQ section", "fa-circle-question", (
+        words("home:faq_title", "Heading", ".last-section2", key="heading", required=True),
+        Element("heading_box", "Heading bar", "card", ".last-section2"), Element("group", "Group names", "text", ".last-section > ul > h1")),
+        Items("faqs", "Questions", "question", ".last-section > ul > li", (
+            *QUESTION, Field("row:group", "Group", "select", required=True, choices=tuple(FAQ.Group.choices), default="orders"), ACTIVE),
+            elements=(Element("card", "Box", "card"), Element("title", "Question", "text", "> label"), Element("text", "Answer", "text", ".content1 p")),
+            limit=100, help="The same questions are on your FAQ page (/faqs/)."),
+        main=".last-section", top=".last-section", bottom=".last-section", sides=".last-section", description="Questions that open, in groups."),
+    "categories": Kind("Product categories", "fa-layer-group", (
+        words("section:heading", "Heading", ".made > h2", help="Empty = “Shop by category”."), words("section:text", "Text", ".made > p", long=True)),
+        Items("categories", "Categories", "category", ".made-box2", (
+            Field("row:category", "Category", "category", required=True),
+            Field("row:image", "Own picture", "image", help="Empty = the picture of the category."), Field("row:title", "Own name", max=80, help="Empty = the name of the category."),
+            Field("row:text", "Own description", max=200, help="Empty = the category's description."), Field("row:url", "Opens", "url", max=200, help="Empty = the category's page."), ACTIVE),
+            elements=(Element("card", "Card", "card"), Element("image", "Picture", "picture", ".image-box2"),
+                      Element("title", "Name", "text", "> h1"), Element("text", "Description", "text", "> span")), grid=".made-box", limit=24,
+            help="Nothing chosen = your first six main categories. The categories themselves are not changed."),
+        main=".made-box", top=".made", bottom=".made-box", sides=".made-box", clear=".made, .made-box", base="var(--cream)",
+        description="Links to your categories."),
+    "testimonials": Kind("Testimonials", "fa-star-half-stroke", (
+        words("section:eyebrow", "Small text", ".ht-eyebrow", help="Empty = “Kind words”."), words("section:heading", "Heading", "h2", help="Empty = “What our clients say”.")),
+        REVIEW_ITEMS, settings=REVIEW_SETTINGS, main=".home-testimonials", top=".home-testimonials", bottom=".home-testimonials", sides=".home-testimonials",
+        description="Approved customer reviews."),
+    # ----- sections you add -----
+    "custom_hero": Kind("Hero banner", "fa-panorama", (
+        words("section:eyebrow", "Small text", ".hero-content > p"), words("section:heading", "Heading, first line", ".hero-content > h1"),
+        Element("heading2", "Heading, second line", "text", ".hero-content > h2", (Field("extras:heading2", "Text", max=100),)),
+        words("section:text", "Description", ".hero-content > span", long=True, inline=True),
+        picture("section:image", "Picture", ".hero-image", background=True), Element("overlay", "Picture overlay", "overlay", ".hero-image"),
+        button("button1", "First button", "section:button_text", "section:button_url", ".hero-content-box > button:not(.button2)", ".hero-content-box"),
+        Element("button2", "Second button", "button", ".hero-content-box > .button2", (
+            Field("extras:button2_text", "Button text", max=60, help="Empty = no button."), Field("extras:button2_url", "Opens", "url", max=200),
+            Field("extras:button2_new_tab", "Open in a new tab", "bool"), Field("extras:button2_icon", "Icon", "icon")), group=".hero-content-box"),
+        Element("content", "Text box", "card", ".hero-content"), Element("layout", "Arrangement", "columns", ".hero-section")),
+        main=".hero-section", top=".hero-content", bottom=".hero-content", sides=".hero-section", clear=".hero-section", base="var(--cream)",
+        description="Large picture with a heading and two buttons."),
+    "custom_image_text": Kind("Image and text", "fa-image", (
+        *CUSTOM_TEXTS, picture("section:image", "Picture", ".cit-image img"), Element("layout", "Arrangement", "columns", ".custom-image-text", display="grid")),
+        main=".custom-image-text", top=".custom-image-text", bottom=".custom-image-text", sides=".custom-image-text", description="A picture beside a text."),
+    "custom_text": Kind("Text only", "fa-align-left", CUSTOM_TEXTS, main=".custom-text", top=".custom-text", bottom=".custom-text",
+                        sides=".custom-text", description="Heading, paragraphs and a button."),
+    "custom_gallery": Kind("Image gallery", "fa-images", CUSTOM_TEXTS, Items(
+        "gallery", "Pictures", "picture", ".cg-grid figure", (
+            Field("row:image", "Picture", "image", required=True), Field("row:alt_text", "Description (alt text)", max=200),
+            Field("row:caption", "Caption", max=200), Field("row:link_url", "Opens", "url", max=200)),
+        elements=(Element("image", "Picture", "picture", "img"), Element("caption", "Caption", "text", "figcaption")), grid=".cg-grid", limit=60),
+        main=".custom-gallery", top=".custom-gallery", bottom=".custom-gallery", sides=".custom-gallery", description="Pictures in a grid."),
+    "custom_banner": Kind("Promotional banner", "fa-rectangle-ad", BANNER_TEXTS, main=".custom-banner", top=".custom-banner", bottom=".custom-banner",
+                          sides=".custom-banner", clear=".custom-banner", base="var(--navy-dark)",
+                          description="Coloured banner. Its picture is the background picture under “Section”."),
+    "custom_products": Kind("Product collection", "fa-gem", (
+        words("section:eyebrow", "Small text", ".hs-eyebrow"), words("section:heading", "Heading", ".hs-head h2"),
+        words("section:text", "Text", ".hs-text", long=True), button("button", "Button", "section:button_text", "section:button_url", ".hs-button")),
+        product_items(".hs-card", ".hs-photo img", ".hs-title a", ".hs-price"), settings=(
+            Field("section:source", "Fill automatically with", "select", choices=tuple(HomeSection.Source.choices), default="manual",
+                  help="Used only while no products are chosen."),
+            Field("section:category", "Category", "category", help="For “Products of a category”. Includes its sub-categories."),
+            Field("section:product_limit", "Number of products shown", "number", min=1, max=24, default=4),
+            Field("section:layout", "Layout", "select", choices=tuple(HomeSection.Layout.choices), default="row"), *COLUMNS, *CARD_OPTIONS),
+        main=".hs-products", top=".hs-products", bottom=".hs-products", sides=".hs-products", description="Products you choose, or filled automatically."),
+    "custom_cards": Kind("Feature cards", "fa-table-cells-large", CUSTOM_TEXTS, Items(
+        "json", "Cards", "card", ".cs-card", (
+            *ITEM_PICTURE, Field("row:title", "Heading", max=120), Field("row:text", "Description", "textarea"), *ITEM_BUTTON, ACTIVE),
+        elements=(Element("card", "Card", "card"), Element("image", "Picture", "picture", ".cs-card-image"), Element("title", "Heading", "text", "h3"),
+                  Element("text", "Description", "text", ".cs-card-text"), Element("button", "Button", "button", ".cs-card-button")), grid=".cs-cards"),
+        main=".custom-cards", top=".custom-cards", bottom=".custom-cards", sides=".custom-cards", description="Cards with a picture, text and button."),
+    "custom_icons": Kind("Icon grid", "fa-icons", CUSTOM_TEXTS, Items(
+        "json", "Icons", "icon", ".cs-icon-box", (*ITEM_ICON, Field("row:title", "Heading", max=120), Field("row:text", "Description", "textarea"),
+                                                   Field("row:url", "Opens (optional)", "url", max=200), ACTIVE),
+        elements=(Element("card", "Box", "card"), Element("icon", "Icon", "icon", ".cs-icon"), Element("title", "Heading", "text", "h3"),
+                  Element("text", "Description", "text", ".cs-card-text")), grid=".cs-icons"),
+        main=".custom-icons", top=".custom-icons", bottom=".custom-icons", sides=".custom-icons", description="Icons with short texts."),
+    "custom_testimonials": Kind("Testimonials", "fa-star-half-stroke", (
+        words("section:eyebrow", "Small text", ".ht-eyebrow", help="Empty = “Kind words”."), words("section:heading", "Heading", "h2", help="Empty = “What our clients say”.")),
+        REVIEW_ITEMS, settings=REVIEW_SETTINGS, main=".home-testimonials", top=".home-testimonials", bottom=".home-testimonials", sides=".home-testimonials",
+        description="Approved customer reviews."),
+    "custom_faq": Kind("Questions & answers", "fa-circle-question", CUSTOM_TEXTS, Items(
+        "json", "Questions", "question", ".cs-question", (*QUESTION, ACTIVE),
+        elements=(Element("card", "Box", "card"), Element("title", "Question", "text", "summary"), Element("text", "Answer", "text", ".cs-card-text"))),
+        main=".custom-faq", top=".custom-faq", bottom=".custom-faq", sides=".custom-faq", description="Questions for this section only."),
+    "custom_content": Kind("Custom content", "fa-puzzle-piece", items=Items(
+        "json", "Blocks", "block", ".cs-block", (
+            Field("row:type", "Kind of block", "select", required=True, default="text", choices=(
+                ("heading", "Heading"), ("text", "Text"), ("image", "Picture"), ("button", "Button"), ("line", "Dividing line"))),
+            Field("row:title", "Heading", max=200, help="For a heading."), Field("row:text", "Text", "textarea", help="For a text. Leave a blank line between paragraphs."),
+            *ITEM_PICTURE, *ITEM_BUTTON, ACTIVE),
+        elements=(Element("card", "Block", "card"), Element("title", "Heading", "text", "h2"), Element("text", "Text", "text", ".cs-card-text"),
+                  Element("image", "Picture", "picture", "img"), Element("button", "Button", "button", ".cs-card-button"))),
+        main=".custom-content", top=".custom-content", bottom=".custom-content", sides=".custom-content",
+        description="Any order of headings, texts, pictures and buttons."),
+    # ----- the design of the whole homepage: not a section, stored in HomePage.design -----
+    "global": Kind("Whole homepage", "fa-swatchbook", (
+        Element("headings", "All headings", "text", "h1, h2", help="A section's own setting wins over these."),
+        Element("paragraphs", "All texts", "text", "p, li, blockquote"),
+        Element("buttons", "All buttons", "button", "button:not(.color):not([data-thumb]), .cta, .hs-button, .cs-button, .cs-card-button"))),
+}
+SECTION_FIELDS = (
+    Field("section:admin_title", "Name in the dashboard", max=120),
+    Field("section:anchor", "Address on the page", "slug", max=60, help="For links like /#workshop. Letters, numbers and dashes."),
+    Field("section:background_colour", "Background colour", "colour"), Field("section:background_image", "Background picture", "image"),
+    Field("section:text_colour", "Text colour", "colour", help="For all texts of the section."),
+    Field("section:spacing", "Space above and below", "select", choices=(("", "Normal"), ("compact", "Compact"), ("spacious", "Spacious")),
+          help="Quick choice. Exact values are under “Size and spacing”."),
+)
+ADVANCED_FIELDS = (
+    Field("extras:css_class", "Extra CSS classes", "classes", max=120, help="Separated by spaces, for use in Custom CSS."),
+    Field("extras:css", "CSS of this section", "css", max=20000,
+          help="Works inside this section only. Example: h1 { letter-spacing: 2px; } — use & for the section itself."))
+ADDABLE = ["custom_hero", "custom_image_text", "custom_text", "custom_gallery", "custom_banner", "custom_products", "custom_cards",
+           "custom_icons", "custom_testimonials", "custom_faq", "custom_content"]
+
+
+def elements_of(kind):
+    """The section's elements and those of its items (for all of them together, as "items.<key>")."""
+    k = KINDS[kind]
+    out = list(k.elements)
+    if k.items:
+        if k.items.grid:
+            out.append(Element("grid", k.items.label + ": columns and spacing" if k.items.grid_style == "grid" else k.items.label + ": spacing",
+                               k.items.grid_style, k.items.grid))
+        for e in k.items.elements:
+            selector = ", ".join(f"{k.items.card} {part.strip()}".strip() for part in e.selector.split(","))
+            out.append(Element(f"items_{e.key}", f"All {k.items.label.lower()}: {e.label.lower()}", e.style, selector, inline=e.inline))
+    return out
+
+
+def content_fields(kind):
+    """Every content field of the section, without its items."""
+    if kind == "global":
+        return []
+    k = KINDS[kind]
+    return [f for e in k.elements for f in e.fields] + list(k.settings) + list(SECTION_FIELDS) + list(ADVANCED_FIELDS)
+
+
+def db_field(field):
+    model = {"home": HomePage, "section": HomeSection}.get(field.place)
+    return model._meta.get_field(field.name) if model else None
+
+
+def max_length(field):
+    if field.max and field.type not in ("number",):
+        return field.max
+    stored = db_field(field)
+    return getattr(stored, "max_length", None) or 5000
+
+
+def _field_info(f):
+    info = {"id": f.store, "label": f.label, "type": f.type, "required": f.required, "help": f.help}
+    if f.choices:
+        info["choices"] = [list(c) for c in f.choices]
+    if f.type == "number":
+        info.update(min=f.min, max=f.max)
+    elif f.type in ("text", "textarea", "url", "slug", "classes", "css"):
+        info["maxlength"] = max_length(f)
+    if f.default is not None:
+        info["default"] = f.default
+    return info
+
+
+def _element_info(e):
+    return {"key": e.key, "label": e.label, "style": e.style, "selector": e.selector, "help": e.help,
+            "background": e.background, "fields": [_field_info(f) for f in e.fields]}
+
+
+def for_editor(kind):
+    """The definitions as plain data for the editor's JavaScript."""
+    k = KINDS[kind]
+    info = {
+        "kind": kind, "label": k.label, "style": STYLE, "icons": list(ICONS.items()), "lineIcons": list(LINE_ICONS.items()),
+        "elements": [_element_info(e) for e in k.elements],
+        "settings": [_field_info(f) for f in k.settings],
+        "section": [_field_info(f) for f in SECTION_FIELDS] if kind != "global" else [],
+        "advanced": [_field_info(f) for f in ADVANCED_FIELDS] if kind != "global" else [],
+        "designs": [_element_info(e) for e in elements_of(kind)[len(k.elements):]],
+        "items": None,
+    }
+    if k.items:
+        i = k.items
+        info["items"] = {"source": i.source, "label": i.label, "singular": i.singular, "card": i.card, "limit": i.limit, "help": i.help,
+                         "fields": [_field_info(f) for f in i.fields], "elements": [_element_info(e) for e in i.elements]}
+    return info
+
+
+SECTION_ELEMENT = Element("section", "Section", "section")

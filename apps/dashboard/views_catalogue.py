@@ -10,6 +10,7 @@ from django.views import View
 from django.views.generic import ListView
 
 from apps.products.models import Attribute, Product, ProductVariation, Review
+from apps.website.media_files import delete_file
 
 from .forms import AdminReviewForm, AttributeForm, AttributeValueFormSet, ReviewStatusForm, VariationForm
 from .views import StaffPermissionMixin, StaffRequiredMixin
@@ -193,9 +194,9 @@ class VariationDeleteView(VariationMixin, View):
     def post(self, request, product_pk, pk):
         obj = get_object_or_404(ProductVariation, pk=pk, product=self.product)
         sku = obj.sku
-        if obj.image:
-            obj.image.delete(save=False)
+        image = obj.image.name
         obj.delete()
+        delete_file(image)
         self.product.sync_from_variations()
         messages.success(request, f"Variation {sku} deleted.")
         return self.back()

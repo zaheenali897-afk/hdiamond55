@@ -59,14 +59,18 @@
     <script>
         (function () {
             // Your original buttons and header icons keep their original markup; data-href makes them work.
+            function go(el) {
+                if (el.hasAttribute('data-new-tab')) window.open(el.getAttribute('data-href'), '_blank', 'noopener');
+                else window.location.href = el.getAttribute('data-href');
+            }
             document.addEventListener('click', function (e) {
                 if (e.target.closest('a, input, label, select, textarea, form')) return;
                 var el = e.target.closest('[data-href]');
-                if (el) { e.preventDefault(); window.location.href = el.getAttribute('data-href'); }
+                if (el) { e.preventDefault(); go(el); }
             });
             document.addEventListener('keydown', function (e) {
                 var el = e.target.closest && e.target.closest('[data-href]');
-                if (el && e.key === 'Enter' && el.tagName !== 'BUTTON') window.location.href = el.getAttribute('data-href');
+                if (el && e.key === 'Enter' && el.tagName !== 'BUTTON') go(el);
             });
             var t = document.getElementById('searchToggle'), f = document.getElementById('headerSearch');
             if (t && f) t.addEventListener('click', function (e) {

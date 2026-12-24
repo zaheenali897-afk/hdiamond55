@@ -1,4 +1,4 @@
-{% load original %}{# A product section added in Dashboard › Homepage management. Same card content as the two original rows. #}
+{% load original homepage %}{# A product section added in Dashboard › Homepage management. Same card content as the two original rows. #}
 <div class="hs-products hs-products--{{ section.layout }}">
     <div class="hs-head">
         <div class="hs-head-text">
@@ -6,10 +6,10 @@
             {% if section.heading %}<h2>{{ section.heading }}</h2>{% endif %}
             {% for p in section.paragraphs %}<p class="hs-text">{{ p }}</p>{% endfor %}
         </div>
-        {% if section.button_text and section.button_url %}<a class="hs-button" href="{{ section.button_url }}">{{ section.button_text }}</a>{% endif %}
+        {% section_button "button" section.button_text section.button_url css="hs-button" link=True %}
     </div>
     <div class="hs-grid">
-        {% for card in section.row %}{% with p=card.product %}<article class="hs-card" data-card data-href="{{ card.url }}" data-product="{{ p.pk }}"{% if not section.show_extra_images %} data-few="4"{% endif %}>
+        {% for card in section.row %}{% with p=card.product %}<article class="hs-card"{{ card.mark }} data-card data-href="{{ card.url }}" data-product="{{ p.pk }}"{% if not section.show_extra_images %} data-few="4"{% endif %}>
             <div class="hs-photo">
                 <a href="{{ card.url }}" tabindex="-1"><img src="{{ card.picture|src }}" alt="{{ p.name }}" loading="lazy" decoding="async" data-card-image></a>
                 {% include 'frontend/home_sections/_card_extras.html' %}

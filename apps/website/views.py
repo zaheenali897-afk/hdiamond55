@@ -8,12 +8,11 @@ from django.utils import timezone
 from django.views.generic import TemplateView
 
 from apps.dashboard.owner import can_use_admin
-from apps.products.models import Category, Review
-from apps.products.shapes import shape_values
 
 from .forms import ContactForm
+from .homepage.rendering import prepare
 from .models import (
-    FAQ, ContactMessage, ContentCard, HomePage, HomeSection, Page, SiteSettings, SystemPage,
+    FAQ, ContactMessage, HomePage, HomeSection, Page, SiteSettings,
 )
 from .product_rows import fill_product_sections
 
@@ -27,25 +26,17 @@ def faq_groups():
     return groups
 
 
-def home_context(user, sections, home=None):
-    """Everything the homepage templates need for these sections. Also used by the dashboard's section preview."""
+def home_context(user, sections, home=None, editing=False):
+    """Everything the homepage templates need for these sections. Also used by the previews of the homepage editor
+    (`editing`: every part can be recognised by the editor)."""
     home = home or HomePage.load()
-    kinds = {s.kind for s in sections}
-    cards = {}
-    for card in ContentCard.objects.filter(is_active=True):
-        cards.setdefault(card.section, []).append(card)
     return {
+        "homepage_css": prepare(sections, home, marked=editing),
+        "editing": editing,
         "sections": sections,
         "home": home,
-        "cards": cards,
-        "shapes": shape_values() if "shapes" in kinds else [],
         "card_media": fill_product_sections(sections, home),  # and section.row = its product cards
         "wishlist_ids": set(user.wishlist.values_list("product_id", flat=True)) if user.is_authenticated else set(),
-        "faq_groups": faq_groups() if "faq" in kinds else [],
-        "home_categories": (Category.objects.filter(is_active=True, parent__isnull=True)[:6]
-                            if "categories" in kinds else []),
-        "testimonials": (Review.objects.approved().select_related("product", "user")
-                         .order_by("-review_date", "-created_at")[:3] if "testimonials" in kinds else []),
     }
 
 
@@ -55,7 +46,7 @@ class HomeView(TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         HomeSection.ensure_builtins()
-        sections = list(HomeSection.objects.filter(is_visible=True).select_related("category")
+        sections = list(HomeSection.objects.filter(is_visible=True, is_draft=False).select_related("category")
                         .prefetch_related("images"))
         ctx.update(home_context(self.request.user, sections))
         return ctx

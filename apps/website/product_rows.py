@@ -108,8 +108,8 @@ def fill_product_sections(sections, home):
         return product_card(product, info[product.pk], all_photos=section.show_extra_images, **own)
 
     for section, source, category, limit, cards in rows:
-        section.row = [build(section, products[c.product_id], picture=c.image or None, text=c.text,
-                             colour_order=c.swatch_colours)
+        section.row = [{**build(section, products[c.product_id], picture=c.image or None, text=c.text,
+                                colour_order=c.swatch_colours), "mark": getattr(c, "mark", "")}
                        for c in [c for c in cards if c.product_id in products][:limit]]
         if not section.row:
             for p in automatic_products(source, category).select_related("default_colour") \

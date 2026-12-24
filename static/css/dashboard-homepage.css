@@ -1,42 +1,40 @@
 /* dashboard-homepage.css — Dashboard › Homepage management, and “Variation images & gallery” on the product page */
-.order-btns { display: flex; flex-direction: row; align-items: center; }
-.hm-starters { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
-.hm-starters a { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--navy); font-size: 14px; font-weight: 500; text-decoration: none; }
-.hm-starters a:hover { border-color: var(--gold); background: var(--gold-soft); }
-.hm-starters i { color: var(--gold); }
-.hm-form { max-width: 900px; }
-.hm-cards-head { border-top: 1px solid var(--line); }
-.hm-note { margin: 12px 20px 0; color: var(--muted); font-size: 13px; }
-.hm-cards { margin: 0; padding: 12px 20px; list-style: none; }
-.hm-card { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); background: #fff; }
-.hm-card img { width: 52px; height: 52px; border: 1px solid var(--line); object-fit: cover; }
-.hm-card-name { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
-.hm-card-name small { display: block; }
-.hm-card-tools { display: flex; }
-.hm-active { white-space: nowrap; font-size: 13px; }
-.hm-card.is-off img, .hm-card.is-off .hm-card-name { opacity: .45; }
-.hm-card.is-new { background: var(--gold-soft); }
+.hm-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.hm-drafts { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; padding: 12px 16px; border: 1px solid var(--gold); border-radius: var(--radius); background: var(--gold-soft); }
+.hm-drafts span { margin-right: auto; }
+.hm-list { display: grid; gap: 8px; list-style: none; }
+.hm-row { display: grid; grid-template-columns: auto auto 84px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--d-card-bg); scroll-margin-top: 80px; }
+.hm-row:hover { border-color: var(--gold); }
+.hm-row:target { box-shadow: 0 0 0 2px var(--gold-soft); }
+.hm-row .mm-handle { padding: 12px 6px; cursor: grab; touch-action: none; color: var(--muted); }
+.hm-row .order-btns { display: grid; }
+.hm-row .order-btns .icon-btn { padding: 3px 6px; font-size: 11px; }
+.hm-row:first-child .order-btns form:first-child, .hm-row:last-child .order-btns form:last-child { visibility: hidden; }
+.hm-thumb { display: grid; place-items: center; width: 84px; height: 56px; border-radius: 6px; background: var(--gold-soft); color: var(--gold); font-size: 20px; overflow: hidden; }
+.hm-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.hm-row.is-hidden .hm-thumb, .hm-row.is-hidden .hm-name { opacity: .5; }
+.hm-name { overflow-wrap: anywhere; }
+.hm-name strong { font-size: 15px; }
+.hm-name small { display: block; color: var(--muted); }
+.hm-status, .hm-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.hm-actions { min-width: 170px; justify-content: flex-start; }
+.hm-foot { margin-top: 12px; font-size: 13px; }
+.hm-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.hm-types button { display: grid; gap: 4px; align-content: start; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--d-card-bg); color: var(--navy); font: inherit; text-align: left; cursor: pointer; }
+.hm-types button:hover, .hm-types button:focus-visible { border-color: var(--gold); background: var(--gold-soft); }
+.hm-types i { margin-bottom: 6px; color: var(--gold); font-size: 22px; }
+.hm-types span { color: var(--muted); font-size: 13px; }
+.hm-types-title { margin: 26px 0 12px; font-size: 22px; }
 .hm-handle { padding: 6px; color: var(--muted); cursor: grab; touch-action: none; }
 .is-dragging { opacity: .45; outline: 2px dashed var(--gold); }
 .hm-hidden { color: var(--danger); }
-.hm-empty { margin: 0 20px 16px; padding: 14px; border: 1px dashed var(--line); color: var(--muted); font-size: 13px; }
-.hm-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
-.hm-modal { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; background: #eceae5; }
-.hm-modal[hidden] { display: none; }
-.hm-preview-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: #fff; }
-.hm-sizes { display: flex; gap: 6px; margin-left: auto; }
-.hm-sizes .is-on { border-color: var(--gold); background: var(--gold-soft); }
-.hm-preview-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
-.hm-preview-stage iframe { position: absolute; top: 0; left: 50%; border: 0; background: #fff; transform-origin: 0 0; }
-.hm-picker { align-items: center; justify-content: center; padding: 16px; background: rgba(20, 30, 50, .5); }
-.hm-picker-box { display: flex; flex-direction: column; width: min(620px, 100%); max-height: min(720px, 100%); border-radius: 10px; background: #fff; }
-.hm-picker-search { padding: 12px 20px; }
-.hm-picker-list { flex: 1; min-height: 160px; padding: 0 20px 12px; overflow-y: auto; }
-.hm-pick { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
-.hm-pick img { width: 48px; height: 48px; border: 1px solid var(--line); object-fit: cover; }
-.hm-pick span { flex: 1; min-width: 0; }
-.hm-pick small { display: block; color: var(--muted); }
-.hm-pick.is-there { opacity: .5; cursor: default; }
+.hm-empty { padding: 14px; border: 1px dashed var(--line); color: var(--muted); font-size: 13px; }
+@media (max-width: 760px) {
+    .hm-row { grid-template-columns: auto auto 60px minmax(0, 1fr); gap: 8px 10px; }
+    .hm-thumb { width: 60px; height: 44px; }
+    .hm-status { grid-column: 1 / 4; justify-content: flex-start; }
+    .hm-actions { justify-content: flex-end; }
+}
 
 /* ===== Product page: Variation images & gallery ===== */
 .vg-colour { padding: 16px 20px; border-bottom: 1px solid var(--line); }
@@ -63,7 +61,3 @@
 .vg-colour[aria-busy=true] .vg-photos { opacity: .55; pointer-events: none; }
 .vg-zoom { position: fixed; inset: 0; z-index: 210; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(20, 30, 50, .75); cursor: zoom-out; }
 .vg-zoom img { max-width: 100%; max-height: 100%; background: #fff; }
-@media (max-width: 600px) {
-    .hm-card-tools { margin-left: auto; }
-    .hm-sizes { margin-left: 0; }
-}

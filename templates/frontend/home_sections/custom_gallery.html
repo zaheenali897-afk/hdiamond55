@@ -1,14 +1,12 @@
-<div class="custom-gallery">
-    {% if section.eyebrow %}<span class="cs-eyebrow">{{ section.eyebrow }}</span>{% endif %}
-    {% if section.heading %}<h2>{{ section.heading }}</h2>{% endif %}
-    {% for p in section.paragraphs %}<p class="cg-text">{{ p }}</p>{% endfor %}
+{% load homepage %}<div class="custom-gallery">
+    {% include 'frontend/home_sections/_texts.html' %}
     <div class="cg-grid">
-        {% for img in section.images.all %}
-        <figure>
-            {% if img.link_url %}<a href="{{ img.link_url }}">{% endif %}<img src="{{ img.image.url }}" alt="{{ img.alt_text|default:img.caption }}" loading="lazy">{% if img.link_url %}</a>{% endif %}
+        {% for img in section.items %}{% if img.image %}
+        <figure{{ img.mark }}>
+            {% if img.link_url %}<a href="{{ img.link_url }}">{% endif %}{% home_picture img.image alt=img.caption own_alt=img.alt_text sizes="(max-width: 1000px) 50vw, 25vw" %}{% if img.link_url %}</a>{% endif %}
             {% if img.caption %}<figcaption>{{ img.caption }}</figcaption>{% endif %}
         </figure>
-        {% endfor %}
+        {% endif %}{% endfor %}
     </div>
-    {% if section.button_text %}<a class="cta cs-button" href="{{ section.button_url|default:'#' }}">{{ section.button_text }}</a>{% endif %}
+    {% if section.button_text %}<div class="cs-actions">{% section_button "button" section.button_text section.button_url css="cta cs-button" link=True %}</div>{% endif %}
 </div>

@@ -1,17 +1,17 @@
 {# Only APPROVED reviews are ever shown here. #}
-{% if testimonials %}
+{% if section.items %}
 <div class="home-testimonials">
     <p class="ht-eyebrow">{{ section.eyebrow|default:"Kind words" }}</p>
     <h2>{{ section.heading|default:"What our clients say" }}</h2>
     <div class="ht-grid">
-        {% for r in testimonials %}
-        <figure class="ht-card">
+        {% for i in section.items %}{% with r=i.review %}
+        <figure class="ht-card"{{ i.mark }}>
             <div class="ht-stars" aria-label="{{ r.rating }} out of 5">{{ r.stars }}</div>
             <h3>{{ r.title }}</h3>
             <blockquote>{{ r.body|truncatechars:260 }}</blockquote>
             <figcaption>{{ r.display_name }} · <a href="{{ r.product.get_absolute_url }}">{{ r.product.name }}</a></figcaption>
         </figure>
-        {% endfor %}
+        {% endwith %}{% endfor %}
     </div>
 </div>
-{% endif %}
+{% elif editing %}<p class="empty-note">No approved customer reviews yet. This section appears by itself once there are some.</p>{% endif %}

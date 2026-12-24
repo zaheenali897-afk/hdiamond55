@@ -1,5 +1,19 @@
 # Changelog
 
+## V13 — Homepage editor (24 December 2026)
+
+One additive migration (`website 0013`: new fields and the tables for drafts, earlier versions and the picture library).
+- Dashboard › Homepage management › Edit: every section has its own editor with a live preview beside it (computer,
+  tablet, phone; alone or in the whole homepage). A click in the preview opens the matching fields.
+- Texts, pictures (also another one for phones, alt text, focal point), buttons, icons, cards, questions, products and
+  approved reviews; fonts, colours, sizes, spacing, borders, shadows, overlays, animations. Sizes and spacing are set per
+  device. Each card can have its own design. "Homepage design" sets headings, texts and buttons of all sections.
+- Save draft, preview, publish, discard, and the last 30 published versions of each section to go back to.
+- Eleven types of sections to add; they are drafts until published, and can be copied and deleted.
+- Picture library with smaller WebP copies. A picture that anything still uses is never deleted.
+- CSS for one section: checked and limited to that section; needs the permission for Custom CSS. No scripts.
+- What can be edited is defined in one place: `apps/website/homepage/schema.py`. The original CSS/JS files are unchanged.
+
 ## V12.8 — Sticky menu (24 December 2026)
 
 - The menu row stays at the top while the page scrolls, with the logo on the left and the bag on the right. It scrolls

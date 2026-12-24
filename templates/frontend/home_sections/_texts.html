@@ -1,0 +1,4 @@
+{% load homepage %}{# Small text, heading and paragraphs of a section you added. #}
+{% if section.eyebrow %}<span class="cs-eyebrow">{{ section.eyebrow }}</span>{% endif %}
+{% if section.heading %}<h2 class="cs-heading">{{ section.heading }}</h2>{% endif %}
+{% for p in section.paragraphs %}<p class="cs-text">{{ p }}</p>{% endfor %}

@@ -1,7 +1,7 @@
-{% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
+{% load original homepage %}{# Markup of your original index.html, kept as it was. Everything here is edited in Dashboard › Homepage management. #}
  <div class="appointment">
     <div class="A-image">
-        <img src="{{ home.workshop_image|src }}" class="a-image" alt="{{ home.workshop_title }}">
+        {% home_picture home.workshop_image css="a-image" alt=home.workshop_title own_alt=section.extras.image_alt mobile=section.extras.image_mobile %}
     </div>
     <div class="A-content">
         <span>{{ home.workshop_eyebrow }}</span>
@@ -11,7 +11,7 @@
         {% for point in home.workshop_point_list %}<li>{{ point }}</li>
         {% endfor %}
        </ul>{% endif %}
-        <button type="button" data-href="{{ home.workshop_button_url }}">{{ home.workshop_button_text }}</button>
+        {% section_button "button" home.workshop_button_text home.workshop_button_url %}
         {% if home.workshop_footnote_title %}<pre>{{ home.workshop_footnote_title }}</pre>{% endif %}
         {% if home.workshop_footnote %}<pre2>{{ home.workshop_footnote }}</pre2>{% endif %}
     </div>

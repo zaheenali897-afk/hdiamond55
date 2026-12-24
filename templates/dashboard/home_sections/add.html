@@ -1,0 +1,16 @@
+{% extends 'dashboard/base.html' %}{% load static %}
+{% block title %}Add section{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/dashboard-homepage.css' %}">{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="breadcrumb"><a href="{% url 'dashboard:home_sections' %}">Homepage management</a></div>
+    <h1>Add section</h1><p>Choose a type. It opens in the editor with a live preview and is on the website only after you publish it.</p></div></div>
+<form method="post">{% csrf_token %}
+    <div class="hm-types">{% for key, kind in kinds %}
+        <button name="kind" value="{{ key }}"><i class="fa-solid {{ kind.icon }}"></i><strong>{{ kind.label }}</strong><span>{{ kind.description }}</span></button>{% endfor %}
+    </div>
+    <h2 class="hm-types-title">Product collections, ready to use</h2>
+    <div class="hm-types">{% for key, name, icon in starters %}
+        <button name="starter" value="{{ key }}"><i class="fa-solid {{ icon }}"></i><strong>{{ name }}</strong><span>Filled from your shop. You can also choose the products yourself.</span></button>{% endfor %}
+    </div>
+</form>
+{% endblock %}

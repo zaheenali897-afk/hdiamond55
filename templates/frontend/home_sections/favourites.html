@@ -1,4 +1,4 @@
-{% load original %}{# Markup of your original index.html, kept as it was. Texts and pictures are editable in the dashboard. #}
+{% load original homepage %}{# Markup of your original index.html, kept as it was. Everything here is edited in Dashboard › Homepage management. #}
 <div class="short-note">
                 <div class="short-content">
                      <p>{{ home.favourites_eyebrow }}</p>
@@ -6,12 +6,12 @@
                      <span>{{ home.favourites_text }}</span>
                 </div>
                 <div class="short-button">
-                      {% if home.favourites_button_text %}<button type="button" data-href="{{ home.favourites_button_url }}">{{ home.favourites_button_text }}</button>{% endif %}
+                      {% section_button "button" home.favourites_button_text home.favourites_button_url %}
                 </div>
             </div>
 
    <div class="conatiner">
-     {% for card in section.row %}{% with p=card.product %}<div class="product" data-card data-href="{{ card.url }}" data-product="{{ p.pk }}"{% if not section.show_extra_images %} data-few="4"{% endif %} role="link" tabindex="0">
+     {% for card in section.row %}{% with p=card.product %}<div class="product" data-card data-href="{{ card.url }}" data-product="{{ p.pk }}"{% if not section.show_extra_images %} data-few="4"{% endif %} role="link" tabindex="0"{{ card.mark }}>
         <div class="main-image">
             <img src="{{ card.picture|src }}" class="main-image" alt="{{ p.name }}" loading="lazy" decoding="async" data-card-image>
             {% include 'frontend/home_sections/_card_extras.html' %}

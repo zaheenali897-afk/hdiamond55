@@ -37,8 +37,20 @@
         load(list, function () {
             busy = false;
             running = true;
+            ownAnimations();
             animations = gsap.globalTimeline.getChildren(true, true, true);
             update();   // the window may have changed while the files were loading
+        });
+    }
+
+    /* Sections with an animation of their own (Dashboard › Homepage management, see section-effects.js): the original
+       one is taken away from them, and their parts are shown as they are. */
+    function ownAnimations() {
+        document.querySelectorAll('[data-animate]').forEach(function (section) {
+            var parts = Array.prototype.filter.call(section.querySelectorAll('*'), function (e) { return gsap.getTweensOf(e).length; });
+            if (!parts.length) return;
+            gsap.killTweensOf(parts);
+            gsap.set(parts, { clearProps: 'transform,translate,rotate,scale,opacity' });
         });
     }
 

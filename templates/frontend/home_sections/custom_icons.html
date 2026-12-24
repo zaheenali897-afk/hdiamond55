@@ -1,0 +1,12 @@
+{% load homepage %}<div class="custom-icons">
+    {% include 'frontend/home_sections/_texts.html' %}
+    <div class="cs-icons">
+        {% for c in section.items %}<div class="cs-icon-box"{{ c.mark }}{% opens c %}>
+            {% if c.icon_type == 'image' and c.image %}{% home_picture c.image css="cs-icon" alt="" sizes="80px" %}{% elif c.icon_type == '' and c.icon %}<span class="cs-icon">{% home_icon c.icon %}</span>{% endif %}
+            {% if c.title %}<h3>{{ c.title }}</h3>{% endif %}
+            {% for p in c.paragraphs %}<p class="cs-card-text">{{ p }}</p>{% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+    {% if section.button_text %}<div class="cs-actions">{% section_button "button" section.button_text section.button_url css="cta cs-button" link=True %}</div>{% endif %}
+</div>

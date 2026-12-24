@@ -666,10 +666,10 @@ class ProductImage(models.Model):
                 .update(is_featured=False)
 
     def delete(self, *args, **kwargs):
-        storage, name = self.image.storage, self.image.name
+        name = self.image.name
         super().delete(*args, **kwargs)
-        if name:
-            storage.delete(name)  # remove the file from media/ too
+        from apps.website.media_files import delete_file  # (website imports products)
+        delete_file(name)  # remove the file from media/ too, unless something else uses it
 
 
 class ReviewQuerySet(models.QuerySet):
@@ -726,10 +726,10 @@ class Review(TimeStampedModel):
         ]
 
     def delete(self, *args, **kwargs):
-        storage, name = self.photo.storage, self.photo.name
+        name = self.photo.name
         super().delete(*args, **kwargs)
-        if name:
-            storage.delete(name)
+        from apps.website.media_files import delete_file
+        delete_file(name)
 
     def __str__(self):
         return f"{self.product.name} – {self.rating}★ by {self.display_name}"

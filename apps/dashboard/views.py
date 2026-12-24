@@ -34,6 +34,7 @@ from apps.orders.services import RefundError, record_refund
 from apps.products.models import (
     Attribute, AttributeValue, Category, Product, ProductImage, ProductVariation, Review, VariationImage,
 )
+from apps.website.media_files import delete_file
 from apps.website.models import HomePage, SiteSettings
 
 from .forms import (
@@ -454,7 +455,8 @@ class ProductPageSettingsView(SingletonEditView):
 class HomePageEditView(SingletonEditView):
     model, form_class, sections = HomePage, HomePageForm, HOMEPAGE_SECTIONS
     title = "Homepage"
-    intro = "Headings, texts, buttons and images of every homepage section. The cards inside sections are under “Homepage management”."
+    intro = "The texts, buttons and images of every original section in one list. Saving here is live at once. To see changes before "\
+            "customers do, use “Homepage management”."
 
 
 # --------------------------------------------------------------------------
@@ -703,9 +705,9 @@ class ProductBulkView(StaffRequiredMixin, View):
                         continue
                     for img in product.images.all():
                         img.delete()
-                    if product.main_image:
-                        product.main_image.delete(save=False)
+                    image = product.main_image.name
                     product.delete()
+                    delete_file(image)
                     deleted += 1
             messages.success(request, f"{deleted} product(s) deleted.")
             if kept:
@@ -891,8 +893,9 @@ class ProductFormView(StaffRequiredMixin, View):
                 deleted_variations = len(variation_formset.deleted_objects)
                 ids = [int(v) for v in request.POST.getlist("delete_variation_image") if v.isdigit()]
                 for photo in VariationImage.objects.filter(pk__in=ids, variation__product=product):
-                    photo.image.delete(save=False)
+                    image = photo.image.name
                     photo.delete()
+                    delete_file(image)
                 arrange_variation_galleries(product, request.POST)
                 # Values still used by variations stay ticked; say so, so it is clear why those variations remain.
                 in_use = AttributeValue.objects.filter(variations__product=product).distinct()
@@ -1086,9 +1089,9 @@ class ProductDeleteView(StaffRequiredMixin, DeleteView):
         with transaction.atomic():
             for img in product.images.all():
                 img.delete()  # removes the files from media/ as well
-            if product.main_image:
-                product.main_image.delete(save=False)
+            image = product.main_image.name
             product.delete()
+            delete_file(image)
         messages.success(self.request, f"“{name}” was deleted.")
         return redirect(self.success_url)
 

@@ -1,0 +1,9 @@
+{% load homepage %}<div class="custom-faq">
+    {% include 'frontend/home_sections/_texts.html' %}
+    {% for q in section.items %}<details class="cs-question"{{ q.mark }}>
+        <summary>{{ q.question }}<i class="fa-solid fa-angle-down"></i></summary>
+        <p class="cs-card-text">{{ q.answer|linebreaksbr }}</p>
+    </details>
+    {% endfor %}
+    {% if section.button_text %}<div class="cs-actions">{% section_button "button" section.button_text section.button_url css="cta cs-button" link=True %}</div>{% endif %}
+</div>
