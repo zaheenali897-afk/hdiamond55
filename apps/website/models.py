@@ -255,7 +255,10 @@ class ContentCard(models.Model):
         "Original image file", max_length=200, blank=True,
         help_text="File name in static/images/ (e.g. round-DOH6jLY6.avif). When that file is there and no picture is "
                   "uploaded, it is added automatically.")
-    icon = models.CharField(max_length=60, blank=True, help_text='Font Awesome class for the feature strip, e.g. "fa-solid fa-truck-fast"')
+    icon = models.CharField(
+        max_length=60, blank=True,
+        help_text="Feature strip: line-return, line-shield, line-medal, line-truck, line-heart, line-resize, "
+                  "line-gift or line-diamond. A Font Awesome class also works, e.g. fa-solid fa-truck-fast.")
     button_text = models.CharField(max_length=60, blank=True)
     url = models.CharField("Link URL", max_length=200, blank=True)
     sort_order = models.PositiveIntegerField(default=0)

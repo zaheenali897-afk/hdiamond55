@@ -140,8 +140,12 @@ div.main-image, div.main-image2 { position: relative; }
 .page-home .hero-content .button2:hover { min-width: 0; padding-right: 20px; padding-left: 20px; border-color: transparent; background-color: transparent; color: #1D2B4A; text-decoration: underline; text-decoration-color: #B8955D; text-underline-offset: 6px; }
 .page-home .hero-content .button2:hover { text-decoration-thickness: 2px; }
 
-/* Guarantees on computers: the first five (order: Dashboard > Homepage cards). Tablets and phones show all, in rows. */
+/* Benefits strip: the line icons and labels of the original website, all in one row on computers. */
+@font-face { font-family: 'Benefit Sans'; font-weight: 500; font-display: swap; src: url('../fonts/plus-jakarta-sans-500.woff2') format('woff2'); }
+.page-home .feature-box { justify-content: flex-start; gap: 9px; }
+.page-home .benefit-icon { flex: none; width: 30px; height: 30px; color: #B8955D; }
+.page-home .feature-box p { color: #1D2B4A; font-family: 'Benefit Sans', 'Plus Jakarta Sans', sans-serif; font-weight: 500; line-height: 1.5; }
 @media (min-width: 1001px) {
-    .page-home .features { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; padding-right: 40px; padding-left: 40px; }
-    .page-home .feature-box:nth-child(n+6) { display: none; }
+    .page-home .features { gap: 0; padding-right: clamp(10px, 2.65vw, 50px); padding-left: clamp(10px, 2.65vw, 50px); }
+    .page-home .feature-box p { font-size: 13.44px; }
 }

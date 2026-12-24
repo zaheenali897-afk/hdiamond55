@@ -41,10 +41,9 @@ LAYOUT_VERSION = 6  # version of the one-time "add what is missing" steps below
 # Content copied from the original index.html / singleproduct.html
 # ---------------------------------------------------------------------------
 FEATURES = [
-    ("30 Day Returns", "fa-solid fa-arrow-rotate-left"), ("Ethically Guided", "fa-regular fa-heart"),
-    ("Free UK Delivery", "fa-solid fa-truck-fast"), ("Certified Diamonds", "fa-solid fa-shield-halved"),
-    ("Lifetime Aftercare", "fa-solid fa-award"), ("Complimentary Resize", "fa-solid fa-circle-minus"),
-    ("Gift Presentation", "fa-solid fa-gift"), ("Hatton Garden Makers", "fa-regular fa-gem"),
+    ("30 Day Returns", "line-return"), ("GIA & IGI Certified", "line-shield"), ("UK Hallmarked", "line-medal"),
+    ("Free UK Delivery", "line-truck"), ("Lifetime Aftercare", "line-heart"), ("Complimentary Resize", "line-resize"),
+    ("Gift Presentation", "line-gift"), ("Hatton Garden Makers", "line-diamond"),
 ]
 BEGIN_TEXT = ("Start with a silhouette you love, then select metal and stone. "
               "We make it to your size in about eight weeks.")

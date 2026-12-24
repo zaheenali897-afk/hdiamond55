@@ -3,7 +3,7 @@
 <div class="features">
 {% for c in cards.features %}
     <div class="feature-box">
-        {% if c.icon %}<i class="{{ c.icon }}"></i>{% endif %}
+        {% if c.icon|slice:':5' == 'line-' %}{% include 'frontend/_benefit_icon.html' with icon=c.icon %}{% elif c.icon %}<i class="{{ c.icon }}"></i>{% endif %}
         <p>{{ c.title }}</p>
     </div>
 {% endfor %}

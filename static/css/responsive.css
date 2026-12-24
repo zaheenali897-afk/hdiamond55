@@ -213,3 +213,9 @@
     .shape-box { padding: 12px 4px; }
 }
 @media (min-width: 601px) and (max-width: 1000px) { .shape { grid-auto-columns: 118px; } }   /* the next shape peeks in: there is more */
+
+/* Same screens: the hero heading broke into four lines and pushed its buttons onto the benefits strip. */
+@media (min-width: 1001px) and (max-width: 1199px) {
+    .page-home .hero-content h1, .page-home .hero-content h2 { font-size: 4.3vw; }
+    .page-home .hero-content .button2 { width: auto; }
+}

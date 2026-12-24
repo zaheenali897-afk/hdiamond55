@@ -9,6 +9,8 @@ from apps.website.models import ContentCard, HomePage
 
 change_picture = importlib.import_module("apps.website.migrations.0010_gemstone_rings_picture").forwards
 
+change_benefits = importlib.import_module("apps.website.migrations.0011_benefit_icons").forwards
+
 
 class HomepageReviewTests(MediaTestMixin, TestCase):
     def test_a_small_word_joins_the_second_line(self):
@@ -28,3 +30,15 @@ class HomepageReviewTests(MediaTestMixin, TestCase):
         own.refresh_from_db()
         self.assertIn("gemstone-ring-emerald", old.image.name)
         self.assertEqual(own.image.name, "cards/my-sapphire.jpg")
+
+    def test_benefits_change_only_where_unedited(self):
+        ContentCard.objects.filter(section="features").delete()
+        for order, (title, icon) in enumerate((("Certified Diamonds", "fa-solid fa-shield-halved"),
+                                               ("My own promise", "fa-solid fa-gift"))):
+            ContentCard.objects.create(section="features", title=title, icon=icon, sort_order=order)
+        change_benefits(apps, None)
+        self.assertEqual(list(ContentCard.objects.filter(section="features").values_list("title", "icon")),
+                         [("GIA & IGI Certified", "line-shield"), ("My own promise", "fa-solid fa-gift")])
+        page = self.client.get("/")
+        self.assertContains(page, 'class="benefit-icon"', count=1)
+        self.assertContains(page, '<i class="fa-solid fa-gift"></i>')

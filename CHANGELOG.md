@@ -1,5 +1,10 @@
 # Changelog
 
+## V12.5 — Benefits strip (24 December 2026)
+
+- The original website's eight benefits with its gold line icons (SVG), one row on computers. Data migration
+  `website 0011` changes only cards that still had their first title and icon.
+
 ## V12.4 — Homepage review (24 December 2026)
 
 One data migration (`website 0010`: picture of the "Gemstone rings" card, only if it is still the original one).
