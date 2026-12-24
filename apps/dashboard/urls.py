@@ -1,5 +1,5 @@
-from django.contrib.auth import views as auth_views
-from django.urls import path, reverse_lazy
+from django.urls import path
+from django.views.generic import RedirectView
 
 from . import views, views_catalogue as cat, views_content as content, views_gallery as gallery, views_megamenu as mega
 from .views_owner import OwnerEmailView
@@ -7,24 +7,12 @@ from .views_owner import OwnerEmailView
 app_name = "dashboard"
 
 urlpatterns = [
-    path("login/", views.DashboardLoginView.as_view(), name="login"),
+    # No sign-in form here (middleware.py): the old address only takes a signed-in owner on to the dashboard.
+    path("login/", RedirectView.as_view(pattern_name="dashboard:home"), name="login"),
     path("logout/", views.DashboardLogoutView.as_view(), name="logout"),
     path("", views.DashboardHomeView.as_view(), name="home"),
-    # Password (signed-in) and "forgot password" (by email)
     path("password/", content.PasswordChangeView.as_view(), name="password"),
     path("settings/owner-email/", OwnerEmailView.as_view(), name="owner_email"),
-    path("password-reset/", auth_views.PasswordResetView.as_view(
-        template_name="dashboard/password_reset/form.html",
-        email_template_name="dashboard/password_reset/email.txt",
-        subject_template_name="dashboard/password_reset/subject.txt",
-        success_url=reverse_lazy("dashboard:password_reset_done")), name="password_reset"),
-    path("password-reset/sent/", auth_views.PasswordResetDoneView.as_view(
-        template_name="dashboard/password_reset/done.html"), name="password_reset_done"),
-    path("password-reset/<uidb64>/<token>/", auth_views.PasswordResetConfirmView.as_view(
-        template_name="dashboard/password_reset/confirm.html",
-        success_url=reverse_lazy("dashboard:password_reset_complete")), name="password_reset_confirm"),
-    path("password-reset/complete/", auth_views.PasswordResetCompleteView.as_view(
-        template_name="dashboard/password_reset/complete.html"), name="password_reset_complete"),
     # Products & variations
     path("products/", views.ProductListView.as_view(), name="product_list"),
     path("products/add/", views.ProductFormView.as_view(), name="product_add"),

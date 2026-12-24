@@ -424,11 +424,9 @@ class CustomerAndPasswordTests(TestCase):
 
     def test_password_reset_emails_link(self):
         self.client.logout()
-        for name in ("dashboard:password_reset", "customers:password_reset"):
-            mail.outbox.clear()
-            self.client.post(reverse(name), {"email": "c@test.com"})
-            self.assertEqual(len(mail.outbox), 1)
-            self.assertIn("/password-reset/", mail.outbox[0].body)
+        self.client.post(reverse("customers:password_reset"), {"email": "c@test.com"})
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("/password-reset/", mail.outbox[0].body)
         mail.outbox.clear()
         self.client.post(reverse("customers:password_reset"), {"email": "nobody@test.com"})
         self.assertEqual(len(mail.outbox), 0)

@@ -48,11 +48,11 @@ python manage.py ensure_admin
 echo.
 echo  ======================================================
 echo   Website:          http://127.0.0.1:8000/
-echo   Admin dashboard:  http://127.0.0.1:8000/dashboard/
+echo   Admin (sign in):  http://127.0.0.1:8000/account/login/
 echo   Login:            the admin username/password you created
 echo   Keep this window open. Close it to stop the website.
 echo  ======================================================
 echo.
-start "" "http://127.0.0.1:8000/dashboard/"
+start "" "http://127.0.0.1:8000/account/login/"
 python manage.py runserver 127.0.0.1:8000
 pause

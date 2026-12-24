@@ -47,4 +47,4 @@ class Command(BaseCommand):
             raise CommandError(f"{error} Nothing was changed.") from None
         owner.notify_old_address(change)
         self.stdout.write(self.style.SUCCESS(
-            f"{change.new_email} is now the owner email. Choose a password with “Forgot password” on the dashboard sign-in page."))
+            f"{change.new_email} is now the owner email. Choose a password with “Forgot password” on the website's sign-in page."))

@@ -55,7 +55,15 @@
 </form>
 
 {% if staff %}
-<p class="muted" style="max-width:640px">Staff members with limited access, not affected: {% for u in staff %}{{ u.email|default:u.username }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% if owner %} Manage them in Django admin.{% endif %}</p>
+<form method="post" class="card" style="max-width:640px;margin-bottom:14px" novalidate>{% csrf_token %}
+    <div class="card-body" style="display:flex;flex-direction:column;gap:14px">
+        <h2>Staff accounts</h2>
+        <p>{% for u in staff %}{{ u.email|default:u.username }}{% if not forloop.last %}, {% endif %}{% endfor %}:
+            {% if not owner or owner.staff_allowed %}<span class="badge amber">Can open the dashboard</span>{% else %}<span class="badge green">Blocked</span>{% endif %}</p>
+        {% if owner %}<div class="field"><label for="staff_password">Your current password</label><input class="input" type="password" name="password" id="staff_password" autocomplete="current-password"></div>{% endif %}
+    </div>
+    {% if owner %}<div class="form-actions"><button class="btn btn-outline" name="action" value="staff">{% if owner.staff_allowed %}Block staff accounts{% else %}Allow staff accounts{% endif %}</button></div>{% endif %}
+</form>
 {% endif %}
 <p class="muted" style="max-width:640px">You don't need access to the old mailbox. If you have also lost the password, use “Owner email recovery” in DEPLOYMENT_GUIDE.md.</p>
 {% endblock %}

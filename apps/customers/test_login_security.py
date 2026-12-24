@@ -15,7 +15,7 @@ from .models import LoginThrottle
 
 User = get_user_model()
 GOOD = "Right-Pass-9988"
-SITES = {"customer": "/account/login/", "dashboard": "/dashboard/login/", "admin": "/django-admin/login/"}
+LOGIN = "/account/login/"  # the only sign-in form, for customers and the owner
 
 
 class RegisterRedirectTests(TestCase):
@@ -49,9 +49,9 @@ class ThrottleTests(TestCase):
         self.user = User.objects.create_superuser("boss@test.com", "boss@test.com", GOOD)
         self.other = User.objects.create_superuser("two@test.com", "two@test.com", GOOD)
 
-    def login(self, username="boss@test.com", password="wrong", site="customer", ip="10.0.0.1", client=None):
+    def login(self, username="boss@test.com", password="wrong", ip="10.0.0.1", client=None):
         """A new browser (no cookies) every time, unless a client is given."""
-        return (client or Client()).post(SITES[site], {"username": username, "password": password}, REMOTE_ADDR=ip)
+        return (client or Client()).post(LOGIN, {"username": username, "password": password}, REMOTE_ADDR=ip)
 
     def assertBlocked(self, r):
         self.assertContains(r, "Too many sign-in attempts")
@@ -61,20 +61,17 @@ class ThrottleTests(TestCase):
         self.assertEqual(r.status_code, 302)
         self.assertIn("_auth_user_id", r.client.session)
 
-    def test_blocked_after_five_on_every_login_page_even_with_the_right_password(self):
-        for site in SITES:
-            with self.subTest(site=site):
-                LoginThrottle.objects.all().delete()
-                for _ in range(5):
-                    self.assertNotContains(self.login(site=site), "Too many")
-                self.assertBlocked(self.login(site=site))
-                self.assertBlocked(self.login(site=site, password=GOOD))
+    def test_blocked_after_five_even_with_the_right_password(self):
+        for _ in range(5):
+            self.assertNotContains(self.login(), "Too many")
+        self.assertBlocked(self.login())
+        self.assertBlocked(self.login(password=GOOD))
 
-    def test_the_three_login_pages_share_one_count(self):
-        for site in ["customer", "customer", "dashboard", "dashboard", "admin"]:
-            self.login(site=site)
-        for site in SITES:
-            self.assertBlocked(self.login(site=site, password=GOOD))
+    def test_there_is_no_other_sign_in_form(self):
+        for url in ("/dashboard/login/", "/django-admin/login/"):
+            r = Client().post(url, {"username": "boss@test.com", "password": GOOD})
+            self.assertEqual(r.status_code, 403, url)
+            self.assertNotIn("_auth_user_id", r.client.session)
 
     def test_letter_case_and_username_or_email_share_one_count(self):
         User.objects.filter(pk=self.user.pk).update(username="boss")

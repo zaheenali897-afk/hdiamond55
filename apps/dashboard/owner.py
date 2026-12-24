@@ -3,8 +3,9 @@ The owner: the one account with full admin rights, and the only way to change it
 
 Every check of "is this an admin?" goes through `can_use_admin`:
 - a superuser counts only when it is the account AND the email address stored in OwnerAccount;
-- staff members without superuser rights keep the limited access the owner gave them;
-- until an owner is recorded (a new website, or several superusers), superusers work as before.
+- staff accounts are refused too, unless the owner switches them on (Owner email settings); then they keep the
+  limited access their permissions give them;
+- until an owner is recorded (a new website, or several superusers), staff and superusers work as before.
 
 Changing the address: password -> code sent to the NEW address -> correct code -> password again -> changed.
 Nothing about the account changes before the last step. Codes are stored only as a keyed hash and never logged.
@@ -47,10 +48,10 @@ def is_owner(user, owner=None):
 def can_use_admin(user):
     if not (user.is_authenticated and user.is_active and user.is_staff):
         return False
-    if not user.is_superuser:
-        return True
     owner = current_owner()
-    return owner is None or is_owner(user, owner)
+    if owner is None:
+        return True
+    return is_owner(user, owner) or (owner.staff_allowed and not user.is_superuser)
 
 
 def can_change_owner_email(user):

@@ -3,10 +3,11 @@ from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from apps.dashboard.owner import can_use_admin
 from apps.orders.models import Order
 
 from .forms import AddressForm, LoginForm, ProfileForm, RegisterForm
@@ -32,6 +33,10 @@ class CustomerLoginView(auth_views.LoginView):
     template_name = "accounts/login.html"
     authentication_form = LoginForm
     redirect_authenticated_user = True
+
+    def get_default_redirect_url(self):
+        """The owner signs in here too (there is no separate admin form) and goes straight to the dashboard."""
+        return reverse("dashboard:home") if can_use_admin(self.request.user) else super().get_default_redirect_url()
 
     def get_context_data(self, **kwargs):
         # Django's LoginView adds its own "site" (django.contrib.sites) and "site_name". Template context wins over

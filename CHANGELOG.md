@@ -1,5 +1,13 @@
 # Changelog
 
+## V12.3 — No public admin sign-in form (24 December 2026)
+
+One additive migration (`dashboard 0003`: one yes/no field).
+- `/dashboard/` and `/django-admin/`, sign-in and password-reset forms included, answer 403 to everybody but the
+  recorded owner (`dashboard/middleware.py`). The separate dashboard sign-in and reset pages are removed.
+- The owner signs in on the normal customer page and is taken to the dashboard.
+- Staff accounts are blocked too; the owner can switch them on in Owner email settings (password needed).
+
 ## V12.2 — Owner email settings (24 December 2026)
 
 One additive migration (`dashboard 0002`: two new tables; the only superuser is recorded as the owner).

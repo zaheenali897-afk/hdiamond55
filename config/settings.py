@@ -124,6 +124,8 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Database outage -> logged + a friendly "back in a moment" page (HTTP 503) instead of a crash page.
     "apps.website.health.DatabaseUnavailableMiddleware",
+    # /dashboard/ and /django-admin/ answer 403 to everybody but the owner (last: it needs request.user).
+    "apps.dashboard.middleware.AdminAreaMiddleware",
 ]
 # Pictures copied to static/images/ appear automatically. Meant for your own computer: it writes to the
 # database during page loads, so it is off on hosting platforms (use `python manage.py setup_site

@@ -53,9 +53,9 @@ class OwnerEmailTests(TestCase):
         self.assertEqual((self.user.email, self.user.username, self.record.email), (OLD, "boss", OLD))
         self.assertTrue(owner.is_owner(self.user))
 
-    def sign_in(self, name, password=PASSWORD, url="dashboard:login"):
+    def sign_in(self, name, password=PASSWORD):
         client = Client()
-        client.post(reverse(url), {"username": name, "password": password})
+        client.post(reverse("customers:login"), {"username": name, "password": password})
         return client
 
     def change(self):
@@ -82,15 +82,14 @@ class OwnerEmailTests(TestCase):
         self.assertEqual(mail.outbox[-1].to, [OLD])
         self.assertNotIn(NEW, mail.outbox[-1].body)
         # signed out here and on the other device
-        self.assertEqual(self.client.get(self.home).status_code, 302)
-        self.assertEqual(phone.get(self.home).status_code, 302)
-        # the old address and the old username are out; the new address is in, in any letter case, on every sign-in page
+        self.assertEqual(self.client.get(self.home).status_code, 403)
+        self.assertEqual(phone.get(self.home).status_code, 403)
+        # the old address and the old username are out; the new address is in, in any letter case
         for name in (OLD, "boss"):
-            self.assertEqual(self.sign_in(name).get(self.home).status_code, 302)
-        for url in ("dashboard:login", "admin:login", "customers:login"):
-            client = self.sign_in(NEW.upper(), url=url)
-            self.assertEqual(client.get(self.home).status_code, 200, url)
-            self.assertEqual(client.get(reverse("admin:index")).status_code, 200, url)
+            self.assertEqual(self.sign_in(name).get(self.home).status_code, 403)
+        client = self.sign_in(NEW.upper())
+        self.assertEqual(client.get(self.home).status_code, 200)
+        self.assertEqual(client.get(reverse("admin:index")).status_code, 200)
         self.assertContains(self.sign_in(NEW).get(self.url), "Verified")
 
     def test_verifying_the_current_address(self):
@@ -191,22 +190,22 @@ class OwnerEmailTests(TestCase):
             for action in ("start", "resend", "verify", "confirm"):
                 response = self.post(action, client, new_email="evil@x.test", password=PASSWORD, code="123456")
                 self.assertEqual(response.status_code, 403, (user.username, action))
-        self.assertEqual(Client().post(self.url, {"action": "start"}).status_code, 302)
+        self.assertEqual(Client().post(self.url, {"action": "start"}).status_code, 403)
         strict = Client(enforce_csrf_checks=True)
         strict.force_login(self.user)
         self.assertEqual(strict.post(self.url, {"action": "start"}).status_code, 403)
         self.assertEqual(len(mail.outbox), 0)
         self.assertUnchanged()
 
-    def test_another_superuser_has_no_admin_access(self):
+    def test_other_superusers_and_staff_have_no_admin_access(self):
         second = User.objects.create_superuser("second", "second@shop.test", PASSWORD)
         staff = User.objects.create_user("staff", "s@shop.test", PASSWORD, is_staff=True)
-        for user, dashboard in ((second, 403), (staff, 200)):
+        for user in (second, staff):
             client = Client()
             client.force_login(user)
-            self.assertEqual(client.get(self.home).status_code, dashboard)
+            self.assertEqual(client.get(self.home).status_code, 403)
         client.force_login(second)
-        self.assertEqual(client.get(reverse("admin:index")).status_code, 302)
+        self.assertEqual(client.get(reverse("admin:index")).status_code, 403)
 
     def test_registration_never_gives_admin_rights(self):
         def register(email):
@@ -234,6 +233,20 @@ class OwnerEmailTests(TestCase):
         self.assertContains(self.start("not-an-address"), "fill in")
         self.assertEqual(len(mail.outbox), 0)
 
+    def test_the_owner_can_switch_staff_on_and_off(self):
+        staff = User.objects.create_user("staff", "s@shop.test", PASSWORD, is_staff=True)
+        client = Client()
+        client.force_login(staff)
+        self.assertContains(self.client.get(self.url), "Allow staff accounts")
+        self.post("staff", password="wrong")
+        self.assertEqual(client.get(self.home).status_code, 403)
+        self.post("staff", password=PASSWORD)
+        self.assertEqual(client.get(self.home).status_code, 200)
+        self.assertEqual(client.get(self.url).status_code, 403)
+        self.assertEqual(self.post("staff", client, password=PASSWORD).status_code, 403)
+        self.post("staff", password=PASSWORD)
+        self.assertEqual(client.get(self.home).status_code, 403)
+
     # ---- no way around it ----
     def test_profile_page_cannot_change_the_owner_address(self):
         self.client.post(reverse("customers:profile"), {"first_name": "Ann", "last_name": "B", "email": NEW})
@@ -241,6 +254,7 @@ class OwnerEmailTests(TestCase):
         self.assertEqual(self.user.first_name, "Ann")
 
     def test_django_admin_cannot_change_the_owner(self):
+        OwnerAccount.objects.update(staff_allowed=True)  # the least strict situation
         page = reverse("admin:auth_user_change", args=[self.user.pk])
         data = {"username": NEW, "email": NEW, "first_name": "Z", "date_joined_0": "2026-01-01", "date_joined_1": "10:00"}
         self.client.post(page, data)
@@ -302,7 +316,7 @@ class OwnerEmailTests(TestCase):
         self.assertTrue(owner.is_owner(self.user))
         self.assertEqual(self.user.email, NEW)
         self.assertFalse(self.user.check_password(PASSWORD))
-        self.assertEqual(self.client.get(self.home).status_code, 302)
-        Client().post(reverse("dashboard:password_reset"), {"email": NEW})
+        self.assertEqual(self.client.get(self.home).status_code, 403)
+        Client().post(reverse("customers:password_reset"), {"email": NEW})
         self.assertEqual(mail.outbox[-1].to, [NEW])
         self.assertIn("password-reset", mail.outbox[-1].body)

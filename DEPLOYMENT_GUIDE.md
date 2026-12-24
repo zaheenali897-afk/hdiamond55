@@ -357,10 +357,16 @@ with its full details (and e-mailed to `DJANGO_ADMINS` when e-mail is set up); v
 - Running section 5 once to move your current data and images.
 - Changing your admin password after going live (section 1).
 
+## Signing in as the owner
+
+There is no admin sign-in form. Everything under `/dashboard/` and `/django-admin/` answers “Access denied” (403) unless
+the owner is signed in. Sign in on the normal customer page, `/account/login/`; you are then taken to the dashboard.
+Bookmark `/account/login/?next=/dashboard/`. The same 403 page appears when your session has ended: sign in again there.
+
 ## Owner email recovery
 
 First try the normal ways: signed in or knowing the password, use Dashboard › Settings › Owner email settings (the old
-mailbox is not needed). Password forgotten but the mailbox works: “Forgot your password?” on the dashboard sign-in page.
+mailbox is not needed). Password forgotten but the mailbox works: “Forgot your password?” on the website's normal sign-in page (`/account/login/`).
 
 Only when BOTH are lost, run this on a computer with the project, with the production `DATABASE_URL`, `DJANGO_SECRET_KEY`
 and `EMAIL_*` settings in its environment (they are in your hosting account; never put them in a file you commit):

@@ -56,7 +56,7 @@ class MegaMenuDashboardTests(TestCase):
         self.assertEqual(self.client.get(self.url("mega_menus")).status_code, 403)
         self.assertEqual(self.client.post(toggle).status_code, 403)
         self.client.logout()
-        self.assertEqual(self.client.post(toggle).status_code, 302)
+        self.assertEqual(self.client.post(toggle).status_code, 403)
         strict = Client(enforce_csrf_checks=True)
         strict.force_login(self.staff)
         self.assertEqual(strict.post(toggle).status_code, 403)

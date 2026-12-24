@@ -32,7 +32,7 @@ class ConfirmForm(forms.Form):
 @method_decorator([sensitive_post_parameters("password", "code"), never_cache], name="dispatch")
 class OwnerEmailView(StaffRequiredMixin, View):
     template_name = "dashboard/owner_email.html"
-    actions = ("start", "resend", "verify", "confirm", "cancel")
+    actions = ("start", "resend", "verify", "confirm", "cancel", "staff")
 
     def test_func(self):
         return owner.can_change_owner_email(self.request.user)
@@ -107,7 +107,20 @@ class OwnerEmailView(StaffRequiredMixin, View):
         messages.success(request, f"Done. Sign in with {change.new_email} and your usual password.")
         if notified is False:
             messages.warning(request, "The notice to the old address could not be delivered.")
-        return redirect("dashboard:login")
+        return redirect("customers:login")
+
+    def staff(self, request):
+        """Switch limited staff accounts on or off. The owner's password is needed, like for the address."""
+        record = owner.current_owner()
+        password = self.valid(ConfirmForm)["password"]
+        self.form = None
+        if record is None:
+            raise owner.OwnerEmailError("Finish the steps above first.")
+        self.check_password(password)
+        record.staff_allowed = not record.staff_allowed
+        record.save(update_fields=["staff_allowed"])
+        messages.success(request, "Staff accounts can " + ("now open the dashboard." if record.staff_allowed else "no longer open the dashboard."))
+        return redirect("dashboard:owner_email")
 
     def cancel(self, request):
         owner.cancel_change(request.user)

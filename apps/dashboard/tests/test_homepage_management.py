@@ -151,7 +151,7 @@ class SectionAdminTests(Base):
         for url in gets + posts:
             method = "get" if url in gets else "post"
             self.assertEqual(getattr(customer, method)(url).status_code, 403, url)
-            self.assertIn("/dashboard/login/", getattr(self.shopper, method)(url)["Location"])
+            self.assertEqual(getattr(self.shopper, method)(url).status_code, 403, url)
         strict = Client(enforce_csrf_checks=True)
         strict.force_login(self.staff)
         for url in posts:

@@ -1,5 +1,5 @@
 """
-Login rate limiting (customer sign-in, /dashboard/ and /django-admin/).
+Login rate limiting (the sign-in page, for customers and the owner; also Django admin's own form).
 
 Counters live in the LoginThrottle table, so every server / Vercel instance shares them and clearing cookies or
 switching browser does not reset them. They are completely separate from sessions and shopping bags.
@@ -20,7 +20,6 @@ from django import forms
 from django.conf import settings
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import AuthenticationForm
 from django.db import OperationalError, ProgrammingError, transaction
 from django.db.models import Case, F, Value, When
 from django.utils import timezone
@@ -151,10 +150,6 @@ class ThrottledLoginMixin:
         if counting:
             release_attempt(self.request, username)
         return cleaned
-
-
-class ThrottledAuthenticationForm(ThrottledLoginMixin, AuthenticationForm):
-    """Dashboard sign-in."""
 
 
 class ThrottledAdminAuthenticationForm(ThrottledLoginMixin, AdminAuthenticationForm):

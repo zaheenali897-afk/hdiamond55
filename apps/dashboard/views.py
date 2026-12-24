@@ -2,7 +2,7 @@
 Custom admin dashboard views.
 
 Every view here uses StaffRequiredMixin, so only logged-in staff users
-(owner.can_use_admin) can open the dashboard. Everyone else is sent to the login page.
+(owner.can_use_admin) can open the dashboard. Everyone else gets a 403 page (middleware.py).
 """
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
@@ -28,7 +28,6 @@ from django.views import View
 from django.views.generic import DeleteView, ListView, TemplateView
 
 from apps.appointments.models import Appointment
-from apps.customers.throttle import ThrottledAuthenticationForm
 from apps.orders.invoice import build_invoice_pdf
 from apps.orders.models import Order, OrderItem, OrderNote, Payment
 from apps.orders.services import RefundError, record_refund
@@ -50,7 +49,7 @@ LOW_STOCK_LEVEL = 3
 
 
 class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
-    login_url = reverse_lazy("dashboard:login")
+    login_url = reverse_lazy("customers:login")
 
     def test_func(self):
         return can_use_admin(self.request.user)
@@ -72,17 +71,8 @@ class StaffPermissionMixin(StaffRequiredMixin):
         return super().test_func() and (not self.permission_required or user.has_perm(self.permission_required))
 
 
-class DashboardLoginView(auth_views.LoginView):
-    template_name = "dashboard/login.html"
-    authentication_form = ThrottledAuthenticationForm
-    redirect_authenticated_user = True
-
-    def get_success_url(self):
-        return self.get_redirect_url() or reverse("dashboard:home")
-
-
 class DashboardLogoutView(auth_views.LogoutView):
-    next_page = reverse_lazy("dashboard:login")
+    next_page = reverse_lazy("customers:login")
 
 
 # --------------------------------------------------------------------------

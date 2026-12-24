@@ -9,9 +9,8 @@ User = get_user_model()
 
 
 class PermissionTests(TestCase):
-    def test_anonymous_redirected_to_login(self):
-        r = self.client.get(reverse("dashboard:product_list"))
-        self.assertRedirects(r, f"{reverse('dashboard:login')}?next={reverse('dashboard:product_list')}")
+    def test_anonymous_gets_403(self):
+        self.assertEqual(self.client.get(reverse("dashboard:product_list")).status_code, 403)
 
     def test_customer_gets_403(self):
         self.client.force_login(User.objects.create_user("shopper", password="x-Pass-12345"))
@@ -21,7 +20,7 @@ class PermissionTests(TestCase):
 
     def test_staff_login_flow(self):
         User.objects.create_user("admin1", password="x-Pass-12345", is_staff=True)
-        r = self.client.post(reverse("dashboard:login"), {"username": "admin1", "password": "x-Pass-12345"})
+        r = self.client.post(reverse("customers:login"), {"username": "admin1", "password": "x-Pass-12345"})
         self.assertRedirects(r, reverse("dashboard:home"))
 
 

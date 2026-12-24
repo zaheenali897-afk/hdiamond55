@@ -20,7 +20,7 @@ python manage.py setup_site            # loads original website texts and the pr
 python manage.py ensure_admin          # asks YOU to create the admin login the first time
 echo ""
 echo "  Website:          http://127.0.0.1:8000/"
-echo "  Admin dashboard:  http://127.0.0.1:8000/dashboard/"
+echo "  Admin (sign in):  http://127.0.0.1:8000/account/login/"
 echo "  Login:            the admin username/password you created"
-( sleep 2; (open http://127.0.0.1:8000/dashboard/ 2>/dev/null || xdg-open http://127.0.0.1:8000/dashboard/ 2>/dev/null || true) ) &
+( sleep 2; (open http://127.0.0.1:8000/account/login/ 2>/dev/null || xdg-open http://127.0.0.1:8000/account/login/ 2>/dev/null || true) ) &
 python manage.py runserver 127.0.0.1:8000

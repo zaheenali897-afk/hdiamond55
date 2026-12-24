@@ -89,6 +89,7 @@ class OwnerAccount(SingletonModel):
     email = models.EmailField(blank=True)
     verified_at = models.DateTimeField(null=True, blank=True)
     changed_at = models.DateTimeField(null=True, blank=True)
+    staff_allowed = models.BooleanField(default=False)  # may limited staff accounts open the admin area too?
 
     def __str__(self):
         return "Owner account"
