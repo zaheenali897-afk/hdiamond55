@@ -156,3 +156,6 @@ div.main-image, div.main-image2 { position: relative; }
     .page-home .features { gap: 0; padding-right: clamp(10px, 2.65vw, 50px); padding-left: clamp(10px, 2.65vw, 50px); }
     .page-home .feature-box p { font-size: 13.44px; }
 }
+
+/* "Gemstone rings" card: this picture is square, so the whole ring is shown inside the same wide frame. */
+.page-home .bg-section img.image3[src*="engraving2-"] { aspect-ratio: 572 / 321; object-fit: contain; }

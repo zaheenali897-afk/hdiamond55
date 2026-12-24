@@ -1,5 +1,9 @@
 # Changelog
 
+## V12.7 — "Gemstone rings" picture (24 December 2026)
+
+- The card shows the owner's silver ring picture, whole, in the same frame (data migration `website 0012`).
+
 ## V12.6 — Section spacing (24 December 2026)
 
 - "Three ways to begin" and "What we make": 80px above the heading, above the cards and below them (tablets 60px, phones 40px).

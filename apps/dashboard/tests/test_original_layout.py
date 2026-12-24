@@ -26,7 +26,7 @@ CHECKOUT = {"full_name": "Sam Doe", "email": "sam@test.com", "phone": "0770", "l
 
 def original_image_names():
     names = set(re.findall(r'src="([^"]+\.(?:jpg|png|webp|avif))"', ORIGINAL.read_text(encoding="utf-8")))
-    return sorted(names | {"hero.avif", "gemstone-ring-emerald.jpg"})  # added since: the "Gemstone rings" card
+    return sorted(names | {"hero.avif"})
 
 
 class PicturesFolderMixin(MediaTestMixin):
