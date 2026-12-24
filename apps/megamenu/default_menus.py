@@ -173,13 +173,15 @@ def _attribute(Attribute, slug, name):
 
 
 def _values(AttributeValue, attribute, names):
-    """{name: attribute value}; missing ones are added after the existing ones."""
-    found = {v.value.lower(): v for v in AttributeValue.objects.filter(attribute=attribute)}
+    """{name: attribute value}; missing ones are added after the existing ones. A value whose name was changed in
+    the dashboard is recognised by its slug (e.g. “Assher”, slug asscher), so it is not added a second time."""
+    existing = list(AttributeValue.objects.filter(attribute=attribute))
+    found = {v.slug.replace("-", " "): v for v in existing} | {v.value.lower(): v for v in existing}
     for name in names:
         if name.lower() not in found:
             found[name.lower()] = AttributeValue.objects.create(
                 attribute=attribute, value=name, slug=_free_slug(AttributeValue, name, attribute=attribute),
-                sort_order=len(found))
+                sort_order=len(existing) + len(names))
     return {name: found[name.lower()] for name in names}
 
 

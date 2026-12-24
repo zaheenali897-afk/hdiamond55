@@ -1,5 +1,10 @@
 # Changelog
 
+## V12.1 — Diamond shapes on one line (24 December 2026)
+
+- Homepage shapes strip: equal columns on one line on computers, never a second line; tablets and phones scroll sideways.
+- A shape renamed in the dashboard is recognised by its slug, so set-up commands don't add it a second time.
+
 ## V12 — Homepage management and colour galleries (24 December 2026)
 
 One additive migration (`website 0009`: new fields, a link from product cards to sections); no record is deleted.

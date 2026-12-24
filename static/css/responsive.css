@@ -1,7 +1,7 @@
 /*
  * responsive.css — tablet and phone rules for the ORIGINAL layout (header, homepage, step bar, footer).
- * Sections: homepage and step bar · mobile header, hero and footer · no motion · small desktop widths.
- * Every rule is inside a max-width media query, so the desktop design stays exactly as in style.css / style2.css.
+ * Sections: homepage and step bar · mobile header, hero and footer · no motion · small desktop widths · diamond shapes strip.
+ * Except for the diamond shapes strip (last section), every rule is inside a max-width media query, so the desktop design stays exactly as in style.css / style2.css.
  * Responsive rules of the added pages live next to their components (shop.css, product-page.css).
  */
 @media (max-width: 1000px) {
@@ -27,8 +27,6 @@
     .ring img { width: 100%; height: auto; aspect-ratio: 5 / 6; }
     .shapeh1 { padding-left: 20px; padding-right: 20px; }
     .shapeh1 h1 { text-align: center; }
-    .shape { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 16px; }
-    .shape-box { padding: 12px 4px; }
     .short-note { flex-direction: column; gap: 16px; height: auto; padding: 30px 16px; }
     .short-content { width: 100%; height: auto; padding-bottom: 0; }
     .short-content h1 { font-size: 30px; }
@@ -76,7 +74,6 @@
 
 @media (max-width: 560px) {
     .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .shape { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .hero-content-box > * { flex: 1 1 100%; }
     .hero-content button, .hero-content a.cta, .hero-content .button2 { width: 100%; }
     .grid-tri { padding: 0 10px; }
@@ -192,9 +189,6 @@
     .page-home .made-box2, .page-home .image-box2 { width: 100%; }
     .page-home .ring-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-right: 20px; padding-left: 20px; }
     .page-home .ring img { max-width: 100%; }
-    .page-home .shape { grid-template-columns: repeat(10, minmax(0, 1fr)); }
-    .page-home .shape-box { min-width: 0; padding-right: 4px; padding-left: 4px; }
-    .page-home .shape-image { max-width: 100%; }
     .page-home .conatiner { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 16px; }
     .page-home .product, .page-home .main-image { width: 100%; }
     .page-home div.small-image, .page-home div.small-image2 { gap: 6px; }
@@ -209,3 +203,27 @@
     .page-home .accordion-box { width: auto; max-width: 1200px; }
     .page-home .accordion-box > * { min-width: 0; max-width: 100%; }
 }
+
+/* ==========================================================================
+   Homepage diamond shapes: always one line, at every width
+   Ten equal columns on computers. "column" flow means a further shape gets a column of its own and the others
+   move closer; nothing can go to a second line. Tablets and phones: the same line, scrolled sideways.
+   ========================================================================== */
+.shape {
+    grid-template-rows: auto;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: start;
+}
+.shape-box { min-width: 0; padding-right: 4px; padding-left: 4px; text-align: center; }
+.shape-box img { flex: none; }
+.shape-box p { white-space: nowrap; }
+@media (max-width: 1000px) {
+    .shape {
+        grid-template-columns: none; grid-auto-columns: 104px; justify-content: start; padding: 16px;
+        overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #B8955D transparent;
+    }
+    .shape-box { padding: 12px 4px; }
+}
+@media (min-width: 601px) and (max-width: 1000px) { .shape { grid-auto-columns: 118px; } }   /* the next shape peeks in: there is more */

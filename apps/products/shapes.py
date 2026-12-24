@@ -38,7 +38,10 @@ def sync_diamond_shapes(Attribute, AttributeValue, DiamondShape, Product, align_
     created = linked = 0
     by_shape = {}
     for shape in DiamondShape.objects.order_by("sort_order", "pk"):
-        value = AttributeValue.objects.filter(attribute=attribute, value__iexact=shape.name).first()
+        values = AttributeValue.objects.filter(attribute=attribute)
+        # by name, else by slug: a value renamed in the dashboard is still the same shape
+        value = values.filter(value__iexact=shape.name).first() or \
+            values.filter(slug=slugify(shape.name) or "shape").first()
         if value is None:
             slug, n = slugify(shape.name) or "shape", 2
             while AttributeValue.objects.filter(attribute=attribute, slug=slug).exists():
