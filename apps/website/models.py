@@ -220,6 +220,16 @@ class HomePage(SingletonModel):
         return "Homepage"
 
     @property
+    def hero_lines(self):
+        """The two lines of the hero heading. A small word at the end of the first ("Engagement Rings in") moves to
+        the second, so it reads "Engagement Rings / in Hatton Garden" at every width."""
+        first, second = self.hero_heading.strip(), self.hero_heading_italic.strip()
+        start, _, last = first.rpartition(" ")
+        if start and second and last.lower() in {"a", "an", "at", "by", "for", "from", "in", "of", "on", "the", "to", "with"}:
+            return start, f"{last} {second}"
+        return first, second
+
+    @property
     def workshop_point_list(self):
         return [p.strip() for p in self.workshop_points.splitlines() if p.strip()]
 

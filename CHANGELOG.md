@@ -1,5 +1,12 @@
 # Changelog
 
+## V12.4 — Homepage review (24 December 2026)
+
+One data migration (`website 0010`: picture of the "Gemstone rings" card, only if it is still the original one).
+- Rows fade in as they come into view (`animation-fixes.js`), so there are no empty screens while scrolling.
+- Less space around "What we make"; hero heading "Engagement Rings / in Hatton Garden"; five guarantees on computers.
+- Booking buttons in the page sections are gold, other buttons navy; the hero's "Book a visit" is a text link.
+
 ## V12.3 — No public admin sign-in form (24 December 2026)
 
 One additive migration (`dashboard 0003`: one yes/no field).

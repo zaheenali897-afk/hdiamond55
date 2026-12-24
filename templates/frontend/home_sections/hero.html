@@ -4,8 +4,8 @@
         </div>
         <div class="hero-content">
             <p>{{ home.hero_eyebrow }}</p>
-            <h1>{{ home.hero_heading }}</h1>
-            {% if home.hero_heading_italic %}<h2>{{ home.hero_heading_italic }}</h2>{% endif %}
+            {% with lines=home.hero_lines %}<h1>{{ lines.0 }}</h1>
+            {% if lines.1 %}<h2>{{ lines.1 }}</h2>{% endif %}{% endwith %}
             <span>{{ home.hero_text }}</span>
 
             <div class="hero-content-box">

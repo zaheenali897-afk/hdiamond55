@@ -122,3 +122,26 @@ div.main-image, div.main-image2 { position: relative; }
 .shape-box { min-width: 0; padding-right: 4px; padding-left: 4px; text-align: center; }
 .shape-box img { flex: none; }
 .shape-box p { white-space: nowrap; }
+
+/* ==========================================================================
+   Homepage: spacing, buttons and guarantees
+   ========================================================================== */
+.page-home .made { padding-top: 40px; }
+.page-home .made-box { padding-top: 20px; }
+
+/* Gold is for booking a visit, navy for everything else (the "Plan your visit" button is gold already). */
+.page-home .A-content button[data-href^="/book-appointment"],
+.page-home .accordion-content button[data-href^="/book-appointment"] { background-color: #B8955D; color: #111; }
+.page-home .A-content button[data-href^="/book-appointment"]:hover,
+.page-home .accordion-content button[data-href^="/book-appointment"]:hover { background-color: #152238; color: white; }
+
+/* Hero: one solid button; the second is a quiet text link beside it. */
+.page-home .hero-content .button2,
+.page-home .hero-content .button2:hover { min-width: 0; padding-right: 20px; padding-left: 20px; border-color: transparent; background-color: transparent; color: #1D2B4A; text-decoration: underline; text-decoration-color: #B8955D; text-underline-offset: 6px; }
+.page-home .hero-content .button2:hover { text-decoration-thickness: 2px; }
+
+/* Guarantees on computers: the first five (order: Dashboard > Homepage cards). Tablets and phones show all, in rows. */
+@media (min-width: 1001px) {
+    .page-home .features { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; padding-right: 40px; padding-left: 40px; }
+    .page-home .feature-box:nth-child(n+6) { display: none; }
+}

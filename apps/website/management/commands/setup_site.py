@@ -67,7 +67,7 @@ PROMO = [
     ("Coloured diamonds", "Yellow, pink, and rarer hues chosen for tone as much as sparkle. We design the setting around the stone so the colour leads.",
      "Shop coloured diamonds", "/shop/category/diamonds/", "craftImg-CkY35JEe.jpg"),
     ("Gemstone rings", "Sapphire, emerald, and one-of-a-kind stones. Each ring is drawn in response to the gem — never forced into a stock mould.",
-     "Shop gemstones", "/shop/category/gemstones/", "engraving2-BplX90Jx.jpg"),
+     "Shop gemstones", "/shop/category/gemstones/", "gemstone-ring-emerald.jpg"),
 ]
 MAKING = [
     ("H Diamond Workshop", "We have our own workshop in Hatton Garden. Goldsmiths set, finish, and hallmark each piece on site — nothing is sent away to be made."),
