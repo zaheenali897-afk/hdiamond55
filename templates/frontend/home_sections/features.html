@@ -3,9 +3,9 @@
 <div class="features">
 {% for c in section.items %}
     <div class="feature-box"{{ c.mark }}{% opens c %}>
-        {% if c.icon_type == 'image' and c.image %}{% home_picture c.image css="feature-icon" alt="" sizes="60px" %}{% elif c.icon_type == '' %}{% home_icon c.icon %}{% endif %}
-        <p>{{ c.title }}</p>
-        {% if section.extras.show_text and c.text %}<span class="feature-text">{{ c.text }}</span>{% endif %}
+        {% parts c.design.order %}{% part "icon" %}{% if c.icon_type == 'image' and c.image %}{% home_picture c.image css="feature-icon" alt="" sizes="60px" %}{% elif c.icon_type == '' %}{% home_icon c.icon %}{% endif %}{% endpart %}
+        {% part "title" %}<p>{{ c.title }}</p>{% endpart %}
+        {% part "text" %}{% if section.extras.show_text and c.text %}<span class="feature-text">{{ c.text }}</span>{% endif %}{% endpart %}{% endparts %}
     </div>
 {% endfor %}
 </div>

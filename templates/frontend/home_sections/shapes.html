@@ -6,9 +6,9 @@
     <div class="shape">
     {% for s in section.items %}
     <div class="shape-box"{{ s.mark }}{% opens s %}>
-        {% home_picture s.image css="shape-image" alt=s.title sizes="120px" %}
-        <p>{{ s.title|upper }}</p>
-        {% if s.text %}<span class="shape-text">{{ s.text }}</span>{% endif %}
+        {% parts s.design.order %}{% part "image" %}{% home_picture s.image css="shape-image" alt=s.title sizes="120px" %}{% endpart %}
+        {% part "title" %}<p>{{ s.title|upper }}</p>{% endpart %}
+        {% part "text" %}{% if s.text %}<span class="shape-text">{{ s.text }}</span>{% endif %}{% endpart %}{% endparts %}
     </div>
     {% endfor %}
 </div>

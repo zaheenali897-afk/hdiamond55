@@ -1,4 +1,3 @@
 {% load homepage %}<div class="custom-text">
-    {% include 'frontend/home_sections/_texts.html' %}
-    {% if section.button_text %}<div class="cs-actions">{% section_button "button" section.button_text section.button_url css="cta cs-button" link=True %}</div>{% endif %}
+    {% include 'frontend/home_sections/_texts.html' with button_here=True %}
 </div>

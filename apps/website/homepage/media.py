@@ -7,7 +7,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import models
 from django.forms import ImageField
-from PIL import Image, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 from apps.products.models import validate_image_size
 
@@ -86,6 +86,42 @@ def adopt(name):
     if not name or name not in website_pictures():
         raise ValidationError("This picture is not on the website any more.")
     asset = MediaAsset(file=name, name=PurePosixPath(name).name[:150])
+    _measure(asset)
+    asset.save()
+    make_copies(asset)
+    return asset
+
+
+def cut_out(name):
+    """A copy of a picture whose white background is see-through, as a new library picture. The original isn't touched.
+    Only white that touches the edge of the picture goes, so a white stone inside a ring stays."""
+    if not MediaAsset.objects.filter(file=name).exists() and name not in website_pictures():
+        raise ValidationError("This picture is not on the website any more.")
+    try:
+        with default_storage.open(name, "rb") as file:
+            picture = ImageOps.exif_transpose(_open(file))
+            picture.thumbnail((WIDTHS[-1], WIDTHS[-1]), Image.Resampling.LANCZOS)
+            picture = picture.convert("RGBA")
+    except (OSError, ValueError, SyntaxError):
+        raise ValidationError("This picture could not be read.") from None
+    red, green, blue, alpha = picture.split()
+    darkest = ImageChops.darker(ImageChops.darker(red, green), blue)
+    # Which light areas are connected to the edge: found on a small copy, with a white frame that joins them.
+    small = darkest.copy()
+    small.thumbnail((400, 400))
+    light = ImageOps.expand(small.point(lambda v: 255 if v >= 236 else 0), 1, 255)
+    ImageDraw.floodfill(light, (0, 0), 128)
+    outside = light.crop((1, 1, light.width - 1, light.height - 1)).point(lambda v: 255 if v == 128 else 0)
+    if outside.histogram()[255] < outside.width * outside.height * 0.02:
+        raise ValidationError("This picture has no white background around it.")
+    outside = outside.filter(ImageFilter.MaxFilter(5)).resize(picture.size, Image.Resampling.BILINEAR).point(lambda v: 255 if v >= 128 else 0)
+    faded = darkest.point(lambda v: 255 if v <= 232 else 0 if v >= 250 else round((250 - v) / 18 * 255))  # soft edges
+    picture.putalpha(ImageChops.darker(alpha, Image.composite(faded, Image.new("L", picture.size, 255), outside)))
+    data = io.BytesIO()
+    picture.save(data, "WEBP", quality=90, method=4)
+    stem = PurePosixPath(name).stem[:60]
+    asset = MediaAsset(name=f"{stem} (no background)"[:150])
+    asset.file.save(f"{stem}-cutout.webp", ContentFile(data.getvalue()), save=False)
     _measure(asset)
     asset.save()
     make_copies(asset)

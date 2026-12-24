@@ -1,11 +1,11 @@
-{# Only APPROVED reviews are ever shown here. #}
+{% load homepage %}{# Only APPROVED reviews are ever shown here. #}
 {% if section.items %}
 <div class="home-testimonials">
-    <p class="ht-eyebrow">{{ section.eyebrow|default:"Kind words" }}</p>
-    <h2>{{ section.heading|default:"What our clients say" }}</h2>
+    {% parts section.design.order %}{% part "eyebrow" %}<p class="ht-eyebrow">{{ section.eyebrow|default:"Kind words" }}</p>{% endpart %}
+    {% part "heading" %}<h2>{{ section.heading|default:"What our clients say" }}</h2>{% endpart %}{% endparts %}
     <div class="ht-grid">
         {% for i in section.items %}{% with r=i.review %}
-        <figure class="ht-card"{{ i.mark }}>
+        <figure class="ht-card"{{ i.mark }}{% if editing %} data-auto="{{ r.pk }}" data-name="{{ r.rating }}★ {{ r.title|default:r.display_name }}"{% endif %}>
             <div class="ht-stars" aria-label="{{ r.rating }} out of 5">{{ r.stars }}</div>
             <h3>{{ r.title }}</h3>
             <blockquote>{{ r.body|truncatechars:260 }}</blockquote>

@@ -19,7 +19,7 @@
 .custom-cards, .custom-icons, .custom-faq, .custom-content { max-width: var(--page-width); margin: 0 auto; padding: 70px 20px; box-sizing: border-box; color: var(--ink); text-align: center; }
 .custom-faq { max-width: 860px; }
 .custom-content { max-width: 1000px; }
-:is(.custom-cards, .custom-icons, .custom-faq) > h2, .custom-content h2 { margin: 6px 0 16px; color: var(--navy); font-family: var(--font-serif); font-size: 40px; font-weight: 500; line-height: 1.1; overflow-wrap: anywhere; }
+:is(.custom-cards, .custom-icons, .custom-faq) > h2, .custom-content h2, .hs-extra h2 { margin: 6px 0 16px; color: var(--navy); font-family: var(--font-serif); font-size: 40px; font-weight: 500; line-height: 1.1; overflow-wrap: anywhere; }
 .home-section .cs-eyebrow { padding-left: 0; }  /* style.css indents every span */
 :is(.custom-cards, .custom-icons, .custom-faq) > .cs-text { max-width: 720px; margin: 0 auto 14px; font-size: 16px; line-height: 1.7; }
 .custom-gallery > .cs-text { margin: 0 0 14px; color: var(--ink); font-size: 16px; line-height: 1.7; }
@@ -44,17 +44,18 @@
 .cs-question[open] summary i { rotate: 180deg; }
 .cs-question .cs-card-text { padding: 0 4px 10px; }
 .cs-question:first-of-type { margin-top: 24px; }
-.cs-block { margin-bottom: 20px; }
-.cs-block img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
-.cs-block hr { height: 1px; margin: 30px 0; border: 0; background: var(--line); }
-.cs-block .cs-card-button { margin: 0 auto; }
+.hs-extra { max-width: var(--page-width); margin: 0 auto; padding: 24px 20px; box-sizing: border-box; color: var(--ink); text-align: center; }
+:is(.cs-block, .hs-block) { margin-bottom: 20px; }
+:is(.cs-block, .hs-block) img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+:is(.cs-block, .hs-block) hr { height: 1px; margin: 30px 0; border: 0; background: var(--line); }
+:is(.cs-block, .hs-block) .cs-card-button { margin: 0 auto; }
 .hs-products .cs-actions { margin: 0; }
 
 @media (max-width: 1000px) {
     .cs-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cs-icons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .custom-cards, .custom-icons, .custom-faq, .custom-content { padding: 48px 16px; }
-    :is(.custom-cards, .custom-icons, .custom-faq) > h2, .custom-content h2 { font-size: 32px; }
+    :is(.custom-cards, .custom-icons, .custom-faq) > h2, .custom-content h2, .hs-extra h2 { font-size: 32px; }
 }
 @media (max-width: 600px) {
     .cs-cards { grid-template-columns: minmax(0, 1fr); }

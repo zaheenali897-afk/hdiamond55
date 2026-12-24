@@ -2,10 +2,10 @@
 {% if section.items %}
 <div class="bg-section">
     {% for c in section.items %}<div class="{% cycle 'image3' 'image4' %}"{{ c.mark }}>
-        {% home_picture c.image css="image3" alt=c.title own_alt=c.alt mobile=c.image_mobile %}
-        <h1>{{ c.title }}</h1>
-        <p>{{ c.text }}</p>
-        {% item_button c %}
+        {% parts c.design.order %}{% part "image" %}{% home_picture c.image css="image3" alt=c.title own_alt=c.alt mobile=c.image_mobile %}{% endpart %}
+        {% part "title" %}<h1>{{ c.title }}</h1>{% endpart %}
+        {% part "text" %}<p>{{ c.text }}</p>{% endpart %}
+        {% part "button" %}{% item_button c %}{% endpart %}{% endparts %}
     </div>
     {% endfor %}
 </div>

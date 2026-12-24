@@ -9,12 +9,13 @@ from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, SimpleTestCase
 from django.urls import reverse
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from apps.orders.models import Order
 from apps.products.models import Product, Review
 from apps.website.homepage import documents, media, schema
 from apps.website.homepage.custom_css import CssError, scoped
+from apps.website.homepage.styles import css_of_section
 from apps.website.media_files import delete_file, referenced_media_names
 from apps.website.models import FAQ, ContentCard, HomeDraft, HomePage, HomeRevision, HomeSection, MediaAsset
 
@@ -61,7 +62,7 @@ class PublishingTests(EditorBase):
         self.assertContains(self.client.get(reverse("dashboard:home_section_preview", args=[hero.pk])), "A new beginning")
         self.assertContains(self.client.get(reverse("dashboard:home_sections")), "1 draft")
         self.assertEqual(self.document(hero)["content"]["home:hero_heading"], "A new beginning")  # kept for the next visit
-        self.assertEqual(self.send(hero).json(), {"ok": True})
+        self.assertTrue(self.send(hero).json().get("ok"))
         self.assertIn("A new beginning", self.home())
         self.assertFalse(HomeDraft.objects.exists())
 
@@ -80,10 +81,11 @@ class PublishingTests(EditorBase):
         self.send(hero, **{"home:hero_heading": "Third"})
         versions = list(HomeRevision.objects.filter(section=hero))
         self.assertEqual([v.data["content"]["home:hero_heading"] for v in versions], ["Third", "Second", original])
-        self.assertContains(self.client.get(reverse("dashboard:home_section_edit", args=[hero.pk])), "data-restore=", count=2)
+        shown = self.client.get(reverse("dashboard:home_section_edit", args=[hero.pk])).context["editor"]["versions"]
+        self.assertEqual([v["live"] for v in shown], [True, False, False])
         url = reverse("dashboard:home_section_draft", args=[hero.pk])
         r = self.client.post(url, {"action": "restore", "revision": versions[2].pk}, content_type="application/json")
-        self.assertEqual(r.json(), {"ok": True})
+        self.assertTrue(r.json().get("ok"))
         self.assertIn("Third", self.home())  # restoring only makes a draft
         self.send(hero)
         self.assertEqual(HomePage.load().hero_heading, original)
@@ -108,7 +110,7 @@ class PublishingTests(EditorBase):
         document = self.document(hero)
         r = self.client.post(reverse("dashboard:home_section_draft", args=[hero.pk]),
                              {"action": "publish", "document": document, "force": True}, content_type="application/json")
-        self.assertEqual(r.json(), {"ok": True})
+        self.assertTrue(r.json().get("ok"))
         self.assertIn("Mine", self.home())
         self.assertTrue(any("Changed under" in v.data["content"]["home:hero_text"] for v in HomeRevision.objects.filter(section=hero)))
 
@@ -195,7 +197,7 @@ class SectionTests(EditorBase):
         new["values"].update({"row:title": "Fresh card", "row:url": "/shop/"})
         new["design"] = {"card": {"bg": "#ABCDEF"}}
         document["items"] = [new, document["items"][0]]
-        self.assertEqual(self.send(begin, document=document).json(), {"ok": True})
+        self.assertTrue(self.send(begin, document=document).json().get("ok"))
         self.assertEqual(list(ContentCard.objects.filter(section="begin").order_by("sort_order").values_list("title", flat=True)), ["Fresh card", "Kept"])
         self.assertTrue(ContentCard.objects.filter(pk=kept.pk).exists())
         self.assertFalse(ContentCard.objects.filter(pk=gone.pk).exists())
@@ -270,7 +272,7 @@ class SectionTests(EditorBase):
         self.assertLess(css.index("@media"), css.index("23px"))
         self.assertIn('data-animate="up"', html)
         r = self.send(None, design={"headings": {"colour": "#654321"}})
-        self.assertEqual(r.json(), {"ok": True})
+        self.assertTrue(r.json().get("ok"))
         self.assertIn("#654321", self.home())
 
     def test_the_shop_is_untouched(self):
@@ -282,7 +284,199 @@ class SectionTests(EditorBase):
             self.assertEqual(self.shopper.get(url).status_code, 200, url)
 
 
+class IndependenceTests(EditorBase):
+    """Every banner, picture, heading, text and button has a design of its own."""
+
+    def setUp(self):
+        super().setUp()
+        ContentCard.objects.filter(section="promo").delete()
+        self.one, self.two = (ContentCard.objects.create(
+            section="promo", title=f"Banner {n}", text="Text", button_text="Go", url="/shop/", image=picture(f"b{n}.jpg"), sort_order=n) for n in (1, 2))
+        self.promo = self.builtin("promo")
+
+    def rules(self, card, html=None):
+        """The CSS rules that reach this banner: {what is behind its selector: declarations}."""
+        out = {}
+        for selector, css in re.findall(rf'\[data-item="{card.pk}"\]([^{{,]*)\{{([^}}]*)\}}', html or self.home()):
+            out.setdefault(selector.strip(), []).append(css)
+        return out
+
+    def change(self, card, element, values, action="publish"):
+        document = self.document(self.promo)
+        item = next(i for i in document["items"] if i["key"] == str(card.pk))
+        item["design"].setdefault(element, {}).update(values)
+        r = self.send(self.promo, action, document=document)
+        self.assertTrue(r.json().get("ok") or r.json().get("html"), r.content)
+        return r
+
+    def test_a_change_of_one_banner_never_reaches_the_other(self):
+        for element, values, expected in (
+                ("image", {"bg": "#000000"}, "background-color:#000000"), ("title", {"size": {"d": 52}}, "font-size:52px"),
+                ("button", {"bg": "#AA2200"}, "background:#AA2200"), ("image", {"height": {"d": 260}, "width": {"d": 60}}, "height:260px"),
+                ("text", {"colour": "#00AA00", "mt": {"m": 9}}, "color:#00AA00"), ("card", {"bg": "#EEEEEE", "pt": {"d": 12}, "shadow": "soft"}, "#EEEEEE")):
+            with self.subTest(element=element):
+                before = self.rules(self.two)
+                self.change(self.one, element, values)
+                self.assertIn(expected, str(self.rules(self.one)))
+                self.assertEqual(self.rules(self.two), before)
+                self.two.refresh_from_db()
+                self.assertEqual(self.two.design, {})
+        self.change(self.two, "button", {"bg": "#0000AA"})  # and the other way round
+        self.assertIn("background:#AA2200", str(self.rules(self.one)))
+        self.assertNotIn("#0000AA", str(self.rules(self.one)))
+
+    def test_one_screen_does_not_change_the_others(self):
+        self.change(self.one, "title", {"size": {"m": 19}})
+        html = self.home()
+        before = html[:html.index("font-size:19px")]
+        self.assertEqual(before[before.rindex("@media"):].split("{")[0].replace(" ", ""), "@media(max-width:600px)")
+        self.assertEqual(html.count("font-size:19px"), 1)
+
+    def test_draft_publish_and_restore_keep_each_banner_apart(self):
+        self.change(self.one, "image", {"bg": "#000000"}, "save")
+        self.assertNotIn("#000000", str(self.rules(self.one)))  # customers: not yet
+        saved = {i["key"]: i["design"] for i in self.document(self.promo)["items"]}  # a new visit of the editor
+        self.assertEqual(saved, {str(self.one.pk): {"image": {"bg": "#000000"}}, str(self.two.pk): {}})
+        self.change(self.two, "title", {"colour": "#112233"})
+        self.assertIn("#000000", str(self.rules(self.one)))
+        self.assertIn("#112233", str(self.rules(self.two)))
+        first = HomeRevision.objects.filter(section=self.promo).last()
+        self.client.post(reverse("dashboard:home_section_draft", args=[self.promo.pk]), {"action": "restore", "revision": first.pk}, content_type="application/json")
+        self.send(self.promo)
+        self.assertEqual((self.rules(self.one), self.rules(self.two)), ({}, {}))
+
+    def test_publishing_a_section_leaves_other_sections_and_drafts_alone(self):
+        hero, about = self.builtin("hero"), documents.live_document(self.builtin("about"))
+        self.send(hero, "save", **{"home:hero_heading": "Not finished"})
+        self.change(self.one, "title", {"size": {"d": 40}})
+        self.assertEqual(self.document(hero)["content"]["home:hero_heading"], "Not finished")
+        self.assertNotIn("Not finished", self.home())
+        self.assertEqual(documents.live_document(self.builtin("about")), about)
+
+    def test_a_shared_design_of_before_is_handed_out(self):
+        """“Design of all banners” no longer exists: each banner gets a copy, and what it had of its own wins."""
+        HomeSection.objects.filter(pk=self.promo.pk).update(design={
+            "items_title": {"size": {"d": 44, "m": 22}, "colour": "#111111"}, "section": {"pad_top": {"d": 5}}})
+        ContentCard.objects.filter(pk=self.two.pk).update(design={"title": {"size": {"d": 60}}})
+        html = self.home()  # not published again yet: looks as before
+        self.assertIn("font-size:44px", html)
+        document = self.document(self.promo)
+        self.assertEqual(document["design"], {"section": {"pad_top": {"d": 5}}})
+        self.assertEqual([i["design"] for i in document["items"]], [
+            {"title": {"size": {"d": 44, "m": 22}, "colour": "#111111"}}, {"title": {"size": {"d": 60, "m": 22}, "colour": "#111111"}}])
+        self.assertEqual(self.send(self.promo, "save").json(), {"ok": True, "draft": False})  # nothing was changed by that
+        self.change(self.one, "title", {"colour": "#999999"})
+        self.assertIn("color:#111111", str(self.rules(self.two)))
+        self.promo.refresh_from_db()
+        self.assertEqual(self.promo.design, {"section": {"pad_top": {"d": 5}}})
+
+    def test_the_position_of_two_buttons_moves_to_their_row(self):
+        hero = self.builtin("hero")
+        HomeSection.objects.filter(pk=hero.pk).update(design={"button1": {"align": {"d": "center"}, "bg": "#123123"}})
+        self.assertIn("justify-content:center", self.home())
+        self.assertEqual(self.document(hero)["design"], {"button1": {"bg": "#123123"}, "buttons": {"align": {"d": "center"}}})
+
+    def test_every_rule_of_an_item_names_that_item(self):
+        """All controls of all elements of every type: no rule of an item's design can reach anything else."""
+        for kind in schema.ADDABLE:
+            self.added(kind)
+        fixed = {"colour": "#12AB34", "focus": [10, 20], "bool": True, "image": "x.jpg"}
+
+        def value(control):
+            one = fixed.get(control["type"]) or (control["choices"][0][0] if control["type"] == "select" else control["max"])
+            return dict.fromkeys("dtm", one) if control["dev"] else one
+        for kind in schema.KINDS:
+            for name, spec in schema.collections(kind).items():
+                class Item:
+                    item_key, design = "KEY", {e.key: {c["name"]: value(c) for c in schema.STYLE[e.style]} for e in spec.elements}
+                section = HomeSection(pk=7, kind=kind)
+                css = css_of_section(section, **{name: [Item]})
+                self.assertGreater(css.count("{"), 20, kind)
+                for selector in re.findall(r"([^{}@]+)\{[^{}]*\}", css):
+                    for part in re.split(r",(?![^(]*\))", selector):
+                        self.assertIn('[data-item="KEY"]', part, (kind, selector))
+
+    def test_every_element_of_a_section_has_its_own_place(self):
+        for kind in schema.KINDS:
+            keys = [e.key for e in schema.elements_of(kind)]
+            self.assertEqual(len(keys), len(set(keys)), kind)
+            for spec in schema.collections(kind).values():
+                keys = [e.key for e in spec.elements]
+                self.assertEqual(len(keys), len(set(keys)), kind)
+                self.assertLessEqual(set(spec.order), set(keys), kind)
+            self.assertLessEqual(set(schema.KINDS[kind].order), {e.key for e in schema.KINDS[kind].elements}, kind)
+
+    def test_order_of_elements(self):
+        document = self.document(self.promo)
+        document["items"][0]["design"] = {"order": ["title", "image", "evil"]}
+        self.send(self.promo, document=document)
+        html = self.home()
+        html = html[html.index('class="bg-section"'):]
+        self.assertLess(html.index("<h1>Banner 1"), html.index("<img"))
+        rest = html[html.index("Go</button>"):]
+        self.assertLess(rest.index("<img"), rest.index("<h1>Banner 2"))
+        self.assertEqual([i["design"] for i in self.document(self.promo)["items"]], [{"order": ["title", "image", "text", "button"]}, {}])
+        hero = self.builtin("hero")
+        self.send(hero, design={"order": ["text", "eyebrow", "heading", "heading2", "buttons"]})
+        html, home = self.home(), HomePage.load()
+        self.assertLess(html.index(f"<span>{home.hero_text[:20]}"), html.index(f"<p>{home.hero_eyebrow[:10]}"))
+
+    def test_elements_can_be_added_to_any_section(self):
+        document = self.document(self.promo)
+        block = documents.blank_item("promo", "blocks")
+        block["values"].update({"row:type": "heading", "row:title": "Extra <b>heading</b>", "extras:place": "above"})
+        block["design"] = {"title": {"size": {"d": 61}}}
+        document["blocks"] = [block]
+        self.send(self.promo, document=document)
+        html = self.home()
+        self.assertIn("Extra &lt;b&gt;heading", html)
+        self.assertLess(html.index("Extra &lt;b"), html.index('class="bg-section"'))
+        self.assertIn("font-size:61px", html)
+        document = self.document(self.promo)
+        self.assertEqual(len(document["blocks"]), 1)
+        document["blocks"][0]["values"].update({"row:type": "button", "row:button_text": "x", "row:url": "javascript:alert(1)"})
+        self.assertEqual(self.send(self.promo, document=document).status_code, 400)
+        document["blocks"] = []
+        self.send(self.promo, document=document)
+        self.assertNotIn("Extra &lt;b", self.home())
+
+    def test_a_background_picture_is_checked_and_kept(self):
+        name = self.upload(picture("back.jpg", (7, 7, 7)))["name"]
+        for wrong in ("../x.jpg", "x');}*{display:none", 5, ["a"]):
+            document = self.document(self.promo)
+            document["items"][0]["design"] = {"card": {"bg_image": wrong}}
+            self.assertEqual(self.send(self.promo, document=document).status_code, 400, wrong)
+        self.change(self.one, "card", {"bg_image": name})
+        self.assertIn(default_storage.url(name), str(self.rules(self.one)))
+        self.assertEqual(self.client.post(reverse("dashboard:home_media"), {"delete": MediaAsset.objects.get(file=name).pk}).status_code, 409)
+
+    def test_the_editor_switches_sections_without_a_new_page(self):
+        r = self.client.get(reverse("dashboard:home_section_edit", args=[self.promo.pk]), headers={"accept": "application/json"})
+        data = r.json()
+        self.assertEqual((data["kind"], len(data["document"]["items"])), ("promo", 2))
+        self.assertEqual([e["key"] for e in data["collections"]["items"]["elements"]], ["card", "image", "title", "text", "button"])
+        self.assertEqual(len(data["sections"]), HomeSection.objects.count())
+        self.assertEqual(self.shopper.get(reverse("dashboard:home_section_edit", args=[self.promo.pk]), headers={"accept": "application/json"}).status_code, 403)
+
+
 class PictureTests(EditorBase):
+    def test_white_background_can_be_removed(self):
+        art = Image.new("RGB", (300, 200), "white")
+        ImageDraw.Draw(art).ellipse((80, 30, 220, 170), fill=(90, 90, 90))
+        ImageDraw.Draw(art).ellipse((130, 80, 170, 120), fill="white")  # white inside the object stays
+        buf = io.BytesIO()
+        art.save(buf, "PNG")
+        info = self.upload(SimpleUploadedFile("ring.png", buf.getvalue()))
+        url = reverse("dashboard:home_media")
+        new = self.client.post(url, {"cutout": info["name"]}).json()["picture"]
+        self.assertNotEqual(new["name"], info["name"])
+        self.assertTrue(default_storage.exists(info["name"]))
+        with default_storage.open(new["name"]) as file:
+            result = Image.open(file).convert("RGBA")
+            self.assertEqual([result.getpixel(xy)[3] for xy in ((3, 3), (100, 100), (150, 100))], [0, 255, 255])
+        self.assertEqual(self.client.post(url, {"cutout": self.upload()["name"]}).status_code, 400)  # no white around it
+        self.assertEqual(self.client.post(url, {"cutout": "../../etc/passwd"}).status_code, 400)
+
     def test_upload_use_and_replace(self):
         info = self.upload(large_picture())
         asset = MediaAsset.objects.get(pk=info["id"])
@@ -322,7 +516,7 @@ class PictureTests(EditorBase):
         r = self.client.post(reverse("dashboard:home_media"), {"use": name})
         self.assertEqual(r.json()["picture"]["name"], name)  # the same file, no copy
         r = self.send(self.builtin("about"), **{"home:about_image": name})
-        self.assertEqual(r.json(), {"ok": True})
+        self.assertTrue(r.json().get("ok"))
         photo.delete()
         self.assertTrue(default_storage.exists(name))
         copies = MediaAsset.objects.get(file=name).variants.values()

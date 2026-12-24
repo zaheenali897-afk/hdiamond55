@@ -1,15 +1,15 @@
 {% load original homepage %}{# Markup of your original index.html, kept as it was. Everything here is edited in Dashboard › Homepage management. #}
 {% if section.items %}
 <div class="grid-p">
-            <h1>{{ home.styles_title }}</h1>
-            <p>{{ home.styles_subtitle }}</p>
+            {% parts section.design.order %}{% part "heading" %}<h1>{{ home.styles_title }}</h1>{% endpart %}
+            {% part "text" %}<p>{{ home.styles_subtitle }}</p>{% endpart %}{% endparts %}
         </div>
   <div class="GRID">{% for c in section.items %}{% if forloop.counter0|divisibleby:4 %}  <div class="ring-grid">
 {% endif %}
         <div class="ring"{{ c.mark }}{% opens c %}>
-            {% home_picture c.image css="ring-image" alt=c.title own_alt=c.alt mobile=c.image_mobile sizes="(max-width: 1000px) 50vw, 25vw" %}
-            <p>{{ c.title }}</p>
-            {% if section.extras.show_text and c.text %}<span class="ring-text">{{ c.text }}</span>{% endif %}
+            {% parts c.design.order %}{% part "image" %}{% home_picture c.image css="ring-image" alt=c.title own_alt=c.alt mobile=c.image_mobile sizes="(max-width: 1000px) 50vw, 25vw" %}{% endpart %}
+            {% part "title" %}<p>{{ c.title }}</p>{% endpart %}
+            {% part "text" %}{% if section.extras.show_text and c.text %}<span class="ring-text">{{ c.text }}</span>{% endif %}{% endpart %}{% endparts %}
         </div>
 {% if forloop.counter|divisibleby:4 or forloop.last %}    </div>
 {% endif %}{% endfor %}

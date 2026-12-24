@@ -1,6 +1,8 @@
 """What the homepage templates need: pictures (with their smaller copies), the items of each section and its CSS.
 
 Used by the homepage and by every preview, so a preview is always the real thing."""
+import copy
+
 from django.core.files.storage import default_storage
 from django.db.models import ImageField
 from django.urls import reverse
@@ -11,7 +13,7 @@ from apps.products.models import Category, Review
 
 from ..models import FAQ, ContentCard, MediaAsset
 from . import schema
-from .documents import item_of_row, picture_names, shape_items
+from .documents import item_of_row, picture_names, row_position, shape_items
 from .styles import css_of_homepage, css_of_section, root_of
 
 LARGE = 1920
@@ -97,7 +99,7 @@ def _category_item(category, item=None):
     return {
         "title": (item and item.title) or category.name, "image": (item and item.image) or category.image,
         "text": (item and item.text) or (text if len(text) <= 90 else text[:89] + "…"),
-        "url": (item and item.url) or reverse("products:category", args=[category.slug]), "mark": item.mark if item else ""}
+        "url": (item and item.url) or reverse("products:category", args=[category.slug]), "mark": item.mark if item else "", "design": item.design if item else {}, "pk": category.pk}
 
 
 def _review_items(section, items):
@@ -126,7 +128,7 @@ def _shape_cards(items):
     out = []
     for i in items:
         if i.is_active and (i.title or i.origin or i.image):
-            out.append({"title": i.title or i.origin.get("title", ""), "image": i.image or Picture(i.origin.get("image", "")), "text": i.text,
+            out.append({"title": i.title or i.origin.get("title", ""), "image": i.image or Picture(i.origin.get("image", "")), "text": i.text, "design": i.design,
                         "url": i.url or (f"{shop}?shape={i.origin['slug']}" if i.origin else ""), "mark": i.mark})
     return out
 
@@ -168,6 +170,7 @@ def prepare(sections, home, marked=False):
     names.discard(None)
     assets = {a.file.name: a for a in MediaAsset.objects.filter(file__in=names)} if names else {}
     for s in sections:
+        s.design = row_position({"design": copy.deepcopy(s.design or {})})["design"]
         items = [Item(data, assets, marked) for data in raw[id(s)]]
         spec = schema.KINDS[s.kind].items
         source = spec.source if spec else ""
@@ -178,8 +181,11 @@ def prepare(sections, home, marked=False):
             for card in styled:
                 card.item_key = getattr(card, "item_key", None) or str(card.pk)
                 card.mark = item_mark(card.item_key, card.design, marked)
+        blocks = [Item(data, assets, marked) for data in (s.extras or {}).get("blocks", [])]
+        shown = [b for b in blocks if b.is_active]
+        s.blocks_above, s.blocks_below = [b for b in shown if b.place == "above"], [b for b in shown if b.place != "above"]
         s.assets = assets
-        s.css = mark_safe((css_of_section(s, styled) + _background_css(s, home, assets)).replace("</", "<\\/"))  # noqa: S308 — checked when saved
+        s.css = mark_safe((css_of_section(s, styled, blocks) + _background_css(s, home, assets)).replace("</", "<\\/"))  # noqa: S308 — checked when saved
         s.items = {"shapes": lambda: _shape_cards(items), "categories": lambda: _category_items(items),
                    "reviews": lambda: _review_items(s, items), "faqs": lambda: _faq_groups(items)}.get(
                        source, lambda: [i for i in items if getattr(i, "is_active", True)])()

@@ -1,7 +1,6 @@
 {% load homepage %}<div class="custom-image-text">
     {% if section.image %}<div class="cit-image">{% home_picture section.image alt=section.heading own_alt=section.extras.image_alt mobile=section.extras.image_mobile %}</div>{% endif %}
     <div class="cit-content">
-        {% include 'frontend/home_sections/_texts.html' %}
-        {% if section.button_text %}<div class="cs-actions">{% section_button "button" section.button_text section.button_url css="cta cs-button" link=True %}</div>{% endif %}
+        {% include 'frontend/home_sections/_texts.html' with button_here=True %}
     </div>
 </div>

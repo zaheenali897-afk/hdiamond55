@@ -1,9 +1,9 @@
 {% load original homepage %}{# Markup of your original index.html, kept as it was. Everything here is edited in Dashboard › Homepage management. #}
 <div class="accordion-box">
     <div class="accordion-content">
-        <h1>{{ home.making_title }}</h1>
-        <p>{{ home.making_text }}</p>
-        {% section_button "button" home.making_button_text home.making_button_url %}
+        {% parts section.design.order %}{% part "heading" %}<h1>{{ home.making_title }}</h1>{% endpart %}
+        {% part "text" %}<p>{{ home.making_text }}</p>{% endpart %}
+        {% part "button" %}{% section_button "button" home.making_button_text home.making_button_url %}{% endpart %}{% endparts %}
     </div>
     <ul id="accordion">
         {% for c in section.items %}<li{{ c.mark }}>

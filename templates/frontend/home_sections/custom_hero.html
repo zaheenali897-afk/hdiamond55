@@ -3,14 +3,14 @@
         <div class="hero-image"{% hero_background section.image %}{% if section.extras.image_alt %} role="img" aria-label="{{ section.extras.image_alt }}"{% endif %}>
         </div>
         <div class="hero-content">
-            {% if section.eyebrow %}<p>{{ section.eyebrow }}</p>{% endif %}
-            {% if section.heading %}<h1>{{ section.heading }}</h1>{% endif %}
-            {% if section.extras.heading2 %}<h2>{{ section.extras.heading2 }}</h2>{% endif %}
-            {% if section.text %}<span>{{ section.text }}</span>{% endif %}
+            {% parts section.design.order %}{% part "eyebrow" %}{% if section.eyebrow %}<p>{{ section.eyebrow }}</p>{% endif %}{% endpart %}
+            {% part "heading" %}{% if section.heading %}<h1>{{ section.heading }}</h1>{% endif %}{% endpart %}
+            {% part "heading2" %}{% if section.extras.heading2 %}<h2>{{ section.extras.heading2 }}</h2>{% endif %}{% endpart %}
+            {% part "text" %}{% if section.text %}<span>{{ section.text }}</span>{% endif %}{% endpart %}
 
-            <div class="hero-content-box">
+            {% part "buttons" %}<div class="hero-content-box">
                   {% section_button "button1" section.button_text section.button_url %}
                   {% section_button "button2" section.extras.button2_text section.extras.button2_url css="button2" %}
-            </div>
+            </div>{% endpart %}{% endparts %}
         </div>
     </div>

@@ -3,14 +3,14 @@
         <div class="hero-image"{% hero_background home.hero_image %}{% if section.extras.image_alt %} role="img" aria-label="{{ section.extras.image_alt }}"{% endif %}>
         </div>
         <div class="hero-content">
-            {% if home.hero_eyebrow %}<p>{{ home.hero_eyebrow }}</p>{% endif %}
-            {% with lines=home.hero_lines %}<h1>{{ lines.0 }}</h1>
-            {% if lines.1 %}<h2>{{ lines.1 }}</h2>{% endif %}{% endwith %}
-            <span>{{ home.hero_text }}</span>
+            {% parts section.design.order %}{% part "eyebrow" %}{% if home.hero_eyebrow %}<p>{{ home.hero_eyebrow }}</p>{% endif %}{% endpart %}
+            {% part "heading" %}<h1>{{ home.hero_lines.0 }}</h1>{% endpart %}
+            {% part "heading2" %}{% if home.hero_lines.1 %}<h2>{{ home.hero_lines.1 }}</h2>{% endif %}{% endpart %}
+            {% part "text" %}<span>{{ home.hero_text }}</span>{% endpart %}
 
-            <div class="hero-content-box">
+            {% part "buttons" %}<div class="hero-content-box">
                   {% section_button "button1" home.hero_button1_text home.hero_button1_url %}
                   {% section_button "button2" home.hero_button2_text home.hero_button2_url css="button2" icon="fa-regular fa-calendar-days" %}
-            </div>
+            </div>{% endpart %}{% endparts %}
         </div>
     </div>

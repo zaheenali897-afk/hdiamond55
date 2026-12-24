@@ -1,5 +1,19 @@
 # Changelog
 
+## V14 — Every element on its own (24 December 2026)
+
+No migration. The homepage looks the same until something is changed and published.
+- "Design of all banners" (cards, questions …) is gone: every banner, picture, heading, text and button has its own
+  design. A shared design of before is copied into each item when its section is next edited (`documents.unshare`), so
+  nothing changes in looks. Copying a value or a whole design to the other items happens only on request.
+- The editor has three panes: sections and elements, the homepage itself (a click selects an element, also in another
+  section), and the settings of the selected element. Undo and redo; add, copy, hide, move and delete in the tree.
+- New: space outside and inside per side, shape, background and border of pictures, gradients and background pictures of
+  boxes, button borders, hiding single elements per screen, the order of the elements in a banner, single paragraphs and
+  bullet points, the button row of the hero, and headings, texts, pictures, buttons and lines added to any section.
+- Products, reviews and categories that the website chooses by itself share one design until "Edit one by one".
+- "Remove white background" makes a see-through copy of a picture, so a background colour shows around the object.
+
 ## V13 — Homepage editor (24 December 2026)
 
 One additive migration (`website 0013`: new fields and the tables for drafts, earlier versions and the picture library).

@@ -1,10 +1,6 @@
 {% load homepage %}<div class="custom-content">
     {% for b in section.items %}<div class="cs-block cs-block--{{ b.type }}"{{ b.mark }}>
-        {% if b.type == 'heading' %}<h2>{{ b.title }}</h2>
-        {% elif b.type == 'image' %}{% if b.image %}{% home_picture b.image own_alt=b.alt mobile=b.image_mobile sizes="(max-width: 1000px) 100vw, 1000px" %}{% endif %}
-        {% elif b.type == 'button' %}{% item_button b css="cs-card-button" default_url="#" %}
-        {% elif b.type == 'line' %}<hr>
-        {% else %}{% for p in b.paragraphs %}<p class="cs-card-text">{{ p }}</p>{% endfor %}{% endif %}
+        {% include 'frontend/home_sections/_block.html' %}
     </div>
     {% endfor %}
 </div>

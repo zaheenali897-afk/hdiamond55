@@ -12,7 +12,9 @@ from django.db.models import Q
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.decorators import method_decorator
+from django.utils.formats import date_format
 from django.utils.timesince import timesince
 from django.views import View
 from django.views.decorators.cache import never_cache
@@ -248,36 +250,66 @@ def _links():
     return links
 
 
+INTRO = {  # a note above the settings of a section: text, link text, link
+    "shapes": ("New shapes are added in the catalogue; here you change how they look on the homepage.", "Diamond shapes", "dashboard:diamond_shapes", ()),
+    "testimonials": ("Only approved reviews are shown, in the customers' own words.", "Reviews", "dashboard:review_list", ()),
+    "faq": ("These questions are also on the FAQ page.", "", "", ()),
+    "categories": ("Categories themselves are managed in the catalogue.", "Categories", "dashboard:resource_list", ("categories",)),
+    "global": ("The starting design of every section. An element's own design always wins over it.", "Custom CSS", "dashboard:css_list", ()),
+}
+
+
+def _versions(section):
+    revisions = list(HomeRevision.objects.filter(section=section).select_related("created_by")[:HomeRevision.KEEP])
+    live = documents.fingerprint(documents.live_document(section)) if revisions else ""
+    return [{"id": r.pk, "when": date_format(timezone.localtime(r.created_at), "j M Y, H:i"), "note": r.note, "by": str(r.created_by or ""),
+             # the newest one, unless the live version was changed elsewhere since
+             "live": n == 0 and documents.fingerprint(r.data) == live} for n, r in enumerate(revisions)]
+
+
+def _editor_data(request, section):
+    """Everything the editor needs for one section (None: the design of the whole homepage)."""
+    document, draft = documents.current_document(section)
+    kind, pk = documents.kind_of(section), section.pk if section else None
+    items = document["items"]
+    ids = {name: [i["values"].get(f"row:{name}") for i in items if i["values"].get(f"row:{name}")] for name in ("product", "review")}
+    pictures = set(documents.picture_names(document)) | {i["origin"]["image"] for i in items if i.get("origin", {}).get("image")}
+    url = lambda name: reverse(f"dashboard:home_{'section' if pk else 'design'}_{name}", args=[pk] if pk else [])  # noqa: E731
+    text, link, name, args = INTRO.get(kind.replace("custom_testimonials", "testimonials"), ("", "", "", ()))
+    return {
+        **schema.for_editor(kind), "id": pk, "title": str(section) if section else "Homepage design",
+        "document": document, "pictures": _picture_info(pictures),
+        "products": {p["id"]: p for p in _product_info(Product.objects.filter(pk__in=ids["product"]).select_related("category").prefetch_related("images"))},
+        "reviews": {r["id"]: r for r in _review_info(Review.objects.filter(pk__in=ids["review"]).select_related("product", "user"))},
+        "blank": {name: documents.blank_item(kind, name) for name in schema.collections(kind)},
+        "state": {"draft": f"Draft from {timesince(draft.updated_at)} ago, not published" if draft else "", "new": bool(section and section.is_draft),
+                  "stale": documents.is_stale(section, draft), "visible": not section or section.is_visible,
+                  "about": ("Original section" if section.is_builtin else schema.KINDS[kind].label) if section else "For every section at once"},
+        "intro": {"text": text, "link": link, "url": reverse(name, args=args) if name else ""}, "versions": _versions(section),
+        "sections": [{"id": s.pk, "title": str(s), "icon": schema.KINDS[s.kind].icon, "shown": s.is_visible and not s.is_draft,
+                      "draft": hasattr(s, "draft"), "url": reverse("dashboard:home_section_edit", args=[s.pk])}
+                     for s in HomeSection.objects.select_related("draft")],
+        "designDraft": documents.draft_of(None) is not None,
+        "urls": {"draft": url("draft"), "preview": url("preview"), "duplicate": reverse("dashboard:home_section_duplicate", args=[pk]) if pk else "", "delete": reverse("dashboard:home_section_delete", args=[pk]) if pk else ""},
+    }
+
+
 @method_decorator(never_cache, name="dispatch")
 class HomeEditorView(StaffRequiredMixin, View):
+    """The editor. With Accept: application/json only the data of a section, for switching to it without a new page."""
+
     def get(self, request, pk=None):
         HomeSection.ensure_builtins()
-        section = _section(pk)
-        document, draft = documents.current_document(section)
-        kind = documents.kind_of(section)
-        items = document["items"]
-        ids = {name: [i["values"].get(f"row:{name}") for i in items if i["values"].get(f"row:{name}")] for name in ("product", "review")}
-        pictures = set(documents.picture_names(document)) | {i["origin"]["image"] for i in items if i.get("origin", {}).get("image")}
-        base = [pk] if pk else []
-        url = lambda name: reverse(f"dashboard:home_{'section' if pk else 'design'}_{name}", args=base)  # noqa: E731
-        editor = {
-            **schema.for_editor(kind), "document": document, "pictures": _picture_info(pictures),
-            "products": {p["id"]: p for p in _product_info(Product.objects.filter(pk__in=ids["product"]).select_related("category").prefetch_related("images"))},
-            "reviews": {r["id"]: r for r in _review_info(Review.objects.filter(pk__in=ids["review"]).select_related("product", "user"))},
-            "categories": [[c.pk, str(c)] for c in Category.objects.all()], "links": _links(),
-            "blank": documents.blank_item(kind) if schema.KINDS[kind].items else None,
-            "root": f"[data-section=\"{pk}\"]" if pk else ".home-section", "canCss": request.user.has_perm("website.change_customstyle"),
-            "hasDraft": bool(draft),
-            "urls": {"draft": url("draft"), "preview": url("preview"), "media": reverse("dashboard:home_media"),
-                     "products": reverse("dashboard:home_section_products"), "reviews": reverse("dashboard:home_section_reviews")},
-        }
-        revisions = list(HomeRevision.objects.filter(section=section).select_related("created_by")[:HomeRevision.KEEP])
-        if revisions:  # not when the live version was changed elsewhere since
-            revisions[0].is_live = documents.fingerprint(revisions[0].data) == documents.fingerprint(documents.live_document(section))
+        editor = _editor_data(request, _section(pk))
+        if request.headers.get("Accept") == "application/json":
+            return JsonResponse(editor)
         return render(request, "dashboard/home_sections/editor.html", {
-            "section": section, "title": str(section) if section else "Whole homepage design", "kind": schema.KINDS[kind], "editor": editor,
-            "draft": draft, "stale": documents.is_stale(section, draft),
-            "revisions": revisions})
+            "editor": editor, "line_icons": schema.LINE_ICONS, "links": _links(),
+            "shared": {  # the same for every section
+                "categories": [[c.pk, str(c)] for c in Category.objects.all()], "canCss": request.user.has_perm("website.change_customstyle"),
+                "design": reverse("dashboard:home_design"), "add": reverse("dashboard:home_section_add"), "order": reverse("dashboard:home_section_order"),
+                "toggle": reverse("dashboard:home_section_toggle", args=[0]), "media": reverse("dashboard:home_media"),
+                "products": reverse("dashboard:home_section_products"), "reviews": reverse("dashboard:home_section_reviews")}})
 
 
 class HomeDraftView(StaffRequiredMixin, View):
@@ -291,13 +323,11 @@ class HomeDraftView(StaffRequiredMixin, View):
         name = f"“{section}”" if section else "The homepage design"
         if action == "discard":
             documents.discard(section)
-            messages.success(request, "Draft discarded. You see the live version again.")
-            return JsonResponse({"ok": True})
+            return JsonResponse({"ok": True, "message": "Draft discarded. You see the live version again."})
         if action == "restore":
             revision = get_object_or_404(HomeRevision, pk=data.get("revision") if str(data.get("revision")).isdigit() else 0, section=section)
             documents.restore(section, revision, request.user)
-            messages.success(request, f"The version of {timesince(revision.created_at)} ago is now your draft. Check it, then publish it.")
-            return JsonResponse({"ok": True})
+            return JsonResponse({"ok": True, "message": f"The version of {timesince(revision.created_at)} ago is now your draft. Check it, then publish it."})
         if action not in ("save", "publish"):
             return JsonResponse({"error": "Unknown action"}, status=400)
         if not isinstance(data.get("document"), dict):
@@ -313,8 +343,7 @@ class HomeDraftView(StaffRequiredMixin, View):
         except documents.StaleDraft:
             return JsonResponse({"stale": True, "error": "The live version was changed after you started this draft (for example under Homepage "
                                  "settings). Publishing replaces those changes; they are kept under Earlier versions."}, status=409)
-        messages.success(request, f"{name} is published. Customers see it now.")
-        return JsonResponse({"ok": True})
+        return JsonResponse({"ok": True, "message": f"{name} is published. Customers see it now."})
 
 
 class HomePublishAllView(StaffRequiredMixin, View):
@@ -430,7 +459,7 @@ class HomeReviewPickerView(StaffRequiredMixin, View):
 
 class HomeMediaView(StaffRequiredMixin, View):
     """The picture library (JSON). GET: list. POST: file=… uploads, use=<name> takes over a picture that the website
-    already uses, delete=<id> removes one that nothing uses."""
+    already uses, cutout=<name> makes a copy without the white background, delete=<id> removes one that nothing uses."""
 
     PAGE = 60
 
@@ -453,7 +482,10 @@ class HomeMediaView(StaffRequiredMixin, View):
                 return JsonResponse({"error": "This picture is still used on the website, in a draft or in an earlier version, so it was not deleted."}, status=409)
             return JsonResponse({"ok": True})
         try:
-            asset = media.adopt(request.POST["use"]) if request.POST.get("use") else media.add_upload(request.FILES.get("file"))
+            if request.POST.get("cutout"):
+                asset = media.cut_out(request.POST["cutout"])
+            else:
+                asset = media.adopt(request.POST["use"]) if request.POST.get("use") else media.add_upload(request.FILES.get("file"))
         except ValidationError as error:
             return JsonResponse({"error": " ".join(error.messages)}, status=400)
         return JsonResponse({"picture": media.info(asset)})

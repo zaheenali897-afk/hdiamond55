@@ -3,8 +3,10 @@
 Computers, tablets and phones have separate designs on this website, so a value for one of them applies to that one only;
 what isn't set keeps the original design. !important, because the original stylesheets must lose from a choice made in the
 dashboard, whatever their selector."""
+from django.core.files.storage import default_storage
+
 from .custom_css import CssError, scoped
-from .schema import FONTS, KINDS, SECTION_ELEMENT, STYLE, elements_of
+from .schema import FONTS, KINDS, SECTION_ELEMENT, STYLE, collections, elements_of
 
 DEVICES = {"d": "(min-width:1001px)", "t": "(min-width:601px) and (max-width:1000px)", "m": "(max-width:600px)"}
 SHADOW = {"none": "none", "soft": "0 2px 10px rgba(29,43,74,.08)", "medium": "0 8px 26px rgba(29,43,74,.14)",
@@ -49,6 +51,31 @@ def rgba(colour, percent):
     return f"rgba({r},{g},{b},{num(percent / 100)})"
 
 
+def css_url(name):
+    """url('…') of a stored picture."""
+    return "url('{}')".format(default_storage.url(name).replace("\\", "%5C").replace("'", "%27").replace("\n", ""))
+
+
+def _background(values, colour=None):
+    """Colour, gradient and picture. The parts are written one by one, so what isn't set keeps the original design."""
+    colour = values.get("bg") or colour
+    out = [f"background-color:{colour}" if colour else ""]
+    layers = [css_url(values["bg_image"])] if values.get("bg_image") else []
+    if values.get("bg2"):
+        direction, first = values.get("bg_direction", "to bottom"), colour or "transparent"
+        layers.append(f"radial-gradient(circle,{first},{values['bg2']})" if direction == "circle" else f"linear-gradient({direction},{first},{values['bg2']})")
+    if layers:
+        out += [f"background-image:{','.join(layers)}", f"background-size:{values.get('bg_size', 'cover')}",
+                f"background-position:{values.get('bg_position', 'center')}", f"background-repeat:{values.get('bg_repeat', 'no-repeat')}"]
+    elif colour:
+        out.append("background-image:none")
+    return out
+
+
+SPACE = {"mt": "margin-top", "mr": "margin-right", "mb": "margin-bottom", "ml": "margin-left",
+         "pt": "padding-top", "pr": "padding-right", "pb": "padding-bottom", "pl": "padding-left"}
+
+
 def _align_text(value, inline=False):
     side = {"left": "flex-start", "center": "center", "right": "flex-end"}[value]
     return [f"text-align:{value}", f"justify-content:{side}", "align-self:stretch", "justify-self:stretch", "display:block" if inline else "",
@@ -90,7 +117,7 @@ def element_css(sheet, element, values, root):
         if isinstance(value, dict):
             yield from ((device, value[device]) for device in DEVICES if value.get(device) not in (None, ""))
 
-    kind = element.style
+    kind = {"button_in_row": "button", "backdrop": "picture"}.get(element.style, element.style)
     if kind == "text":
         sheet.add(None, selector,
                   f"font-family:{FONTS[values['font']][1]}" if values.get("font") else "",
@@ -100,7 +127,8 @@ def element_css(sheet, element, values, root):
                   f"letter-spacing:{num(values['letter'])}px" if values.get("letter") is not None else "",
                   f"text-transform:{values['case']}" if values.get("case") else "",
                   f"font-style:{values['italic']}" if values.get("italic") else "",
-                  "height:auto" if values.get("line") is not None else "")
+                  "height:auto" if values.get("line") is not None else "", f"background:{values['bg']}" if values.get("bg") else "")
+        _border(values, sheet, selector)
         for device, value in each("size"):
             sheet.add(device, selector, f"font-size:{value}px", "" if values.get("line") is not None else "line-height:1.25", "height:auto")
         for device, value in each("align"):
@@ -117,12 +145,20 @@ def element_css(sheet, element, values, root):
             if not fit and (focus or values.get("height")):
                 fit = "cover"
             sheet.add(None, selector, f"object-fit:{fit}" if fit else "", f"object-position:{focus[0]}% {focus[1]}%" if focus else "")
-        sheet.add(None, selector, f"border-radius:{values['radius']}px" if values.get("radius") is not None else "",
-                  f"opacity:{num(values['opacity'] / 100)}" if values.get("opacity") is not None else "")
+        _border(values, sheet, selector)
+        sheet.add(None, selector, f"background-color:{values['bg']}" if values.get("bg") else "",
+                  f"box-shadow:{SHADOW[values['shadow']]}" if values.get("shadow") else "",
+                  f"opacity:{num(values['opacity'] / 100)}" if values.get("opacity") is not None else "", "box-sizing:border-box")
         for device, value in each("width"):
-            sheet.add(device, selector, f"width:{value}%", "max-width:none", "flex:none")
+            sheet.add(device, selector, f"width:{value}%", "max-width:none", "min-width:0", "flex:none")
+        for device, value in each("aspect"):
+            sheet.add(device, selector, f"aspect-ratio:{value}", "height:auto", "min-height:0", "max-height:none", "" if fit else "object-fit:cover")
         for device, value in each("height"):
             sheet.add(device, selector, f"height:{value}px", "min-height:0", "max-height:none", "aspect-ratio:auto")
+        for device, value in each("align"):
+            left, right = {"left": ("0", "auto"), "center": ("auto", "auto"), "right": ("auto", "0")}[value]
+            sheet.add(device, selector, "display:block", f"margin-left:{left}", f"margin-right:{right}",
+                      f"align-self:{ {'left': 'flex-start', 'center': 'center', 'right': 'flex-end'}[value]}")
         hover = values.get("hover")
         if hover and hover != "none":
             sheet.add(None, selector, "transition:scale .4s ease,opacity .3s ease,filter .3s ease")
@@ -130,17 +166,36 @@ def element_css(sheet, element, values, root):
         elif hover == "none":
             _hover(sheet, selector, "scale:none", "filter:none")
     elif kind == "icon":
-        sheet.add(None, selector, f"color:{values['colour']}" if values.get("colour") else "")
+        sheet.add(None, selector, f"color:{values['colour']}" if values.get("colour") else "", f"background:{values['bg']}" if values.get("bg") else "",
+                  f"border-radius:{values['radius']}px" if values.get("radius") is not None else "")
+        for device, value in each("pad"):
+            sheet.add(device, selector, f"padding:{value}px", "box-sizing:content-box")
         for device, value in each("size"):
             sheet.add(device, selector, f"width:{value}px", f"height:{value}px", f"font-size:{value}px", f"line-height:{value}px")
+    elif kind == "badge":
+        sheet.add(None, selector, f"background:{values['bg']}" if values.get("bg") else "", f"color:{values['colour']}" if values.get("colour") else "",
+                  f"font-weight:{values['weight']}" if values.get("weight") else "", f"text-transform:{values['case']}" if values.get("case") else "")
+        _border(values, sheet, selector)
+        for device, value in each("size"):
+            sheet.add(device, selector, f"font-size:{value}px", "line-height:1.3", "height:auto", "width:auto")
+    elif kind == "row":
+        for device, value in each("align"):
+            side = {"left": "flex-start", "center": "center", "right": "flex-end", "full": "stretch"}[value]
+            sheet.add(device, selector, "display:flex", "flex-wrap:wrap", "gap:12px", f"justify-content:{side}", "text-align:left", "width:100%")
+            sheet.add(device, f"{selector}>*", "flex:1 1 100%" if value == "full" else "flex:none", "width:100%" if value == "full" else "")
+        for device, value in each("gap"):
+            sheet.add(device, selector, "display:flex", "flex-wrap:wrap", f"gap:{value}px")
     elif kind == "button":
         sheet.add(None, selector,
                   f"background:{values['bg']}" if values.get("bg") else "", f"color:{values['colour']}" if values.get("colour") else "",
                   f"font-family:{FONTS[values['font']][1]}" if values.get("font") else "", f"font-weight:{values['weight']}" if values.get("weight") else "",
+                  f"text-transform:{values['case']}" if values.get("case") else "", f"letter-spacing:{num(values['letter'])}px" if values.get("letter") is not None else "",
+                  f"box-shadow:{SHADOW[values['shadow']]}" if values.get("shadow") else "",
                   "transition:background-color .2s ease,color .2s ease,translate .2s ease,scale .2s ease,box-shadow .2s ease")
         _border(values, sheet, selector)
         _hover(sheet, selector, f"background:{values['hover_bg']}" if values.get("hover_bg") else "",
                f"color:{values['hover_colour']}" if values.get("hover_colour") else "",
+               f"border-color:{values['hover_border']}" if values.get("hover_border") else "",
                {"lift": "translate:0 -3px", "grow": "scale:1.04", "shine": f"box-shadow:{SHADOW['medium']}"}.get(values.get("hover"), ""))
         for device, value in each("size"):
             sheet.add(device, selector, f"font-size:{value}px", "line-height:1.3")
@@ -161,13 +216,23 @@ def element_css(sheet, element, values, root):
         for device, value in each("height"):
             sheet.add(device, selector, f"height:{value}px", "min-height:0", "box-sizing:border-box", "padding-top:0", "padding-bottom:0")
     elif kind == "card":
-        sheet.add(None, selector, f"background:{values['bg']}" if values.get("bg") else "",
+        for device, value in each("align"):
+            sheet.add(device, selector, f"text-align:{value}")
+        if values.get("bg") or values.get("bg2") or values.get("bg_image"):
+            sheet.add(None, selector, *_background(values))
+        sheet.add(None, selector,
                   f"box-shadow:{SHADOW[values['shadow']]}" if values.get("shadow") else "",
                   f"opacity:{num(values['opacity'] / 100)}" if values.get("opacity") is not None else "",
                   "overflow:hidden" if values.get("radius") else "")
         _border(values, sheet, selector)
         for device, value in each("pad"):
             sheet.add(device, selector, f"padding:{value}px", "box-sizing:border-box")
+        for device, value in each("width"):
+            sheet.add(device, selector, f"width:{value}%", "max-width:none", "min-width:0", "flex:none", "box-sizing:border-box")
+        for device, value in each("height"):
+            sheet.add(device, selector, f"height:{value}px", "min-height:0", "box-sizing:border-box")
+        for device, value in each("min_height"):
+            sheet.add(device, selector, f"min-height:{value}px", "box-sizing:border-box")
         hover = values.get("hover")
         if hover in ("lift", "shadow"):
             sheet.add(None, selector, "transition:translate .25s ease,box-shadow .25s ease")
@@ -180,8 +245,12 @@ def element_css(sheet, element, values, root):
                 sheet.add(device, f"{root} .ring-grid", "display:contents")
                 sheet.add(device, selector, "gap:20px")
             sheet.add(device, selector, "display:grid", f"grid-template-columns:repeat({value},minmax(0,1fr))", "align-items:stretch")
-        for device, value in each("gap"):
-            sheet.add(device, selector, f"gap:{value}px")
+        for name, rule in (("gap", "gap"), ("row_gap", "row-gap")):
+            for device, value in each(name):
+                sheet.add(device, selector, f"{rule}:{value}px")
+                if element.selector == ".GRID" and not (values.get("columns") or {}).get(device):
+                    sheet.add(device, f"{root} .ring-grid", f"{rule}:{value}px")
+                    sheet.add(device, selector, "display:flex", "flex-direction:column", "justify-content:flex-start")
     elif kind == "overlay" and values.get("overlay"):
         sheet.add(None, selector, "position:relative")
         sheet.add(None, f"{selector}::after", "content:''", "position:absolute", "inset:0",
@@ -204,11 +273,18 @@ def element_css(sheet, element, values, root):
         for device, value in each("valign"):
             sheet.add(device, selector, f"align-items:{value}")
             sheet.add(device, f"{selector}>*", "margin-top:0", "margin-bottom:0")
+    # For every kind, last: these win over what the positions above set.
+    for name, rule in SPACE.items():
+        for device, value in each(name):
+            sheet.add(device, selector, f"{rule}:{value}px", "box-sizing:border-box" if name[0] == "p" else "", "display:block" if element.inline else "")
+    for device in DEVICES:
+        if values.get(f"hide_{device}"):
+            sheet.add(device, selector, "display:none")
 
 
 def section_css(sheet, section, kind, values, root):
     k = KINDS[kind]
-    has_background = section.background_colour or section.background_image
+    has_background = section.background_colour or section.background_image or values.get("bg2")
     if values.get("overlay") and values.get("overlay_opacity") != 0:
         sheet.add(None, root, "position:relative", "isolation:isolate")
         sheet.add(None, f"{root}::before", "content:''", "position:absolute", "inset:0", "z-index:-1",
@@ -222,6 +298,8 @@ def section_css(sheet, section, kind, values, root):
         for element in elements_of(kind):
             if element.style == "text":
                 sheet.add(None, under(root, element.selector), f"color:{section.text_colour}")
+    if values.get("bg2") and not section.background_image:
+        sheet.add(None, root, *_background(values, section.background_colour))
     if section.background_image:
         sheet.add(None, root, *(f"background-{name}:{values['bg_' + name]}" for name in ("position", "size", "repeat") if values.get("bg_" + name)))
     if values.get("section_width"):
@@ -249,33 +327,50 @@ def section_css(sheet, section, kind, values, root):
                 sheet.add(device, under(root, ".hero-image"), "height:100%" if device == "d" else "")
         if get("min_height") is not None:
             sheet.add(device, under(root, k.main), f"min-height:{get('min_height')}px", "box-sizing:border-box")
+        if get("max_height") is not None:
+            sheet.add(device, root, f"max-height:{get('max_height')}px", "overflow:hidden")
         if get("align"):
             for element in elements_of(kind):
                 if element.style == "text":
                     sheet.add(device, under(root, element.selector), *_align_text(get("align"), element.inline))
-                elif element.style == "button":
+                elif element.style in ("button", "row"):
                     element_css(sheet, element, {"align": {device: get("align")}}, root)
         if values.get(f"hide_{device}"):
             sheet.add(device, root, "display:none")
 
 
-def css_of_section(section, items=()):
-    """All CSS of one section. `items`: its cards etc., each with .design and .item_key."""
+def _align_content(sheet, value, elements, root):
+    """The alignment of a box: every element in it follows, unless it has one of its own (written later, so it wins)."""
+    for element in elements:
+        if element.style in ("text", "button", "picture", "row"):
+            element_css(sheet, element, {"align": value}, root)
+
+
+def css_of_section(section, items=(), blocks=()):
+    """All CSS of one section. `items`: its cards etc., `blocks`: the elements added to it, each with .design and .item_key."""
     kind, design, root = section.kind, section.design or {}, root_of(section)
     sheet = Sheet()
     section_css(sheet, section, kind, design.get("section", {}), root)
-    for element in elements_of(kind):
+    every = elements_of(kind)
+    for box, inside in (("content", [e for e in every if not e.key.startswith("items_") and e.selector.startswith(".hero-content")]),
+                        ("items_card", [e for e in every if e.key.startswith("items_")])):
+        if value := design.get(box, {}).get("align"):
+            _align_content(sheet, value, inside, root)
+    for element in every:
         if design.get(element.key):
             element_css(sheet, element, design[element.key], root)
-    spec = KINDS[kind].items
-    for item in items:
-        own = getattr(item, "design", None) or {}
-        if spec and own:
-            # "div > .x" can't get an attribute after ">" only, so it is added to the last part of the card's selector
-            card = f"{root} {spec.card}[data-item=\"{item.item_key}\"]"
-            for element in spec.elements:
-                if own.get(element.key):
-                    element_css(sheet, element, own[element.key], card)
+    specs = collections(kind)
+    for name, rows in (("items", items), ("blocks", blocks)):
+        for item in rows:
+            own = getattr(item, "design", None) or {}
+            if name in specs and own:
+                # The key is part of the selector, so these rules reach this one item and nothing else.
+                card = f"{root} {specs[name].card}[data-item=\"{item.item_key}\"]"
+                if value := own.get("card", {}).get("align"):
+                    _align_content(sheet, value, specs[name].elements, card)
+                for element in specs[name].elements:
+                    if own.get(element.key):
+                        element_css(sheet, element, own[element.key], card)
     css = sheet.css()
     if (section.extras or {}).get("css"):
         try:

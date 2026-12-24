@@ -1,15 +1,15 @@
 {% load homepage %}{# Product categories, shown with the same card style as “What we make”. #}
 {% if section.items %}
 <div class="made">
-    <h2>{{ section.heading|default:"Shop by category" }}</h2>
-    {% if section.text %}<p>{{ section.text }}</p>{% endif %}
+    {% parts section.design.order %}{% part "heading" %}<h2>{{ section.heading|default:"Shop by category" }}</h2>{% endpart %}
+    {% part "text" %}{% if section.text %}<p>{{ section.text }}</p>{% endif %}{% endpart %}{% endparts %}
 </div>
 <div class="made-box">
     {% for c in section.items %}
-    <a class="made-box2 plain-link" href="{{ c.url }}"{{ c.mark }}>
-        {% if c.image %}{% home_picture c.image css="image-box2" alt=c.title sizes="(max-width: 1000px) 50vw, 20vw" %}{% else %}<div class="image-box2"></div>{% endif %}
-        <h1>{{ c.title }}</h1>
-        {% if c.text %}<span>{{ c.text }}</span>{% endif %}
+    <a class="made-box2 plain-link" href="{{ c.url }}"{{ c.mark }}{% if editing %} data-auto="{{ c.pk }}"{% endif %}>
+        {% parts c.design.order %}{% part "image" %}{% if c.image %}{% home_picture c.image css="image-box2" alt=c.title sizes="(max-width: 1000px) 50vw, 20vw" %}{% else %}<div class="image-box2"></div>{% endif %}{% endpart %}
+        {% part "title" %}<h1>{{ c.title }}</h1>{% endpart %}
+        {% part "text" %}{% if c.text %}<span>{{ c.text }}</span>{% endif %}{% endpart %}{% endparts %}
     </a>
     {% endfor %}
 </div>

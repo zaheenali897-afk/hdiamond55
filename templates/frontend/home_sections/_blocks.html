@@ -1,0 +1,7 @@
+{# Elements added to a section in the homepage editor, above or below its own content. #}
+<div class="hs-extra">
+    {% for b in blocks %}<div class="hs-block hs-block--{{ b.type }}"{{ b.mark }}>
+        {% include 'frontend/home_sections/_block.html' %}
+    </div>
+    {% endfor %}
+</div>

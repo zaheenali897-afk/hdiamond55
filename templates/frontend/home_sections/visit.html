@@ -1,7 +1,7 @@
 {% load original homepage %}{# Markup of your original index.html, kept as it was. Everything here is edited in Dashboard › Homepage management. #}
 <div class="banner">
-    <span>{{ home.visit_eyebrow }}</span>
-    <h1>{{ home.visit_title }}</h1>
-    <p>{{ home.visit_text }}</p>
-    {% section_button "button" home.visit_button_text home.visit_button_url icon="fa-regular fa-calendar-days" %}
+    {% parts section.design.order %}{% part "eyebrow" %}<span>{{ home.visit_eyebrow }}</span>{% endpart %}
+    {% part "heading" %}<h1>{{ home.visit_title }}</h1>{% endpart %}
+    {% part "text" %}<p>{{ home.visit_text }}</p>{% endpart %}
+    {% part "button" %}{% section_button "button" home.visit_button_text home.visit_button_url icon="fa-regular fa-calendar-days" %}{% endpart %}{% endparts %}
 </div>

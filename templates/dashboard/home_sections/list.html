@@ -3,7 +3,7 @@
 {% block head %}<link rel="stylesheet" href="{% static 'css/dashboard-megamenu.css' %}"><link rel="stylesheet" href="{% static 'css/dashboard-homepage.css' %}">{% endblock %}
 {% block content %}
 <div class="page-head">
-    <div><h1>Homepage management</h1><p>Every section of the homepage, in order. Open one to change its texts, pictures, buttons and design with a live preview.</p></div>
+    <div><h1>Homepage management</h1><p>Every section of the homepage, in order. Open one, then click any text, picture or button in the preview to change just that.</p></div>
     <div class="hm-head-actions">
         <a class="btn btn-outline" href="{% url 'home' %}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> View homepage</a>
         <a class="btn btn-outline" href="{% url 'dashboard:home_design' %}"><i class="fa-solid fa-palette"></i> Homepage design{% if design_draft %} <span class="badge warn">Draft</span>{% endif %}</a>

@@ -1,9 +1,9 @@
 {% load original homepage %}{# Markup of your original index.html, kept as it was. Everything here is edited in Dashboard › Homepage management. #}
 <div class="short-note">
                 <div class="short-content">
-                     <p>{{ home.favourites_eyebrow }}</p>
-                     <h1>{{ home.favourites_title }}</h1>
-                     <span>{{ home.favourites_text }}</span>
+                     {% parts section.design.order %}{% part "eyebrow" %}<p>{{ home.favourites_eyebrow }}</p>{% endpart %}
+                     {% part "heading" %}<h1>{{ home.favourites_title }}</h1>{% endpart %}
+                     {% part "text" %}<span>{{ home.favourites_text }}</span>{% endpart %}{% endparts %}
                 </div>
                 <div class="short-button">
                       {% section_button "button" home.favourites_button_text home.favourites_button_url %}

@@ -92,7 +92,7 @@ class SectionAdminTests(Base):
         r = self.send(section, heading="Our gifts", eyebrow="For her", text="Small things.", button_text="See all",
                       button_url="/shop/", background_colour="#FFEEDD", text_colour="#112233", spacing="spacious",
                       columns_desktop="5", columns_tablet="3", columns_mobile="1", show_price=False, source="manual", cards=[self.ring])
-        self.assertEqual(r.json(), {"ok": True})
+        self.assertTrue(r.json().get("ok"))
         self.assertEqual([c.product for c in section.cards()], [self.ring])
         html = self.shopper.get("/").content.decode()
         for text in ("Our gifts", "For her", "Small things.", 'href="/shop/">See all</a>', "background-color:#FFEEDD",

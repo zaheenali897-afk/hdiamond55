@@ -4,9 +4,9 @@
         {% home_picture home.about_image dom_id="image00" alt=home.about_title own_alt=section.extras.image_alt mobile=section.extras.image_mobile %}
     </div>
     <div class="content00">
-        <h1>{{ home.about_title }}</h1>
-        {% for para in home.about_paragraphs %}<p>{{ para }}</p>
-        {% endfor %}
-            {% section_button "button" home.about_button_text home.about_button_url %}
+        {% parts section.design.order %}{% part "heading" %}<h1>{{ home.about_title }}</h1>{% endpart %}
+        {% part "text" %}{% for para in home.about_paragraphs %}<p>{{ para }}</p>
+        {% endfor %}{% endpart %}
+            {% part "button" %}{% section_button "button" home.about_button_text home.about_button_url %}{% endpart %}{% endparts %}
     </div>
 </div>

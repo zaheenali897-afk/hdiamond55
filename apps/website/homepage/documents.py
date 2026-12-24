@@ -2,7 +2,11 @@
 
     {"content": {"home:hero_heading": "…", …},            fields, by the names of schema.py
      "design":  {"heading": {"colour": "#…", "size": {"d": 40}}, …},
-     "items":   [{"key": "12", "values": {"row:title": "…"}, "design": {}}, …]}
+     "items":   [{"key": "12", "values": {"row:title": "…"}, "design": {"image": {"bg": "#…"}}}, …],
+     "blocks":  [ … ]}                                     elements added to the section, built like items
+
+Every element's design is stored under its own key, and every item has a design of its own, so changing one of them
+cannot change another. {"order": ["title", "image"]} in a design is the order of the elements inside.
 
 The live version is not kept as a document: it is in the normal tables (HomePage, HomeSection, ContentCard, FAQ …), which
 the rest of the dashboard uses too.
@@ -92,8 +96,8 @@ def _empty(field):
     return {"bool": False, "number": field.min, "product": None, "category": None, "review": None}.get(field.type, "")
 
 
-def blank_item(kind):
-    spec = schema.KINDS[kind].items
+def blank_item(kind, collection="items"):
+    spec = schema.collections(kind)[collection]
     return {"key": new_key(), "design": {},
             "values": {f.store: f.default if f.default is not None else _empty(f) for f in spec.fields}}
 
@@ -122,9 +126,42 @@ def stored_items(section):
     return copy.deepcopy(items)
 
 
+def _merge(shared, own):
+    """The shared design of an element with the element's own values over it, control by control and screen by screen."""
+    out = copy.deepcopy(shared)
+    for name, value in own.items():
+        out[name] = {**out[name], **value} if isinstance(value, dict) and isinstance(out.get(name), dict) else copy.deepcopy(value)
+    return out
+
+
+def unshare(document):
+    """Until V14 there was a design for “all banners” (cards, questions …) at once, which every item inherited. Items now have
+    only their own design: hand the shared values out to them, so everything looks the same but nothing is shared any more.
+    Only items that the website fills in by itself (e.g. the newest products) keep one design: there is no item to give it to."""
+    design = document["design"]
+    if document["items"]:
+        for name in [n for n in design if n.startswith("items_")]:
+            shared = design.pop(name)
+            for item in document["items"]:
+                item["design"][name[6:]] = _merge(shared, item["design"].get(name[6:], {}))
+    return row_position(document)
+
+
+def row_position(document):
+    """The position of two buttons in one row is the position of the row (until V14 it was kept with each button)."""
+    design = document["design"]
+    for name in ("button2", "button1"):
+        if isinstance(design.get(name), dict) and "align" in design[name]:
+            row = design.get("buttons") if isinstance(design.get("buttons"), dict) else {}
+            design["buttons"] = {"align": design[name].pop("align"), **row}
+            if not design[name]:
+                del design[name]
+    return document
+
+
 def live_document(section, home=None):
     if section is None:
-        return {"content": {}, "design": copy.deepcopy((home or HomePage.load()).design or {}), "items": []}
+        return {"content": {}, "design": copy.deepcopy((home or HomePage.load()).design or {}), "items": [], "blocks": []}
     home = home or HomePage.load()
     content = {}
     for field in schema.content_fields(section.kind):
@@ -138,11 +175,14 @@ def live_document(section, home=None):
     if spec:
         rows = rows_of(section)
         items = stored_items(section) if rows is None else [item_of_row(row, spec) for row in rows]
-    return {"content": content, "design": copy.deepcopy(section.design or {}), "items": items}
+    blocks = copy.deepcopy((section.extras or {}).get("blocks", []))
+    return unshare({"content": content, "design": copy.deepcopy(section.design or {}), "items": items, "blocks": blocks})
 
 
 def fingerprint(document):
     plain = {**document, "items": [{k: v for k, v in i.items() if k != "origin"} for i in document["items"]]}
+    if not plain.get("blocks"):  # versions from before there were added elements
+        plain.pop("blocks", None)
     return hashlib.sha256(json.dumps(plain, sort_keys=True, default=str).encode()).hexdigest()
 
 
@@ -253,6 +293,8 @@ class _Checker:
             return value if isinstance(value, str) and HEX.match(value) else wrong("use a colour code like #1D2B4A.")
         if kind == "select":
             return value if value in [c[0] for c in control["choices"]] else wrong("choose one of the options.")
+        if kind == "image":
+            return value if isinstance(value, str) and self.picture_exists(value) else wrong("choose a picture from the library.")
         if kind == "focus":
             try:
                 x, y = (round(float(v)) for v in value)
@@ -260,8 +302,18 @@ class _Checker:
                 return wrong("choose a point in the picture.")
             return [x, y] if 0 <= x <= 100 and 0 <= y <= 100 else wrong("choose a point in the picture.")
 
-    def design(self, elements, sent, path):
+    def order(self, movable, sent):
+        """The elements' own order, or nothing when it is the normal one."""
+        if not isinstance(sent, list):
+            return None
+        order = list(dict.fromkeys(k for k in sent if isinstance(k, str) and k in movable))
+        order += [k for k in movable if k not in order]
+        return order if order != list(movable) else None
+
+    def design(self, elements, sent, path, movable=()):
         out = {}
+        if isinstance(sent, dict) and (order := self.order(movable, sent.get("order"))):
+            out["order"] = order
         for element in elements:
             values = sent.get(element.key) if isinstance(sent, dict) else None
             if not element.style or not isinstance(values, dict):
@@ -280,11 +332,11 @@ class _Checker:
                 out[element.key] = clean
         return out
 
-    def items(self, kind, sent, base):
-        spec, out, seen, products = schema.KINDS[kind].items, [], set(), set()
+    def items(self, kind, sent, base, collection="items"):
+        spec, out, seen, products = schema.collections(kind)[collection], [], set(), set()
         before = {i["key"]: i for i in base}
         if len(sent) > spec.limit:
-            self.errors["items"] = f"{spec.label}: at most {spec.limit}."
+            self.errors[collection] = f"{spec.label}: at most {spec.limit}."
         for item in sent[:spec.limit]:
             if not isinstance(item, dict) or not isinstance(item.get("values"), dict):
                 continue
@@ -292,19 +344,19 @@ class _Checker:
             if not KEY.match(key) or key in seen:
                 key = new_key()
             seen.add(key)
-            values = self.fields(spec.fields, item["values"], before.get(key, {}).get("values", {}), f"items.{key}.")
+            values = self.fields(spec.fields, item["values"], before.get(key, {}).get("values", {}), f"{collection}.{key}.")
             if spec.source == "products" and kind == "custom_products":
                 if values["row:product"] in products:
                     self.errors[f"items.{key}.row:product"] = "This product is already in the section."
                 products.add(values["row:product"])
             for field in spec.fields:  # also when the browser left a required value out
                 if field.required and values[field.store] in (None, ""):
-                    self.errors.setdefault(f"items.{key}.{field.store}", f"{field.label}: please fill this in.")
-            clean = {"key": key, "values": values, "design": self.design(spec.elements, item.get("design"), f"items.{key}.design.")}
+                    self.errors.setdefault(f"{collection}.{key}.{field.store}", f"{field.label}: please fill this in.")
+            clean = {"key": key, "values": values, "design": self.design(spec.elements, item.get("design"), f"{collection}.{key}.design.", spec.order)}
             if origin := before.get(key, {}).get("origin"):
                 clean["origin"] = origin
             out.append(clean)
-        if kind == "shapes":  # a shape of the shop can be hidden here, not lost
+        if kind == "shapes" and collection == "items":  # a shape of the shop can be hidden here, not lost
             out += [i for i in base if i["key"].startswith("shape-") and i["key"] not in seen]
         return out
 
@@ -315,16 +367,19 @@ def clean(section, sent, base=None):
     base = base or live_document(section)
     kind = kind_of(section)
     check = _Checker(section, base)
-    sent = sent if isinstance(sent, dict) else {}
+    sent = copy.deepcopy(sent) if isinstance(sent, dict) else {}
+    if isinstance(sent.get("design"), dict):
+        row_position(sent)
     content = sent.get("content") if isinstance(sent.get("content"), dict) else {}
     document = {
         "content": check.fields(schema.content_fields(kind), content, base["content"], "content."),
         "design": check.design([schema.SECTION_ELEMENT, *schema.elements_of(kind)] if section else schema.elements_of(kind),
-                               sent["design"] if "design" in sent else base["design"], "design."),
-        "items": [],
+                               sent["design"] if "design" in sent else base["design"], "design.", schema.KINDS[kind].order),
+        "items": [], "blocks": [],
     }
-    if schema.KINDS[kind].items:
-        document["items"] = check.items(kind, sent["items"], base["items"]) if isinstance(sent.get("items"), list) else base["items"]
+    for name in schema.collections(kind):
+        document[name] = check.items(kind, sent[name], base.get(name, []), name) if isinstance(sent.get(name), list) else base.get(name, [])
+    unshare(document)
     _check_together(kind, document, check.errors)
     return document, check.errors
 
@@ -359,7 +414,7 @@ def _picture_fields():
     if not hasattr(_picture_fields, "names"):
         fields = [f for k in schema.KINDS if k != "global"
                   for f in [*schema.content_fields(k), *(schema.KINDS[k].items.fields if schema.KINDS[k].items else ())] if f.type == "image"]
-        _picture_fields.names = {f.store for f in fields} | {f.name for f in fields if f.place == "extras"}
+        _picture_fields.names = {"bg_image"} | {f.store for f in fields} | {f.name for f in fields if f.place == "extras"}
     return _picture_fields.names
 
 
@@ -388,6 +443,8 @@ def bind(section, document, home):
     spec = schema.KINDS[section.kind].items
     if spec and spec.source not in ROWS:
         extras["items"] = [{k: v for k, v in item.items() if k != "origin"} for item in document["items"]]
+    if document.get("blocks"):
+        extras["blocks"] = document["blocks"]
     section.extras, section.design = extras, document["design"]
     section.bound_items = document["items"]
     if spec and spec.source == "products":
@@ -526,7 +583,7 @@ def duplicate(section, user):
     document = copy.deepcopy(document)
     document["content"]["section:anchor"] = ""
     document["content"]["section:admin_title"] = f"{section} (copy)"[:120]
-    for item in document["items"]:
+    for item in [*document["items"], *document["blocks"]]:
         item["key"] = new_key()
     copied = add_section(section.kind, user, after=section)
     HomeDraft.objects.filter(section=copied).update(data=document)

@@ -19,12 +19,21 @@ def file_fields():
 
 
 def json_media():
-    """Pictures named in the homepage editor's documents: live extras, drafts and earlier versions."""
+    """Pictures named in the homepage editor's documents: live extras and designs, drafts and earlier versions."""
     from .homepage.documents import picture_names
-    from .models import ContentCard, HomeDraft, HomeRevision, HomeSection
+    from .models import (
+        FAQ,
+        ContentCard,
+        HomeDraft,
+        HomeProductCard,
+        HomeRevision,
+        HomeSection,
+        HomeSectionImage,
+    )
     found = set()
     for queryset in (HomeSection.objects.values_list("extras", flat=True), ContentCard.objects.values_list("extras", flat=True),
-                     HomeDraft.objects.values_list("data", flat=True), HomeRevision.objects.values_list("data", flat=True)):
+                     HomeDraft.objects.values_list("data", flat=True), HomeRevision.objects.values_list("data", flat=True),
+                     *(m.objects.exclude(design={}).values_list("design", flat=True) for m in (HomeSection, ContentCard, FAQ, HomeSectionImage, HomeProductCard))):
         for data in queryset:
             found.update(picture_names(data))
     return found

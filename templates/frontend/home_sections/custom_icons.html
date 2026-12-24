@@ -2,9 +2,9 @@
     {% include 'frontend/home_sections/_texts.html' %}
     <div class="cs-icons">
         {% for c in section.items %}<div class="cs-icon-box"{{ c.mark }}{% opens c %}>
-            {% if c.icon_type == 'image' and c.image %}{% home_picture c.image css="cs-icon" alt="" sizes="80px" %}{% elif c.icon_type == '' and c.icon %}<span class="cs-icon">{% home_icon c.icon %}</span>{% endif %}
-            {% if c.title %}<h3>{{ c.title }}</h3>{% endif %}
-            {% for p in c.paragraphs %}<p class="cs-card-text">{{ p }}</p>{% endfor %}
+            {% parts c.design.order %}{% part "icon" %}{% if c.icon_type == 'image' and c.image %}{% home_picture c.image css="cs-icon" alt="" sizes="80px" %}{% elif c.icon_type == '' and c.icon %}<span class="cs-icon">{% home_icon c.icon %}</span>{% endif %}{% endpart %}
+            {% part "title" %}{% if c.title %}<h3>{{ c.title }}</h3>{% endif %}{% endpart %}
+            {% part "text" %}{% for p in c.paragraphs %}<p class="cs-card-text">{{ p }}</p>{% endfor %}{% endpart %}{% endparts %}
         </div>
         {% endfor %}
     </div>

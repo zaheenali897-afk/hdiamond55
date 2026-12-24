@@ -3,8 +3,8 @@
     <div class="cg-grid">
         {% for img in section.items %}{% if img.image %}
         <figure{{ img.mark }}>
-            {% if img.link_url %}<a href="{{ img.link_url }}">{% endif %}{% home_picture img.image alt=img.caption own_alt=img.alt_text sizes="(max-width: 1000px) 50vw, 25vw" %}{% if img.link_url %}</a>{% endif %}
-            {% if img.caption %}<figcaption>{{ img.caption }}</figcaption>{% endif %}
+            {% parts img.design.order %}{% part "image" %}{% if img.link_url %}<a href="{{ img.link_url }}">{% endif %}{% home_picture img.image alt=img.caption own_alt=img.alt_text sizes="(max-width: 1000px) 50vw, 25vw" %}{% if img.link_url %}</a>{% endif %}{% endpart %}
+            {% part "caption" %}{% if img.caption %}<figcaption>{{ img.caption }}</figcaption>{% endif %}{% endpart %}{% endparts %}
         </figure>
         {% endif %}{% endfor %}
     </div>

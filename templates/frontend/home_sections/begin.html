@@ -1,18 +1,18 @@
 {% load original homepage %}{# Markup of your original index.html, kept as it was. Everything here is edited in Dashboard › Homepage management. #}
 {% if section.items %}
     <div class="blogs">
-        <p>{{ home.begin_eyebrow }}</p>
-        <h2>{{ home.begin_title }}</h2>
+        {% parts section.design.order %}{% part "eyebrow" %}<p>{{ home.begin_eyebrow }}</p>{% endpart %}
+        {% part "heading" %}<h2>{{ home.begin_title }}</h2>{% endpart %}{% endparts %}
 
     </div>
     <div class="blogs-box">
         {% for c in section.items %}<div class="box1"{{ c.mark }}>
-            {% home_picture c.image css="image-box" alt=c.title own_alt=c.alt mobile=c.image_mobile sizes="(max-width: 1000px) 100vw, 33vw" %}
-            <h1>{{ c.title }}</h1>
-            <span>{{ c.text }}
+            {% parts c.design.order %}{% part "image" %}{% home_picture c.image css="image-box" alt=c.title own_alt=c.alt mobile=c.image_mobile sizes="(max-width: 1000px) 100vw, 33vw" %}{% endpart %}
+            {% part "title" %}<h1>{{ c.title }}</h1>{% endpart %}
+            {% part "text" %}<span>{{ c.text }}
 
-            </span>
-            {% item_button c %}
+            </span>{% endpart %}
+            {% part "button" %}{% item_button c %}{% endpart %}{% endparts %}
         </div>
         {% endfor %}
     </div>

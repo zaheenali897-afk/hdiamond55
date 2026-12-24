@@ -91,3 +91,46 @@ def opens(item):
     if not get("url"):
         return ""
     return format_html(' data-href="{}"{} role="link" tabindex="0"', get("url"), " data-new-tab" if get("new_tab") else "")
+
+
+class PartNode(template.Node):
+    def __init__(self, name, nodelist):
+        self.name, self.nodelist = name, nodelist
+
+    def render(self, context):
+        return self.nodelist.render(context)
+
+
+class PartsNode(template.Node):
+    child_nodelists = ("nodelist",)
+
+    def __init__(self, order, nodelist):
+        self.order, self.nodelist = order, nodelist
+
+    def render(self, context):
+        order = self.order.resolve(context, ignore_failures=True)
+        if not order:
+            return self.nodelist.render(context)
+        places = [i for i, node in enumerate(self.nodelist) if isinstance(node, PartNode)]
+        parts = sorted((self.nodelist[i] for i in places), key=lambda p: order.index(p.name) if p.name in order else len(order))
+        nodes = list(self.nodelist)
+        for i, part in zip(places, parts, strict=True):
+            nodes[i] = part
+        return mark_safe("".join(node.render_annotated(context) for node in nodes))
+
+
+@register.tag
+def parts(parser, token):
+    """{% parts design.order %}{% part "title" %}…{% endpart %}…{% endparts %}: the parts in the order chosen in the editor."""
+    _, order = token.split_contents()
+    nodelist = parser.parse(("endparts",))
+    parser.delete_first_token()
+    return PartsNode(parser.compile_filter(order), nodelist)
+
+
+@register.tag
+def part(parser, token):
+    _, name = token.split_contents()
+    nodelist = parser.parse(("endpart",))
+    parser.delete_first_token()
+    return PartNode(name.strip("\"'"), nodelist)

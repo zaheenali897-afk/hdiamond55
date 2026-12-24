@@ -1,17 +1,24 @@
-/* home-editor.js — the editor of a homepage section (Dashboard › Homepage management).
+/* home-editor.js — the visual editor of the homepage (Dashboard › Homepage management).
  *
- * The page gets one JSON object: the section's definition (apps/website/homepage/schema.py) and its document (texts,
- * design, items). This file draws the controls from the definition, keeps the changes in `doc`, and shows them in the
- * preview, which the server renders with the website's own templates. Nothing is stored until “Save draft” or “Publish”. */
+ *   left     the sections of the homepage and the elements of the open one
+ *   middle   the homepage itself, rendered by the server with the website's own templates
+ *   right    the settings of the one element that is selected
+ *
+ * The page holds one JSON object per section: its definition (apps/website/homepage/schema.py) and its document (texts,
+ * design, items). Every element writes to its own place in the document (`place()`), never to a shared one. Nothing is
+ * stored until “Save draft” or “Publish”. */
 (function () {
     'use strict';
-    var E = JSON.parse(document.getElementById('editorData').textContent);
+    var S = JSON.parse(document.getElementById('editorShared').textContent);   // the same for every section
     var csrf = document.querySelector('#editorCsrf input').value;
-    var doc = E.document, pictures = E.pictures, products = E.products, reviews = E.reviews;
-    var device = 'd', dirty = false, errors = {}, clean = JSON.stringify(doc);
-    var panels = document.getElementById('edPanels'), alertBox = document.getElementById('edAlert'), state = document.getElementById('edState');
-    var open = {};                 // which panels are open: {path: true}
+    var E, doc, pictures = {}, products = {}, reviews = {};
+    var device = 'd', dirty = false, errors = {}, clean = '', busySwitching = false;
+    var sel = { key: 'section', item: null };          // the selected element: its key, and the item it belongs to
+    var open = {}, closed = {};                        // tree rows that are open, panels that are closed
+    var tree = document.getElementById('edTree'), panels = document.getElementById('edPanels');
+    var alertBox = document.getElementById('edAlert'), state = document.getElementById('edState');
     var DEVICES = { d: ['Computers', 'fa-desktop', 1280], t: ['Tablets', 'fa-tablet-screen-button', 820], m: ['Phones', 'fa-mobile-screen', 390] };
+    var SCREENS = ['d', 't', 'm'];
 
     /* ---------------- small helpers ---------------- */
     function el(tag, attributes, children) {
@@ -39,32 +46,103 @@
                 .then(function (data) { data.status = r.status; return data; });
         }).catch(function () { return { status: 0, error: 'No connection. Your changes are still here: please try again.' }; });
     }
+    function get(url) {
+        return fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); });
+    }
     var ids = 0;
     function newId() { ids += 1; return 'ed' + ids; }
     function newKey() { return 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
     function copy(value) { return JSON.parse(JSON.stringify(value)); }
 
-    /* ---------------- changes, status and messages ---------------- */
+    function byId(id) { return document.getElementById(id); }
+    function by(list, key) { return list.filter(function (x) { return x.key === key; })[0]; }
+    function capital(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
+
+    /* ---------------- the document: which element is where ---------------- */
+    var SECTION = { key: 'section', label: 'Section settings', style: 'section', fields: [] };
+    var ICON = { text: 'fa-font', picture: 'fa-image', backdrop: 'fa-image', button: 'fa-hand-pointer', button_in_row: 'fa-hand-pointer', row: 'fa-ellipsis', columns: 'fa-table-columns',
+        card: 'fa-square', overlay: 'fa-fill-drip', icon: 'fa-gem', badge: 'fa-tag', section: 'fa-sliders' };
+    function collectionOf(key) { return ['items', 'blocks'].filter(function (name) { return E.collections[name] && by(doc[name], key); })[0]; }
+    /* Everything about one element: its definition, and the object that holds only its own design. */
+    function place(at) {
+        at = at || sel;
+        if (at.item) {
+            var name = collectionOf(at.item), item = name && by(doc[name], at.item), spec = name && E.collections[name];
+            var element = spec && by(spec.elements, at.key);
+            return element ? { element: element, item: item, spec: spec, list: name, designs: item.design, values: item.values,
+                path: name + '.' + item.key + '.design.', content: name + '.' + item.key + '.' } : null;
+        }
+        var own = at.key === 'section' && E.kind !== 'global' ? SECTION : by(E.elements, at.key) || by(E.shared, at.key);
+        return own ? { element: own, designs: doc.design, values: doc.content, path: 'design.', content: 'content.' } : null;
+    }
+    /* A free element (heading, text, picture …) has only the parts of its type. */
+    var PART = { heading: 'title', text: 'text', image: 'image', button: 'button' };
+    function elementsOf(spec, item) {
+        if (!spec.free) return inOrder(spec.elements.filter(function (e) { return e.fields.length || item.design[e.key] || isThere(item, e); }), item.design.order || spec.order);
+        return spec.elements.filter(function (e) { return e.key === PART[item.values['row:type']] || e.key === 'card'; }).reverse();
+    }
+    /* Parts without a content of their own (a badge, stars) are listed only where the page has them. */
+    function isThere(item, element) { var root = rootNode(), card = root && root.querySelector('[data-item="' + item.key + '"]'); return !card || element === E.collections.items.elements[0] || nodesOf(card, element.selector).length > 0; }
+    function inOrder(list, order) {
+        var movable = list.filter(function (e) { return order.indexOf(e.key) >= 0; }).sort(function (a, b) { return order.indexOf(a.key) - order.indexOf(b.key); });
+        return list.map(function (e) { return order.indexOf(e.key) >= 0 ? movable.shift() : e; });
+    }
+    function main(spec, item) { return spec.free ? elementsOf(spec, item)[0].key : spec.elements[0].key; }
+    function itemName(spec, item, list) { return capital(spec.free ? typeName(item) : spec.singular + ' ' + (doc[list].indexOf(item) + 1)); }
+    function typeName(item) { var t = E.collections[collectionOf(item.key) || 'blocks'].elements[0].fields[0].choices.filter(function (c) { return c[0] === item.values['row:type']; })[0]; return t ? t[1] : 'Element'; }
+    function nameOf(at) {
+        var p = place(at);
+        if (!p) return '';
+        return p.item ? itemName(p.spec, p.item, p.list) + (p.element.key === main(p.spec, p.item) ? '' : ' › ' + p.element.label) : p.element === SECTION ? E.title : p.element.label;
+    }
+    function hidden(design) { return !!design && SCREENS.every(function (d) { return design['hide_' + d]; }); }
+
+    /* ---------------- changes, undo, status and messages ---------------- */
+    var past = [], future = [], present = '', recording;
     function changed(path) {
         if (path) delete errors[path];
-        dirty = JSON.stringify(doc) !== clean;
-        showState();
-        refreshSoon();
+        clearTimeout(recording);
+        recording = setTimeout(record, 500);
+        touched();
     }
+    function record() {
+        clearTimeout(recording);
+        var now = JSON.stringify(doc);
+        if (now === present) return;
+        past.push(present); if (past.length > 100) past.shift();
+        future = []; present = now;
+        showState();
+    }
+    function step(from, to) {
+        record();
+        if (!from.length) return;
+        to.push(present); present = from.pop();
+        doc = JSON.parse(present); errors = {};
+        if (!place()) sel = { key: E.kind === 'global' ? E.elements[0].key : 'section', item: null };
+        touched(); draw();
+    }
+    function touched() { dirty = JSON.stringify(doc) !== clean; showState(); drawTreeSoon(); refreshSoon(); }
     function showState() {
-        state.textContent = dirty ? 'Unsaved changes' : state.dataset.saved;
+        state.textContent = dirty ? 'Unsaved changes' : E.state.draft || (E.state['new'] ? 'Draft, not published yet' : 'Same as the live version');
         state.classList.toggle('is-dirty', dirty);
-        document.getElementById('edSave').disabled = !dirty;
+        byId('edSave').disabled = !dirty;
+        byId('edDiscard').disabled = E.state['new'] || !(E.state.draft || dirty);
+        byId('edUndo').disabled = !past.length && JSON.stringify(doc) === present;
+        byId('edRedo').disabled = !future.length;
     }
     function say(text, kind, button) {
         alertBox.textContent = '';
         alertBox.className = 'ed-alert' + (kind ? ' is-' + kind : '');
         alertBox.hidden = !text;
-        if (!text) return;
+        clearTimeout(say.timer);
+        if (!text) { if (stage) fit(); return; }
         alertBox.appendChild(el('span', { text: text }));
         if (button) alertBox.appendChild(button);
         alertBox.appendChild(iconButton('fa-xmark', 'Close', function () { say(''); }));
+        if (kind !== 'error') say.timer = setTimeout(function () { say(''); }, 8000);
+        if (stage) fit();
     }
+    function undoButton() { return el('button', { type: 'button', 'class': 'btn btn-outline btn-sm', text: 'Undo', on: { click: function () { say(''); step(past, future); } } }); }
     window.addEventListener('beforeunload', function (e) { if (dirty) e.preventDefault(); });
 
     function showErrors() {
@@ -75,43 +153,33 @@
             if (!note) { note = el('p', { 'class': 'ed-error', role: 'alert' }); box.appendChild(note); }
             note.textContent = message;
         });
-    }
-    /* Open the panel that holds the first mistake, and go there. */
-    function goToError() {
-        var path = Object.keys(errors)[0];
-        if (!path) return;
-        var parts = path.split('.');
-        if (parts[0] === 'items' && parts[1]) {
-            open.items = true; open['items.' + parts[1]] = true;
-            if (parts[2] === 'design') open['items.' + parts[1] + '.design.' + parts[3]] = true;
-        } else if (parts[0] === 'content') {
-            var owner = E.elements.filter(function (e) { return e.fields.some(function (f) { return 'content.' + f.id === path; }); })[0];
-            if (owner) open['element.' + owner.key] = true;
-            else { open.settings = true; open.section = true; open.advanced = true; }
-        } else if (parts[1] === 'section') open.section = true;
-        else { open['element.' + parts[1]] = true; open['design.' + parts[1]] = true; open.designs = true; }
-        draw();
-        var box = panels.querySelector('.has-error');
-        if (box) { box.scrollIntoView({ block: 'center' }); var input = box.querySelector('input, textarea, select'); if (input) input.focus({ preventScroll: true }); }
-    }
-
-    /* ---------------- panels ---------------- */
-    function panel(path, title, icon, fill, extra) {
-        var body = el('div', { 'class': 'ed-panel-body', id: newId() });
-        var head = el('button', { type: 'button', 'class': 'ed-panel-head', 'aria-expanded': !!open[path] + '', 'aria-controls': body.id },
-            [icon ? fa(icon) : null, el('span', { text: title }), fa('fa-chevron-down')]);
-        var box = el('section', { 'class': 'ed-panel' + (open[path] ? ' is-open' : ''), 'data-panel': path }, [el('div', { 'class': 'ed-panel-top' }, [head].concat(extra || [])), body]);
-        var filled = false;
-        function show() { if (!filled) { filled = true; fill(body); showErrors(); probe(); } }
-        if (open[path]) show(); else body.hidden = true;
-        head.addEventListener('click', function () {
-            open[path] = !open[path];
-            box.classList.toggle('is-open', open[path]);
-            head.setAttribute('aria-expanded', open[path]);
-            body.hidden = !open[path];
-            if (open[path]) { show(); pointAt(path); }
+        tree.querySelectorAll('[data-node]').forEach(function (row) {
+            var at = JSON.parse(row.dataset.node);
+            row.classList.toggle('has-error', Object.keys(errors).some(function (path) { var x = whereIs(path); return x && x.item === at.item && x.key === at.key; }));
         });
-        return box;
+    }
+    /* The element that the path of a mistake belongs to. */
+    function whereIs(path) {
+        var parts = path.split('.'), list = E.collections[parts[0]];
+        if (list) {
+            var item = by(doc[parts[0]], parts[1]);
+            if (!item) return null;
+            if (parts[2] === 'design') return { key: parts[3], item: item.key };
+            var owner = list.elements.filter(function (e) { return e.fields.some(function (f) { return f.id === parts[2]; }); })[0];
+            return { key: (owner || list.elements[0]).key, item: item.key };
+        }
+        if (parts[0] === 'design') return { key: parts[1] === 'grid' ? 'section' : parts[1], item: null };
+        var e = E.elements.filter(function (x) { return x.fields.some(function (f) { return 'content.' + f.id === path; }); })[0];
+        return { key: e ? e.key : 'section', item: null };
+    }
+    function goToError() {
+        var first = Object.keys(errors)[0], at = first && whereIs(first);
+        if (!at) return;
+        closed = {};
+        select(at, true);
+        var box = panels.querySelector('.has-error'), input = box && box.querySelector('input, textarea, select');
+        if (box) box.scrollIntoView({ block: 'center' });
+        if (input) input.focus({ preventScroll: true });
     }
 
     /* ---------------- content fields ---------------- */
@@ -129,7 +197,7 @@
     function field(info, values, path, redraw) {
         var value = values[info.id];
         function set(v) { values[info.id] = v; changed(path); showErrors(); if (redraw) redraw(); }
-        if (info.type === 'css' && !E.canCss) return null;
+        if (info.type === 'css' && !S.canCss) return null;
         if (info.type === 'bool') {
             var box = el('input', { type: 'checkbox', checked: !!value, on: { change: function () { set(box.checked); } } });
             return el('div', { 'class': 'ed-field ed-switch', 'data-path': path }, [el('label', {}, [box, el('span', { text: info.label })]), info.help ? el('small', { text: info.help }) : null]);
@@ -139,7 +207,7 @@
         if (info.type === 'colour') return wrap(info, path, el('span'), function () { return colourInput(value, set, info.label); });
         if (info.type === 'product' || info.type === 'review') return pickedField(info, value, path, set);
         if (info.type === 'select' || info.type === 'category') {
-            var choices = info.type === 'category' ? [['', '—']].concat(E.categories) : info.choices;
+            var choices = info.type === 'category' ? [['', '—']].concat(S.categories) : info.choices;
             var select = options(el('select', { 'class': 'input', on: { change: function () { set(info.type === 'category' ? (select.value ? +select.value : null) : select.value); } } }), choices, value);
             return wrap(info, path, select);
         }
@@ -180,10 +248,21 @@
             box.appendChild(el('div', { 'class': 'ed-image-row' }, [tile, el('div', {}, [
                 el('button', { type: 'button', 'class': 'btn btn-outline btn-sm', text: value ? 'Replace' : 'Choose picture', on: { click: choose } }),
                 value ? el('button', { type: 'button', 'class': 'btn btn-outline btn-sm', text: 'Remove', on: { click: function () { pick(''); } } }) : null,
+                picture && info.type === 'image' && !info.dev && info.id ? el('button', { type: 'button', 'class': 'btn btn-outline btn-sm', text: 'Remove white background', title: 'Makes a copy with a see-through background, so that a background colour shows around the object. The original stays in the library.', on: { click: function () { cutOut(); } } }) : null,
                 el('small', { text: picture ? picture.title + (picture.width ? ' · ' + picture.width + ' × ' + picture.height : '') : 'You can also drop a file here.' })])]));
             if (info.help) box.appendChild(el('small', { text: info.help }));
         }
         function pick(name) { value = name; set(name); show(); showErrors(); }
+        function cutOut() {
+            var data = new FormData(); data.append('cutout', value);
+            box.setAttribute('aria-busy', 'true');
+            post(S.media, data).then(function (answer) {
+                box.removeAttribute('aria-busy');
+                if (!answer.picture) { say(answer.error, 'error'); return; }
+                pictures[answer.picture.name] = answer.picture; pick(answer.picture.name);
+                say('The white background is gone: this picture now lets the background colour through.', 'ok');
+            });
+        }
         function choose() { library(function (picture) { pick(picture.name); }); }
         box.addEventListener('dragover', function (e) { e.preventDefault(); box.classList.add('is-over'); });
         box.addEventListener('dragleave', function () { box.classList.remove('is-over'); });
@@ -235,30 +314,67 @@
     }
 
     /* ---------------- design controls ---------------- */
-    function design(element, designs, path, picture) {
-        var box = el('div', { 'class': 'ed-design', 'data-probe': element.key });
-        var values = function () { return designs[element.key] || {}; };
-        function put(control, value) {
-            var mine = designs[element.key] = values();
-            if (control.dev) {
-                var each = mine[control.name] || {};
-                if (value === '' || value === null) delete each[device]; else each[device] = value;
-                if (Object.keys(each).length) mine[control.name] = each; else delete mine[control.name];
-            } else if (value === '' || value === null || value === false) delete mine[control.name];
-            else mine[control.name] = value;
-            if (!Object.keys(mine).length) delete designs[element.key];
-            changed(path + element.key + '.' + control.name + (control.dev ? '.' + device : ''));
-            showErrors();
-        }
-        var group = '';
+    function setDesign(designs, key, control, value) {
+        var mine = designs[key] = designs[key] || {};
+        if (control.dev) {
+            var each = mine[control.name] || {};
+            if (value === '' || value === null) delete each[device]; else each[device] = value;
+            if (Object.keys(each).length) mine[control.name] = each; else delete mine[control.name];
+        } else if (value === '' || value === null || value === false) delete mine[control.name];
+        else mine[control.name] = value;
+        if (!Object.keys(mine).length) delete designs[key];
+    }
+    /* The controls of an element, in panels: Text style, Size, Spacing, Border … */
+    function designPanels(element, at, pictureName) {
+        var groups = [], box = el('div', { 'data-probe': element.key });
         E.style[element.style].forEach(function (control) {
-            if (control.group && control.group !== group) { group = control.group; box.appendChild(el('h4', { text: group })); }
-            var value = values()[control.name];
-            if (control.dev) value = (value || {})[device];
-            box.appendChild(designControl(control, value, function (v) { put(control, v); },
-                path + element.key + '.' + control.name + (control.dev ? '.' + device : ''), picture));
+            var last = groups[groups.length - 1];
+            if (!last || last.name !== control.group) groups.push(last = { name: control.group, controls: [] });
+            last.controls.push(control);
+        });
+        groups.forEach(function (group) {
+            var used = function () { var mine = at.designs[element.key] || {}; return group.controls.some(function (c) { return mine[c.name] !== undefined; }); };
+            box.appendChild(panel(group.name, function (body) {
+                var square = null;
+                group.controls.forEach(function (control) {
+                    var path = at.path + element.key + '.' + control.name + (control.dev ? '.' + device : '');
+                    var value = (at.designs[element.key] || {})[control.name];
+                    if (control.dev) value = (value || {})[device];
+                    var row = designControl(control, value, function (v) { setDesign(at.designs, element.key, control, v); changed(path); showErrors(); }, path, pictureName);
+                    if (control.sides) {
+                        if (!square || square.dataset.sides !== control.sides) {
+                            square = el('div', { 'class': 'ed-sides', 'data-sides': control.sides, role: 'group', 'aria-label': control.sides }, [el('span', {}, [control.sides, deviceMark()])]);
+                            body.appendChild(square);
+                        }
+                        row.querySelector('label').textContent = capital(control.label.split(': ').pop());
+                        square.appendChild(row);
+                    } else body.appendChild(row);
+                    if (at.item && !at.spec.free && doc[at.list].length > 1) row.appendChild(toAll(at, control));
+                });
+            }, used));
         });
         return box;
+    }
+    function deviceMark() { return el('span', { 'class': 'ed-device', title: 'For ' + DEVICES[device][0].toLowerCase() + ' only' }, [fa(DEVICES[device][1])]); }
+    /* The only way one item's design reaches another: copy it there, on request. Every item keeps a design of its own. */
+    function toAll(at, control) {
+        return iconButton('fa-clone', 'Copy this value to all ' + at.spec.label.toLowerCase(), function () {
+            copyToAll(at, function (mine, theirs) {
+                if (mine[control.name] === undefined) delete theirs[control.name]; else theirs[control.name] = copy(mine[control.name]);
+            }, '“' + control.label + '”');
+        }, 'ed-all');
+    }
+    function copyToAll(at, take, what) {
+        var key = at.element.key;
+        record();
+        doc[at.list].forEach(function (item) {
+            if (item === at.item) return;
+            var theirs = item.design[key] || {};
+            take(at.item.design[key] || {}, theirs);
+            if (Object.keys(theirs).length) item.design[key] = theirs; else delete item.design[key];
+        });
+        changed(); record();
+        say(what + ' copied to all ' + doc[at.list].length + ' ' + at.spec.label.toLowerCase() + '. Each can still be changed on its own.', 'ok', undoButton());
     }
     function designControl(control, value, set, path, picture) {
         var id = newId(), input, holder;
@@ -266,6 +382,7 @@
         var row = el('div', { 'class': 'ed-control ed-control--' + control.type, 'data-path': path, 'data-control': control.name });
         function mark(v) { row.classList.toggle('is-set', v !== '' && v !== null && v !== undefined && v !== false); }
         function send(v) { mark(v); set(v); }
+        if (control.type === 'image') return imageField({ label: control.label, type: 'image' }, value, path, set);
         if (control.type === 'bool') {
             input = el('input', { type: 'checkbox', id: id, checked: !!value, on: { change: function () { send(input.checked); } } });
             row.appendChild(input); row.appendChild(label);
@@ -315,178 +432,322 @@
         return el('span', { 'class': 'ed-focus-box' }, [box, iconButton('fa-rotate-left', 'Back to the original', function () { value = null; show(); set(''); }, 'ed-reset')]);
     }
 
-    /* ---------------- the form ---------------- */
-    function elementPanel(element) {
-        var path = 'element.' + element.key;
-        return panel(path, element.label, { text: 'fa-font', picture: 'fa-image', button: 'fa-hand-pointer', columns: 'fa-table-columns', card: 'fa-square', overlay: 'fa-fill-drip' }[element.style], function (body) {
-            element.fields.forEach(function (f) { var node = field(f, doc.content, 'content.' + f.id); if (node) body.appendChild(node); });
-            if (element.help) body.appendChild(el('p', { 'class': 'ed-help', text: element.help }));
-            if (!element.style) return;
-            var controls = design(element, doc.design, 'design.', function () { var f = element.fields.filter(function (x) { return x.type === 'image'; })[0]; return f && doc.content[f.id]; });
-            if (element.fields.length) {
-                body.appendChild(el('details', { 'class': 'ed-more', open: open[path + '.look'], on: { toggle: function (e) { open[path + '.look'] = e.target.open; } } }, [el('summary', { text: 'Design' }), controls]));
-            } else body.appendChild(controls);
+    /* ---------------- right: the settings of the selected element ---------------- */
+    function panel(name, fill, used) {
+        var id = newId(), body = el('div', { 'class': 'ed-panel-body', id: id }), is = !closed[name], filled = false;
+        var head = el('button', { type: 'button', 'class': 'ed-panel-head', 'aria-expanded': is + '', 'aria-controls': id }, [el('span', { text: name }), used && used() ? el('em', { title: 'Has a design of its own', text: '●' }) : null, fa('fa-chevron-down')]);
+        var box = el('section', { 'class': 'ed-panel' + (is ? ' is-open' : '') }, [head, body]);
+        function show() { if (!filled) { filled = true; fill(body); } }
+        if (is) show(); else body.hidden = true;
+        head.addEventListener('click', function () {
+            is = !is;
+            if (is) delete closed[name]; else closed[name] = true;
+            box.classList.toggle('is-open', is); head.setAttribute('aria-expanded', is); body.hidden = !is;
+            if (is) { show(); showErrors(); probe(); }
         });
+        return box;
     }
-    function draw() {
-        var top = panels.scrollTop, items = E.items;
+    var NAMES = /admin_title|anchor/;
+    function draw() { drawTree(); drawPanels(); marks(); }
+    function drawPanels() {
+        var at = place(), top = panels.dataset.of === JSON.stringify(sel) ? panels.scrollTop : 0;
+        panels.dataset.of = JSON.stringify(sel);
         panels.textContent = '';
-        E.elements.forEach(function (e) { panels.appendChild(elementPanel(e)); });
-        if (items) panels.appendChild(panel('items', items.label, 'fa-list', drawItems));
-        if (E.settings.length) panels.appendChild(panel('settings', 'Display options', 'fa-toggle-on', function (body) {
-            E.settings.forEach(function (f) { body.appendChild(field(f, doc.content, 'content.' + f.id)); });
-        }));
-        if (E.designs.length) panels.appendChild(panel('designs', 'Design of all ' + items.label.toLowerCase(), 'fa-palette', function (body) {
-            body.appendChild(el('p', { 'class': 'ed-help', text: 'For all of them together. Open one ' + items.singular + ' to give it a design of its own.' }));
-            E.designs.forEach(function (e) {
-                body.appendChild(panel('design.' + e.key, e.label.replace(/^All .*?: /, '').replace(/^./, function (c) { return c.toUpperCase(); }), '', function (inner) { inner.appendChild(design(e, doc.design, 'design.')); }));
+        if (!at) return;
+        var element = at.element, isSection = element === SECTION, shared = by(E.shared, element.key);
+        panels.appendChild(el('div', { 'class': 'ed-what' }, [
+            el('div', {}, [el('small', { text: isSection || E.kind === 'global' ? 'Homepage' : E.title + (at.item ? ' › ' + itemName(at.spec, at.item, at.list) : shared ? ' › All ' + E.collections.items.label.toLowerCase() : '') }),
+                el('h2', {}, [fa(ICON[element.style]), el('span', { text: isSection ? 'Section settings' : element.label })])]), tools(at)]));
+        if (E.intro.text && (isSection || E.kind === 'global')) panels.appendChild(el('p', { 'class': 'ed-intro' }, [E.intro.text + ' ', E.intro.link ? el('a', { href: E.intro.url, text: E.intro.link }) : null]));
+        if (shared) panels.appendChild(el('p', { 'class': 'ed-intro', text: 'The website fills this section by itself, so these ' + E.collections.items.label.toLowerCase() + ' have one design together. To design each on its own, use “Edit one by one” on the left.' }));
+        if (element.help) panels.appendChild(el('p', { 'class': 'ed-intro', text: element.help }));
+        function put(body, fields, values, path) {
+            fields.forEach(function (f) { var node = field(f, values, path + f.id, drawTreeSoon); if (node) body.appendChild(node); });
+        }
+        if (isSection) {
+            panels.appendChild(panel('Background and text', function (body) { put(body, E.section.filter(function (f) { return !NAMES.test(f.id); }), doc.content, 'content.'); }));
+            if (E.settings.length) panels.appendChild(panel('Display options', function (body) { put(body, E.settings, doc.content, 'content.'); }));
+            if (E.grid) {
+                var grid = designPanels(E.grid, at);
+                panels.appendChild(grid);
+            }
+        } else if (element.fields.length) panels.appendChild(panel('Content', function (body) {
+            element.fields.forEach(function (f) {
+                if (f.id === 'row:is_active') return;   // the eye
+                var node = field(f, at.values, at.content + f.id, f.id === 'row:type' ? function () { draw(); } : drawTreeSoon);
+                if (node) body.appendChild(node);
             });
         }));
-        if (E.section.length) panels.appendChild(panel('section', 'Section: background, size, spacing', 'fa-vector-square', function (body) {
-            E.section.forEach(function (f) { body.appendChild(field(f, doc.content, 'content.' + f.id)); });
-            body.appendChild(design({ key: 'section', style: 'section' }, doc.design, 'design.'));
+        panels.appendChild(designPanels(element, at, function () {
+            var f = element.fields.filter(function (x) { return x.type === 'image'; })[0];
+            return (f && at.values[f.id]) || (at.item && at.item.origin && at.item.origin.image);
         }));
-        if (E.advanced.length) panels.appendChild(panel('advanced', 'Advanced', 'fa-code', function (body) {
-            E.advanced.forEach(function (f) { var node = field(f, doc.content, 'content.' + f.id); if (node) body.appendChild(node); });
-            if (!E.canCss) body.appendChild(el('p', { 'class': 'ed-help', text: 'CSS can be changed by people with permission for Custom CSS.' }));
+        if (isSection && E.advanced.length) panels.appendChild(panel('Name and advanced', function (body) {
+            put(body, E.section.filter(function (f) { return NAMES.test(f.id); }), doc.content, 'content.');
+            put(body, E.advanced, doc.content, 'content.');
+            if (!S.canCss) body.appendChild(el('p', { 'class': 'ed-help', text: 'CSS can be changed by people with permission for Custom CSS.' }));
         }));
+        var foot = el('div', { 'class': 'ed-foot' });
+        if (at.item && !at.spec.free && doc[at.list].length > 1) foot.appendChild(el('button', { type: 'button', 'class': 'btn btn-outline btn-sm', id: 'edToAll',
+            'data-confirm': 'Copy the whole design of this element to all ' + at.spec.label.toLowerCase() + '? It replaces the design of the same element there. Texts and pictures stay as they are.', on: { click: function () {
+                copyToAll(at, function (mine, theirs) { Object.keys(theirs).forEach(function (k) { delete theirs[k]; }); Object.assign(theirs, copy(mine)); }, 'The design of “' + element.label + '”');
+            } } }, [fa('fa-clone'), ' Apply design to all ' + at.spec.label.toLowerCase()]));
+        foot.appendChild(el('button', { type: 'button', 'class': 'btn btn-outline btn-sm', id: 'edReset', on: { click: function () {
+            record(); delete at.designs[element.key]; if (isSection) delete doc.design.grid;
+            changed(); record(); draw();
+            say('Original design of “' + (isSection ? E.title : element.label) + '” is back.', 'ok', undoButton());
+        } } }, [fa('fa-rotate-left'), ' Reset this design']));
+        if (isSection && E.kind.indexOf('custom_') === 0) {
+            foot.appendChild(el('button', { type: 'button', 'class': 'btn btn-outline btn-sm', on: { click: function () { leave(function () { var f = byId('editorCsrf'); f.method = 'post'; f.action = E.urls.duplicate; f.submit(); }); } } }, [fa('fa-regular fa-copy'), ' Duplicate section']));
+            foot.appendChild(el('a', { 'class': 'btn btn-outline btn-sm', href: E.urls['delete'] }, [fa('fa-regular fa-trash-can'), ' Delete section']));
+        }
+        panels.appendChild(foot);
         panels.scrollTop = top;
         showErrors(); probe();
     }
+    /* Move, duplicate, hide and delete the selected element. */
+    function tools(at) {
+        var box = el('div', { 'class': 'ed-tools' }), key = at.element.key, isCard = at.item && key === main(at.spec, at.item);
+        if (at.element === SECTION || E.kind === 'global' || by(E.shared, key)) return box;
+        var order = orderOf(sel);
+        if (order) {
+            var n = order.keys.indexOf(order.key);
+            box.appendChild(iconButton('fa-arrow-up', 'Move up', function () { move(sel, -1); }, 'ed-up')); box.appendChild(iconButton('fa-arrow-down', 'Move down', function () { move(sel, 1); }, 'ed-down'));
+            box.children[0].disabled = n === 0; box.children[1].disabled = n === order.keys.length - 1;
+        }
+        if (isCard && canCopy(at)) box.appendChild(iconButton('fa-regular fa-copy', 'Duplicate', function () { duplicate(at); }));
+        box.appendChild(eye(sel));
+        if (isCard && canDelete(at)) box.appendChild(iconButton('fa-regular fa-trash-can', 'Delete', function () { remove(at); }, 'danger'));
+        return box;
+    }
+    function canCopy(at) { return at.item.key.indexOf('shape-') !== 0 && ['products', 'reviews', 'categories'].indexOf(at.spec.source) < 0 && doc[at.list].length < at.spec.limit; }
+    function canDelete(at) { return at.item.key.indexOf('shape-') !== 0; }
+    function duplicate(at) {
+        var twin = copy(at.item); twin.key = newKey(); delete twin.origin;
+        record(); doc[at.list].splice(doc[at.list].indexOf(at.item) + 1, 0, twin); changed(); record();
+        select({ key: sel.key, item: twin.key }, true);
+    }
+    function remove(at) {
+        var title = itemName(at.spec, at.item, at.list);
+        record(); doc[at.list].splice(doc[at.list].indexOf(at.item), 1); changed(); record();
+        select({ key: 'section', item: null });
+        say('“' + title + '” deleted.', '', undoButton());
+    }
+    /* Shown / hidden: an item as a whole, or one element on every screen. */
+    function isOff(at) { var p = place(at), card = p.item && p.element.key === main(p.spec, p.item); return card && 'row:is_active' in p.item.values ? !p.item.values['row:is_active'] : hidden(p.designs[p.element.key]); }
+    function eye(at) {
+        var off = isOff(at);
+        return iconButton(off ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye', off ? 'Hidden: click to show' : 'Shown: click to hide', function (e) {
+            e.stopPropagation();
+            var p = place(at);
+            record();
+            if (p.item && p.element.key === main(p.spec, p.item) && 'row:is_active' in p.item.values) p.item.values['row:is_active'] = off;
+            else SCREENS.forEach(function (d) { setDesign(p.designs, p.element.key, { name: 'hide_' + d }, !off); });
+            changed(); record(); draw();
+        }, off ? 'ed-eye is-off' : 'ed-eye');
+    }
+    /* The list an element can be moved in: {keys, key, set}. */
+    function orderOf(at) {
+        var p = place(at);
+        if (!p) return null;
+        if (p.item && p.element.key === main(p.spec, p.item)) return doc[p.list].length < 2 ? null : { keys: doc[p.list].map(function (i) { return i.key; }), key: p.item.key, set: function (keys) {
+            doc[p.list].sort(function (a, b) { return keys.indexOf(a.key) - keys.indexOf(b.key); }); } };
+        var normal = p.item ? (p.spec.free ? [] : p.spec.order) : E.order;
+        if (normal.indexOf(p.element.key) < 0) return null;
+        var design = p.item ? p.item.design : doc.design;
+        return { keys: (design.order || normal).slice(), key: p.element.key, set: function (keys) { if (keys.join() === normal.join()) delete design.order; else design.order = keys; } };
+    }
+    function move(at, by) {
+        var order = orderOf(at);
+        if (!order) return;
+        var from = order.keys.indexOf(order.key), to = from + by;
+        if (to < 0 || to >= order.keys.length) return;
+        order.keys.splice(to, 0, order.keys.splice(from, 1)[0]);
+        record(); order.set(order.keys); changed(); record(); draw();
+    }
 
-    /* ---------------- items: cards, products, questions … ---------------- */
-    function itemTitle(item) {
+    /* ---------------- left: sections and elements ---------------- */
+    var treeTimer;
+    function drawTreeSoon() { clearTimeout(treeTimer); treeTimer = setTimeout(drawTree, 120); }
+    function node(at, label, icon, more) {
+        more = more || {};
+        var id = JSON.stringify(at), chosen = JSON.stringify(sel) === id, kids = more.kids, path = E.id + id;
+        if (kids && open[path] === undefined && at.item && at.item === sel.item) open[path] = true;
+        var is = kids && open[path], order = orderOf(at);
+        var name = el('button', { type: 'button', 'class': 'ed-name', 'aria-current': chosen ? 'true' : null, on: { click: function () { if (kids) open[path] = !(chosen && open[path]); select(at); } } },
+            [more.image ? el('img', { src: more.image, alt: '' }) : fa(icon), el('span', {}, [label, more.note ? el('small', { text: more.note }) : null])]);
+        var row = el('div', { 'class': 'ed-row' + (chosen ? ' is-chosen' : '') + (more.eye !== false && isOff(at) ? ' is-off' : ''), 'data-node': id, 'data-key': order ? order.key : null }, [
+            order ? el('button', { type: 'button', 'class': 'ed-handle', title: 'Drag to move (or arrow keys)', 'aria-label': 'Move ' + label, on: { keydown: function (e) {
+                var by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (by) { e.preventDefault(); move(at, by); } } } }, [fa('fa-grip-vertical')]) : el('span', { 'class': 'ed-handle' }),
+            name, more.eye === false ? null : eye(at),
+            kids ? el('button', { type: 'button', 'class': 'icon-btn ed-fold', 'aria-expanded': !!is + '', 'aria-label': 'Elements of ' + label, on: { click: function () { open[path] = !is; drawTree(); } } }, [fa('fa-chevron-down')]) : null]);
+        var li = el('li', { 'data-move': order ? order.key : null }, [row]);
+        if (is) li.appendChild(kids());
+        return li;
+    }
+    function list(css, rows, at) { var ol = el('ol', { 'class': css }, rows); if (at) sortable(ol, at); return ol; }
+    function elementNodes() {
+        var root = rootNode();
+        return inOrder(E.elements.filter(function (e) { return !e.parent; }), doc.design.order || E.order).map(function (e) {
+            var singles = !root ? [] : E.elements.filter(function (x) { return x.parent === e.key && (doc.design[x.key] || nodesOf(root, x.selector).length); });
+            var note = e.fields[0] && (e.fields[0].type === 'text' || e.fields[0].type === 'textarea') ? String(doc.content[e.fields[0].id] || '').slice(0, 60) : '';
+            return node({ key: e.key, item: null }, e.label, ICON[e.style], { note: note, eye: e.style === 'overlay' || e.style === 'columns' || e.style === 'row' || E.kind === 'global' ? false : true,
+                kids: singles.length < 2 ? null : function () { return list('ed-kids', singles.map(function (x) { return node({ key: x.key, item: null }, x.label, ICON[x.style], { note: nodesOf(root, x.selector)[0] ? nodesOf(root, x.selector)[0].textContent.trim().slice(0, 50) : '' }); })); } });
+        });
+    }
+    function itemNodes(name) {
+        var spec = E.collections[name];
+        return doc[name].map(function (item) {
+            var first = main(spec, item), parts = elementsOf(spec, item).filter(function (e) { return e.key !== first; });
+            return node({ key: first, item: item.key }, itemName(spec, item, name), spec.free ? ICON[by(spec.elements, first).style] : 'fa-square', { note: itemTitle(spec, item), image: itemPicture(item),
+                kids: spec.free && item.values['row:type'] === 'line' ? null : function () {
+                    return list('ed-kids', parts.map(function (e) { return node({ key: e.key, item: item.key }, e.label, ICON[e.style]); }), { key: first, item: item.key });
+                } });
+        });
+    }
+    function group(title, rows, foot) { return el('li', { 'class': 'ed-group' }, [el('h3', { text: title }), rows, foot]); }
+    function drawTree() {
+        clearTimeout(treeTimer);
+        var focus = document.activeElement && tree.contains(document.activeElement) && document.activeElement, was = focus && focus.closest('[data-node], [data-section-row]');
+        was = was && [was.dataset.node ? '[data-node=' + JSON.stringify(was.dataset.node) + ']' : '[data-section-row="' + was.dataset.sectionRow + '"]', '.' + (focus.classList[0] === 'icon-btn' ? focus.classList[1] : focus.classList[0])];
+        var top = tree.scrollTop;
+        tree.textContent = '';
+        tree.appendChild(sectionRow({ id: null, title: 'Homepage design', icon: 'fa-palette', url: S.design, draft: E.designDraft, shown: true }));
+        var all = el('ol', { 'class': 'ed-sections' }, E.sections.map(sectionRow));
+        tree.appendChild(all); sortable(all, null);
+        tree.appendChild(el('a', { 'class': 'btn btn-outline btn-sm ed-add-section', href: S.add }, [fa('fa-plus'), ' Add section']));
+        tree.scrollTop = top;
+        showErrors();
+        if (was) { var again = tree.querySelector(was[0]); again = again && (again.querySelector(was[1]) || again.querySelector('.ed-name')); if (again) again.focus({ preventScroll: true }); }
+    }
+    function sectionRow(s) {
+        var mine = s.id === E.id;
+        var row = el('div', { 'class': 'ed-row ed-section-row' + (s.shown ? '' : ' is-off') + (mine ? ' is-open' : ''), 'data-section-row': s.id || 'design' }, [
+            s.id ? el('button', { type: 'button', 'class': 'ed-handle', title: 'Drag to move the section (or arrow keys). Works at once.', 'aria-label': 'Move ' + s.title, on: { keydown: function (e) {
+                var by = { ArrowUp: -1, ArrowDown: 1 }[e.key], n = E.sections.indexOf(s) + by;
+                if (!by || n < 0 || n >= E.sections.length) return;
+                e.preventDefault();
+                var ids = E.sections.map(function (x) { return x.id; }); ids.splice(n, 0, ids.splice(n - by, 1)[0]); sortSections(ids);
+            } } }, [fa('fa-grip-vertical')]) : el('span', { 'class': 'ed-handle' }),
+            el('button', { type: 'button', 'class': 'ed-name', 'aria-expanded': mine + '', on: { click: function () { if (mine) select({ key: E.kind === 'global' ? E.elements[0].key : 'section', item: null }); else go(s.url); } } }, [fa(s.icon), el('span', { text: s.title })]),
+            s.draft || (mine && dirty) ? el('span', { 'class': 'ed-dot-draft', title: 'Has a draft that is not published' }) : null,
+            s.id && !(mine && E.state['new']) ? iconButton(s.shown ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash', (s.shown ? 'Shown on the homepage: click to hide' : 'Hidden: click to show') + ' (at once)', function () { toggle(s); }, 'ed-eye' + (s.shown ? '' : ' is-off')) : null]);
+        var li = el('li', { 'data-move': s.id }, [row]);
+        if (!mine) return li;
+        var inside = el('ol', { 'class': 'ed-open' });
+        if (E.kind !== 'global') inside.appendChild(node({ key: 'section', item: null }, 'Section settings', 'fa-sliders', { eye: false }));
+        var own = elementNodes();
+        if (own.length) inside.appendChild(el('li', {}, [list('ed-elements', own, { key: (doc.design.order || E.order)[0], item: null })]));
+        Object.keys(E.collections).forEach(function (name) {
+            var spec = E.collections[name], rows = itemNodes(name), auto = name === 'items' && !rows.length && E.shared.length;
+            var add = el('div', { 'class': 'ed-add' }, [adder(name, spec)]);
+            if (auto && autoNodes().length) {
+                rows = E.shared.map(function (e) { return node({ key: e.key, item: null }, e.label, ICON[e.style]); });
+                add.insertBefore(el('button', { type: 'button', 'class': 'btn btn-outline btn-sm', id: 'edOneByOne', text: 'Edit one by one', title: 'Turns the ' + spec.label.toLowerCase() + ' shown now into your own list, each with its own design', on: { click: oneByOne } }), add.firstChild);
+            }
+            inside.appendChild(group((auto && rows.length ? 'All ' + spec.label.toLowerCase() + ' (filled automatically)' : spec.label), list('ed-items', rows, doc[name][0] ? { key: main(spec, doc[name][0]), item: doc[name][0].key } : null), add));
+        });
+        li.appendChild(inside);
+        return li;
+    }
+    function adder(name, spec) {
+        if (doc[name].length >= spec.limit) return el('small', { text: 'At most ' + spec.limit + '.' });
+        if (!spec.free) return el('button', { type: 'button', 'class': 'btn btn-outline btn-sm', on: { click: function () { add(name, spec); } } }, [fa('fa-plus'), ' Add ' + spec.singular]);
+        var menu = options(el('select', { 'class': 'input', 'aria-label': 'Add an element', on: { change: function () { insert(name, { 'row:type': menu.value }); } } }), [['', '+ Add element…']].concat(spec.elements[0].fields[0].choices), '');
+        return menu;
+    }
+    function add(name, spec) {
+        var type = { products: 'product', reviews: 'review' }[spec.source];
+        if (type) picker(type, function (row) { (type === 'product' ? products : reviews)[row.id] = row; var v = {}; v['row:' + type] = row.id; insert(name, v); });
+        else if (spec.source === 'gallery') library(function (picture) { insert(name, { 'row:image': picture.name }); }, true);
+        else insert(name, {});
+    }
+    function insert(name, values) {
+        var item = copy(E.blank[name]), spec = E.collections[name];
+        item.key = newKey();
+        Object.assign(item.values, values);
+        if (spec.free && values['row:type'] === 'heading') item.values['row:title'] = 'New heading';
+        if (spec.free && values['row:type'] === 'text') item.values['row:text'] = 'New text';
+        if (spec.free && values['row:type'] === 'button') { item.values['row:button_text'] = 'New button'; item.values['row:url'] = '/shop/'; }
+        record(); doc[name].push(item); changed(); record();
+        select({ key: main(spec, item), item: item.key }, true);
+    }
+    /* What the website chose by itself becomes the owner's own list; the design they had together goes to each of them. */
+    function autoNodes() { var root = rootNode(); return root && E.collections.items ? Array.prototype.slice.call(root.querySelectorAll('[data-auto]')).concat(E.collections.items.source === 'products' ? Array.prototype.slice.call(root.querySelectorAll('[data-product]')) : []) : []; }
+    function oneByOne() {
+        var spec = E.collections.items, field = { products: 'row:product', reviews: 'row:review', categories: 'row:category' }[spec.source], seen = {};
+        record();
+        autoNodes().forEach(function (n) {
+            var id = +(n.dataset.auto || n.dataset.product);
+            if (!id || seen[id] || doc.items.length >= spec.limit) return;
+            seen[id] = true;
+            var item = copy(E.blank.items), picture = n.querySelector('img'), title = n.dataset.name || (n.querySelector('h1, h2, h3, h4, .hs-title') || n).textContent.trim().slice(0, 60);
+            item.key = newKey(); item.values[field] = id;
+            if (spec.source === 'products') products[id] = products[id] || { id: id, name: title, image: picture ? picture.currentSrc || picture.src : '', visible: true, category: '' };
+            if (spec.source === 'reviews') reviews[id] = reviews[id] || { id: id, name: title, visible: true, category: '' };
+            E.shared.forEach(function (e) { if (doc.design[e.key]) item.design[e.key.slice(6)] = copy(doc.design[e.key]); });
+            doc.items.push(item);
+        });
+        if (!doc.items.length) return;
+        E.shared.forEach(function (e) { delete doc.design[e.key]; });
+        changed(); record();
+        select({ key: spec.elements[0].key, item: doc.items[0].key });
+        say('These ' + spec.label.toLowerCase() + ' are now your own list: the website no longer adds new ones by itself. Delete them all to go back.', '', undoButton());
+    }
+    function itemTitle(spec, item) {
         var v = item.values, found = products[v['row:product']] || reviews[v['row:review']];
         if (found) return found.name;
-        var category = v['row:category'] && E.categories.filter(function (c) { return c[0] === v['row:category']; })[0];
-        var type = v['row:type'] && E.items.fields[0].choices.filter(function (c) { return c[0] === v['row:type']; })[0];
-        var own = v['row:title'] || v['row:question'] || v['row:caption'] || v['row:alt_text'] || (item.origin && item.origin.title) || (category && category[1]) || (v['row:text'] || '').slice(0, 40) || v['row:button_text'];
-        return (type ? type[1] + (own ? ': ' : '') : '') + (own || (type ? '' : 'New ' + E.items.singular));
+        var category = v['row:category'] && S.categories.filter(function (c) { return c[0] === v['row:category']; })[0];
+        return v['row:title'] || v['row:question'] || v['row:caption'] || v['row:alt_text'] || (item.origin && item.origin.title) || (category && category[1]) || (v['row:text'] || '').slice(0, 60) || v['row:button_text'] || '';
     }
     function itemPicture(item) {
         var found = products[item.values['row:product']], name = item.values['row:image'] || (item.origin && item.origin.image);
         return name && pictures[name] ? pictures[name].thumb : found ? found.image : '';
     }
-    function drawItems(body) {
-        var spec = E.items, list = el('ol', { 'class': 'ed-items' });
-        if (spec.help) body.appendChild(el('p', { 'class': 'ed-help', text: spec.help }));
-        body.appendChild(el('div', { 'data-path': 'items' }));
-        function redraw(focusKey) {
-            list.textContent = '';
-            doc.items.forEach(function (item, n) { list.appendChild(itemRow(item, n, redraw)); });
-            if (!doc.items.length) list.appendChild(el('li', { 'class': 'hm-empty', text: 'Nothing here yet.' }));
-            add.disabled = doc.items.length >= spec.limit;
-            showErrors(); probe();
-            if (focusKey) { var row = list.querySelector('[data-key="' + focusKey + '"] .ed-item-name'); if (row) row.focus(); }
-        }
-        function insert(values) {
-            var item = copy(E.blank);
-            item.key = newKey();
-            Object.assign(item.values, values || {});
-            doc.items.push(item);
-            if (!values) { open['items.' + item.key] = true; }
-            changed('items'); redraw(item.key);
-        }
-        var add = el('button', { type: 'button', 'class': 'btn btn-outline', on: { click: function () {
-            if (spec.source === 'products' || spec.source === 'reviews') {
-                var type = spec.source === 'products' ? 'product' : 'review', known = type === 'product' ? products : reviews;
-                picker(type, function (row) { known[row.id] = row; var v = {}; v['row:' + type] = row.id; insert(v); });
-            } else if (spec.source === 'gallery') library(function (picture) { insert({ 'row:image': picture.name }); }, true);
-            else insert();
-        } } }, [fa('fa-plus'), ' Add ' + spec.singular]);
-        body.appendChild(list); body.appendChild(add);
-        redraw();
-        sortable(list, redraw);
-    }
-    function itemRow(item, n, redraw) {
-        var path = 'items.' + item.key, spec = E.items, fixed = item.key.indexOf('shape-') === 0;
-        var row = el('li', { 'class': 'ed-item', 'data-key': item.key, 'data-panel': path }), body = el('div', { 'class': 'ed-item-body', id: newId() });
-        var toggles = 'row:is_active' in item.values, name, picture;
-        function move(by) { return function () {
-            var to = n + by;
-            if (to < 0 || to >= doc.items.length) return;
-            doc.items.splice(to, 0, doc.items.splice(n, 1)[0]);
-            changed('items'); redraw(item.key);
-        }; }
-        function head() {
-            picture = itemPicture(item);
-            name.querySelector('span').textContent = itemTitle(item);
-            var old = name.querySelector('img, .ed-no-image');
-            if (old) old.remove();
-            name.insertBefore(picture ? el('img', { src: picture, alt: '' }) : el('span', { 'class': 'ed-no-image' }), name.firstChild);
-            row.classList.toggle('is-off', toggles && !item.values['row:is_active']);
-        }
-        name = el('button', { type: 'button', 'class': 'ed-item-name', 'aria-expanded': !!open[path] + '', 'aria-controls': body.id }, [el('span')]);
-        var eye = toggles ? iconButton(item.values['row:is_active'] ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash', item.values['row:is_active'] ? 'Shown: click to hide' : 'Hidden: click to show', function () {
-            item.values['row:is_active'] = !item.values['row:is_active']; changed('items'); redraw(item.key);
-        }) : null;
-        row.appendChild(el('div', { 'class': 'ed-item-head' }, [
-            el('span', { 'class': 'hm-handle', title: 'Drag to reorder', 'aria-hidden': 'true' }, [fa('fa-grip-vertical')]), name,
-            iconButton('fa-arrow-up', 'Move up', move(-1), 'ed-move'), iconButton('fa-arrow-down', 'Move down', move(1), 'ed-move'), eye,
-            fixed || spec.source === 'products' || spec.source === 'reviews' || spec.source === 'categories' ? null : iconButton('fa-regular fa-copy', 'Duplicate', function () {
-                if (doc.items.length >= spec.limit) return;
-                var twin = copy(item); twin.key = newKey(); delete twin.origin;
-                doc.items.splice(n + 1, 0, twin); changed('items'); redraw(twin.key);
-            }),
-            fixed ? null : iconButton('fa-regular fa-trash-can', 'Delete', function () {
-                doc.items.splice(n, 1); changed('items'); redraw();
-                say('“' + itemTitle(item) + '” removed.', '', el('button', { type: 'button', 'class': 'btn btn-outline btn-sm', text: 'Undo', on: { click: function () {
-                    doc.items.splice(Math.min(n, doc.items.length), 0, item); changed('items'); draw(); say('');
-                } } }));
-            }, 'danger')]));
-        row.appendChild(body);
-        head();
-        function fill() {
-            body.textContent = '';
-            spec.fields.forEach(function (f) {
-                if (f.id === 'row:is_active') return;
-                var node = field(f, item.values, path + '.' + f.id, head);
-                if (node) body.appendChild(node);
-            });
-            var look = el('details', { 'class': 'ed-more', open: open[path + '.look'], on: { toggle: function (e) { open[path + '.look'] = e.target.open; } } }, [el('summary', { text: 'Design of this ' + spec.singular + ' only' })]);
-            spec.elements.forEach(function (e) {
-                look.appendChild(panel(path + '.design.' + e.key, e.label, '', function (inner) {
-                    inner.appendChild(design(e, item.design, path + '.design.', function () { return item.values['row:image'] || (item.origin && item.origin.image); }));
-                }));
-            });
-            body.appendChild(look);
-        }
-        body.hidden = !open[path];
-        if (open[path]) fill();
-        name.addEventListener('click', function () {
-            open[path] = !open[path];
-            name.setAttribute('aria-expanded', open[path]);
-            body.hidden = !open[path];
-            if (open[path]) { fill(); showErrors(); probe(); pointAt(path); }
-        });
-        return row;
-    }
-    function sortable(list, redraw) {
+    /* Drag a row by its handle. `at` = any element of this list; null = the sections themselves. */
+    function sortable(list, at) {
         list.addEventListener('pointerdown', function (e) {
-            var handle = e.target.closest('.hm-handle');
-            if (!handle || e.button) return;
-            e.preventDefault();
-            var row = handle.closest('.ed-item');
+            var handle = e.target.closest('button.ed-handle'), row = handle && handle.closest('li');
+            if (!row || row.parentNode !== list || e.button) return;
+            e.preventDefault(); e.stopPropagation();
+            var moved = false;
             row.classList.add('is-dragging');
-            function move(ev) {
+            function drag(ev) {
                 var over = document.elementFromPoint(ev.clientX, ev.clientY);
                 while (over && over.parentNode !== list) over = over.parentElement;
-                if (!over || over === row) return;
-                list.insertBefore(row, row.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_FOLLOWING ? over.nextSibling : over);
+                var edge = tree.getBoundingClientRect();
+                if (ev.clientY < edge.top + 30) tree.scrollTop -= 12; else if (ev.clientY > edge.bottom - 30) tree.scrollTop += 12;
+                if (!over || over === row || !over.dataset.move) return;
+                var box = over.getBoundingClientRect(), after = !!(row.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_FOLLOWING);
+                if (after ? ev.clientY < box.top + box.height / 2 : ev.clientY > box.top + box.height / 2) return;   // no flicker between rows of different height
+                moved = true;
+                list.insertBefore(row, after ? over.nextSibling : over);
             }
             function end() {
-                document.removeEventListener('pointermove', move);
-                document.removeEventListener('pointerup', end);
-                document.removeEventListener('pointercancel', end);
+                ['pointermove', 'pointerup', 'pointercancel'].forEach(function (name, n) { document.removeEventListener(name, n ? end : drag); });
                 row.classList.remove('is-dragging');
-                var order = Array.prototype.map.call(list.children, function (li) { return li.dataset.key; });
-                doc.items.sort(function (a, b) { return order.indexOf(a.key) - order.indexOf(b.key); });
-                changed('items'); redraw();
+                if (!moved) return;
+                var keys = Array.prototype.map.call(list.children, function (li) { return li.dataset.move; }).filter(Boolean);
+                if (!at) { sortSections(keys); return; }
+                var order = orderOf(JSON.parse(row.firstChild.dataset.node));
+                record(); order.set(keys); changed(); record(); draw();
             }
-            document.addEventListener('pointermove', move);
-            document.addEventListener('pointerup', end);
-            document.addEventListener('pointercancel', end);
+            document.addEventListener('pointermove', drag); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
         });
+    }
+    function sortSections(ids) {
+        var data = new FormData(); data.append('order', ids.join());
+        post(S.order, data).then(function (answer) {
+            if (!answer.ok) { say(answer.error || 'The order could not be saved. Please reload the page.', 'error'); drawTree(); return; }
+            E.sections.sort(function (a, b) { return ids.map(String).indexOf(String(a.id)) - ids.map(String).indexOf(String(b.id)); });
+            drawTree(); restart(); say('The new order is on the website now.', 'ok');
+        });
+    }
+    function toggle(s) {
+        fetch(s.toggle, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf, Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (a) {
+            s.shown = a.visible; drawTree(); restart();
+            say('“' + s.title + '” is now ' + (a.visible ? 'shown on the homepage.' : 'hidden from customers.'), 'ok');
+        }).catch(function () { say('That did not work. Please try again.', 'error'); });
     }
 
     /* ---------------- dialogs: products, reviews, pictures ---------------- */
@@ -509,7 +770,7 @@
         var box = dialog(type === 'product' ? 'Choose a product' : 'Choose an approved review', [searchBox(type === 'product' ? 'Search by name, SKU or category' : 'Search in reviews', load), list]);
         function load(q) {
             var mine = latest += 1;
-            fetch(E.urls[type === 'product' ? 'products' : 'reviews'] + '?q=' + encodeURIComponent(q || ''), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (data) {
+            fetch(S[type === 'product' ? 'products' : 'reviews'] + '?q=' + encodeURIComponent(q || ''), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (data) {
                 if (mine !== latest) return;
                 list.textContent = '';
                 data.products.forEach(function (row) {
@@ -533,7 +794,7 @@
             if (window.HDUpload && ready.size > window.HDUpload.max) throw new Error('This picture is too large (' + (ready.size / 1048576).toFixed(1) + ' MB). Please make it smaller first.');
             var data = new FormData();
             data.append('file', ready);
-            return post(E.urls.media, data);
+            return post(S.media, data);
         }).then(function (answer) {
             if (!answer.picture) throw new Error(answer.error || 'The upload failed. Please try again.');
             pictures[answer.picture.name] = answer.picture;
@@ -566,7 +827,7 @@
         }
         function load() {
             var mine = latest += 1;
-            fetch(E.urls.media + '?from=' + from + '&page=' + page + '&q=' + encodeURIComponent(q), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (data) {
+            fetch(S.media + '?from=' + from + '&page=' + page + '&q=' + encodeURIComponent(q), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (data) {
                 if (mine !== latest) return;
                 if (page === 1) grid.textContent = '';
                 data.pictures.forEach(function (picture) { grid.appendChild(tile(picture)); });
@@ -579,114 +840,154 @@
                 if (picture.id) { done(picture); return; }
                 note.textContent = 'One moment…';
                 var data = new FormData(); data.append('use', picture.name);
-                post(E.urls.media, data).then(function (answer) { if (answer.picture) { note.textContent = ''; done(answer.picture); } else note.textContent = answer.error; });
+                post(S.media, data).then(function (answer) { if (answer.picture) { note.textContent = ''; done(answer.picture); } else note.textContent = answer.error; });
             } } }, [el('img', { src: picture.thumb, alt: '', loading: 'lazy' }), el('span', { text: picture.title })])]);
             if (picture.id) card.appendChild(iconButton('fa-regular fa-trash-can', 'Delete from the library', function () {
                 if (!card.classList.contains('is-sure')) { card.classList.add('is-sure'); note.textContent = 'Click the bin again to delete “' + picture.title + '” for good.'; return; }
                 var data = new FormData(); data.append('delete', picture.id);
-                post(E.urls.media, data).then(function (answer) { card.classList.remove('is-sure'); note.textContent = answer.ok ? 'Deleted.' : answer.error; if (answer.ok) card.remove(); });
+                post(S.media, data).then(function (answer) { card.classList.remove('is-sure'); note.textContent = answer.ok ? 'Deleted.' : answer.error; if (answer.ok) card.remove(); });
             }, 'danger'));
             return card;
         }
         load();
     }
 
-    /* ---------------- preview ---------------- */
-    var stage = document.getElementById('edStage'), frame = stage.querySelector('iframe'), whole = document.getElementById('edWhole');
-    var timer, latest = 0, loaded = false, busy = document.getElementById('edBusy'), animation = '';
+    /* ---------------- middle: the homepage ---------------- */
+    var stage = byId('edStage'), frame = stage.querySelector('iframe'), busy = byId('edBusy');
+    var timer, latest = 0, loaded = false, animation = null, hovered = null, markBox = null;
     function refreshSoon() { clearTimeout(timer); timer = setTimeout(refresh, 300); }
+    function restart() { loaded = false; refresh(); }
+    /* The whole homepage once; after that only the section that is being edited. */
     function refresh() {
-        var mine = latest += 1;
+        clearTimeout(timer);
+        var mine = latest += 1, whole = !loaded || !E.id || !rootNode();
         busy.hidden = false;
-        post(E.urls.preview, { document: doc, whole: !!(whole && whole.checked) }).then(function (answer) {
+        post(E.urls.preview, { document: doc, whole: whole }).then(function (answer) {
             if (mine !== latest) return;
             busy.hidden = true;
             if (!answer.html) { say(answer.error || 'The preview could not be shown.', 'error'); return; }
             errors = answer.errors; showErrors();
-            if (!loaded) { frame.onload = ready; frame.srcdoc = answer.html; return; }
-            patch(new DOMParser().parseFromString(answer.html, 'text/html'));
+            if (!loaded || (whole && E.id)) { show(answer.html); return; }
+            var fresh = new DOMParser().parseFromString(answer.html, 'text/html'), page = frame.contentDocument;
+            var now = sections(fresh);
+            if (!E.id && now.length !== sections(page).length) { show(answer.html); return; }
+            now.forEach(function (section) {
+                var old = page.querySelector('[data-section="' + section.dataset.section + '"]');
+                if (!old || section.outerHTML === old.source) return;
+                var node = page.importNode(section, true);
+                node.source = section.outerHTML;
+                old.replaceWith(node);
+            });
+            if (!E.id) page.getElementById('homepageCss').textContent = fresh.getElementById('homepageCss').textContent;
+            after();
         });
+    }
+    function show(html) {
+        var top = loaded || frame.contentWindow ? frame.contentWindow.scrollY : 0;
+        frame.onload = function () { ready(top); };
+        frame.srcdoc = html;
     }
     function sections(d) { return Array.prototype.slice.call(d.querySelectorAll('[data-section]')); }
-    /* Only what changed is replaced, so the preview keeps its place. */
-    function patch(fresh) {
-        var page = frame.contentDocument, old = sections(page), now = sections(fresh);
-        if (old.map(function (s) { return s.dataset.section; }).join() !== now.map(function (s) { return s.dataset.section; }).join()) { loaded = false; frame.onload = ready; frame.srcdoc = fresh.documentElement.outerHTML; return; }
-        now.forEach(function (section, i) { if (section.outerHTML !== old[i].dataset.source) { var node = page.importNode(section, true); node.dataset.source = section.outerHTML; old[i].replaceWith(node); } });
-        var css = fresh.getElementById('homepageCss'), there = page.getElementById('homepageCss');
-        if (there && css) there.textContent = css.textContent;
-        after();
-    }
-    function ready() {
+    function rootNode() { return loaded && E.id ? frame.contentDocument.querySelector('[data-section="' + E.id + '"]') : null; }
+    function ready(top) {
         loaded = true;
-        var page = frame.contentDocument;
-        sections(page).forEach(function (s) { s.dataset.source = s.outerHTML; });
-        page.head.appendChild(Object.assign(page.createElement('style'), { textContent: '.ed-hover{outline:2px dashed #B8955D!important;outline-offset:2px;cursor:pointer!important}.ed-flash{outline:3px solid #B8955D!important;outline-offset:2px}' }));
-        var hovered;
-        frame.contentWindow.addEventListener('mouseover', function (e) {
-            if (hovered) hovered.classList.remove('ed-hover');
-            var hit = find(e.target);
-            hovered = hit && hit.node;
-            if (hovered) hovered.classList.add('ed-hover');
-        });
-        frame.contentWindow.addEventListener('click', function (e) { var hit = find(e.target); if (hit) select(hit); }, true);
+        var page = frame.contentDocument, view = frame.contentWindow;
+        sections(page).forEach(function (s) { s.source = s.outerHTML; });
+        page.head.appendChild(Object.assign(page.createElement('style'), { textContent:
+            '[data-section]{cursor:pointer}.ed-mark{position:absolute;z-index:99999;pointer-events:none;box-sizing:border-box;border:2px solid #B8955D}.ed-mark.is-hover{border:1px dashed #1D2B4A}' +
+            '.ed-mark span{position:absolute;left:-2px;bottom:100%;padding:3px 8px;background:#B8955D;color:#fff;font:500 12px/1.4 Poppins,sans-serif;white-space:nowrap}.ed-mark.is-hover span{background:#1D2B4A}.ed-mark.is-low span{bottom:auto;top:0}' }));
+        markBox = ['is-hover', 'is-chosen'].map(function (name) { var box = page.createElement('div'); box.className = 'ed-mark ' + name; box.hidden = true; box.appendChild(page.createElement('span')); page.documentElement.appendChild(box); return box; });
+        view.addEventListener('mouseover', function (e) { hovered = find(e.target); mark(markBox[0], hovered); });
+        page.documentElement.addEventListener('mouseleave', function () { hovered = null; mark(markBox[0], null); });
+        view.addEventListener('click', function (e) { var hit = find(e.target); if (hit) pick(hit); }, true);
+        if (view.ResizeObserver) new view.ResizeObserver(function () { marks(); }).observe(page.body);
+        view.addEventListener('transitionend', marks); view.addEventListener('animationend', marks);
+        if (top) view.scrollTo(0, top);
         after();
-        if (whole && whole.checked) { var mine = page.querySelector(E.root); if (mine) mine.scrollIntoView(); }
+        if (!top) reveal(true);
     }
+    var known = '';
     function after() {
-        fit(); probe();
-        var page = frame.contentDocument, root = page.querySelector(E.root), hidden = document.getElementById('edHidden');
-        hidden.hidden = !root || frame.contentWindow.getComputedStyle(root).display !== 'none';
-        var now = root ? root.dataset.animate || '' : '';
+        fit(); probe(); marks();
+        var root = rootNode(), now = root ? root.dataset.animate || '' : '';
         if (root && now !== animation && now && now !== 'none' && animation !== null) {   // show the chosen effect once
             root.classList.add('hs-wait'); void root.offsetHeight;
             frame.contentWindow.setTimeout(function () { root.classList.add('hs-in'); }, 60);
         }
         animation = now;
+        var shape = JSON.stringify([E.id, autoNodes().length, E.elements.filter(function (e) { return root && e.parent && nodesOf(root, e.selector).length; }).length, root ? root.querySelectorAll('[data-item]').length : 0]);
+        if (shape !== known) { known = shape; drawTree(); }   // single paragraphs and automatic cards are read from the page
     }
-    function parts(selector) { return selector.split(',').map(function (p) { return ':scope ' + p.trim(); }).join(','); }
-    function nodesOf(root, selector) { if (!selector) return [root]; try { return Array.prototype.slice.call(root.querySelectorAll(parts(selector))); } catch (e) { return []; } }
-    /* The part of the section under the mouse: the smallest one that contains it. */
+    function nodesOf(root, selector) {
+        if (!selector) return [root];
+        try { return Array.prototype.slice.call(root.querySelectorAll(selector.split(/,(?![^(]*\))/).map(function (p) { return ':scope ' + p.trim(); }).join(','))); } catch (e) { return []; }
+    }
+    function nodeOf(at) {
+        var root = rootNode(), p = root && place(at);
+        if (!p) return null;
+        if (p.element === SECTION) return root;
+        var inside = p.item ? root.querySelector('[data-item="' + p.item.key + '"]') : root;
+        return inside ? nodesOf(inside, p.element.selector)[0] || null : null;
+    }
+    function mark(box, hit) {
+        var node = hit && hit.node && hit.node.isConnected ? hit.node : null, r = node && node.getBoundingClientRect();
+        box.hidden = !r || !(r.width || r.height);
+        if (box.hidden) return;
+        var view = frame.contentWindow, y = r.top + view.scrollY;
+        box.style.cssText = 'left:' + (r.left + view.scrollX) + 'px;top:' + y + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+        box.classList.toggle('is-low', y < 26);
+        box.firstChild.textContent = hit.name;
+    }
+    function marks() {
+        if (!loaded || !markBox) return;
+        var node = nodeOf(sel);
+        mark(markBox[1], { node: node, name: nameOf(sel) });
+        if (hovered && !hovered.node.isConnected) hovered = null;
+        mark(markBox[0], hovered && hovered.node !== node ? hovered : null);
+        byId('edHidden').hidden = !(E.id && sel.key !== 'section' && (!node || frame.contentWindow.getComputedStyle(node).display === 'none'));
+    }
+    /* The element under the mouse: the smallest one that contains it. Another section answers only with its name. */
     function find(target) {
-        var root = target.closest && target.closest(E.root);
+        var root = target.closest && target.closest('[data-section]');
         if (!root) return null;
-        var item = E.items && target.closest('[data-item]'), best = null;
+        if (root.dataset.section !== String(E.id)) {
+            var s = E.sections.filter(function (x) { return String(x.id) === root.dataset.section; })[0];
+            return s ? { node: root, section: s, target: target, name: s.title } : null;
+        }
+        var card = target.closest('[data-item]'), best = null;
         function look(list, inside, key) {
             list.forEach(function (e) {
                 nodesOf(inside, e.selector).forEach(function (node) {
-                    if (node.contains(target) && (!best || best.node.contains(node))) best = { node: node, element: e.key, item: key };
+                    if (node.contains(target) && (!best || best.node.contains(node))) best = { node: node, at: { key: e.key, item: key } };
                 });
             });
         }
-        if (item) look(E.items.elements, item, item.dataset.item);
-        if (!best) look(E.elements, root, null);
-        return best || (E.section.length ? { node: root, element: 'section', item: null } : null);
+        var name = card && collectionOf(card.dataset.item);
+        if (name) { look(elementsOf(E.collections[name], by(doc[name], card.dataset.item)), card, card.dataset.item); }
+        if (!best) look(E.elements.filter(function (e) { return e.style !== 'columns'; }).concat(doc.items.length ? [] : E.shared), root, null);
+        best = best || { node: root, at: { key: 'section', item: null } };
+        best.name = nameOf(best.at);
+        return best;
     }
-    function select(hit) {
-        if (hit.item) {
-            open.items = true;
-            Object.keys(open).forEach(function (k) { if (/^items\.[^.]+$/.test(k)) open[k] = false; });
-            open['items.' + hit.item] = true;
-        } else {
-            Object.keys(open).forEach(function (k) { if (/^element\.[^.]+$/.test(k)) open[k] = false; });
-            open[hit.element === 'section' ? 'section' : 'element.' + hit.element] = true;
-        }
-        tab('edit');
+    function pick(hit) {
+        if (hit.at) { select(hit.at); tab('settings'); return; }
+        var target = hit.target;
+        go(hit.section.url, function () { var now = target.isConnected && find(target); if (now && now.at) select(now.at); });
+    }
+    function select(at, scroll) {
+        sel = { key: at.key, item: at.item || null };
+        if (sel.item) open[E.id + JSON.stringify({ key: main(place().spec, place().item), item: sel.item })] = true;
+        var single = E.elements.filter(function (e) { return e.key === sel.key && e.parent; })[0];
+        if (single && !sel.item) open[E.id + JSON.stringify({ key: single.parent, item: null })] = true;
         draw();
-        var target = panels.querySelector('[data-panel="' + (hit.item ? 'items.' + hit.item : hit.element === 'section' ? 'section' : 'element.' + hit.element) + '"]');
-        if (target) { target.scrollIntoView({ block: 'start', behavior: 'smooth' }); target.classList.add('is-found'); setTimeout(function () { target.classList.remove('is-found'); }, 1200); }
+        var row = tree.querySelector('.is-chosen');
+        if (row) row.scrollIntoView({ block: 'nearest' });
+        if (scroll !== false) reveal();
     }
-    /* A panel was opened: show the part it is about in the preview. */
-    function pointAt(path) {
-        if (!loaded) return;
-        var root = frame.contentDocument.querySelector(E.root), key = path.split('.'), node;
-        if (!root) return;
-        if (key[0] === 'items' && key[1]) node = root.querySelector('[data-item="' + key[1] + '"]');
-        else if (key[0] === 'element') { var e = E.elements.filter(function (x) { return x.key === key[1]; })[0]; node = e && nodesOf(root, e.selector)[0]; }
-        if (!node) return;
-        node.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        node.classList.add('ed-flash');
-        setTimeout(function () { node.classList.remove('ed-flash'); }, 1200);
+    /* Bring the selected element into view, if it isn't. */
+    function reveal(now) {
+        var node = nodeOf(sel), r = node && node.getBoundingClientRect(), view = frame.contentWindow;
+        if (r && (now || r.bottom < 60 || r.top > view.innerHeight - 60)) node.scrollIntoView({ block: r.height > view.innerHeight ? 'start' : 'center', behavior: now ? 'auto' : 'smooth' });
     }
     /* Empty controls show the present value of the design, so it is clear what “original” means. */
     function hex(colour) {
@@ -694,22 +995,20 @@
         return n && n[4] !== '0' ? '#' + [n[1], n[2], n[3]].map(function (v) { return (+v).toString(16).padStart(2, '0'); }).join('').toUpperCase() : '';
     }
     function probe() {
-        if (!loaded) return;
-        var root = frame.contentDocument.querySelector(E.root);
+        var root = rootNode();
         if (!root) return;
         panels.querySelectorAll('[data-probe]').forEach(function (box) {
-            var item = box.closest('.ed-item'), key = box.dataset.probe, inside = item ? root.querySelector('[data-item="' + item.dataset.key + '"]') : root;
-            var list = item ? E.items.elements : E.elements.concat(E.designs), e = list.filter(function (x) { return x.key === key; })[0];
-            var node = key === 'section' ? root : inside && e && nodesOf(inside, e.selector)[0];
+            var key = box.dataset.probe, grid = key === 'grid', node = grid ? nodesOf(root, E.grid.selector)[0] : nodeOf(sel), style = grid ? E.grid.style : place().element.style;
             if (!node) return;
             var css = frame.contentWindow.getComputedStyle(node), px = function (v) { return isNaN(parseFloat(v)) ? '' : Math.round(parseFloat(v) * 10) / 10; };
             var now = { size: px(css.fontSize), colour: hex(css.color), bg: hex(css.backgroundColor), border_colour: parseFloat(css.borderTopWidth) ? hex(css.borderTopColor) : '', border: px(css.borderTopWidth),
-                radius: px(css.borderTopLeftRadius), letter: px(css.letterSpacing) || 0, gap: px(css.columnGap), pad_y: px(css.paddingTop), pad_x: px(css.paddingLeft), opacity: Math.round(css.opacity * 100),
-                line: css.lineHeight === 'normal' ? '' : Math.round(parseFloat(css.lineHeight) / parseFloat(css.fontSize) * 100) / 100, gap_after: px(css.marginBottom) };
-            if (key !== 'section' && e && (e.style === 'button' || e.style === 'picture')) now.height = Math.round(node.offsetHeight);
-            if (e && e.style === 'button') now.width = Math.round(node.offsetWidth);
-            if (e && e.style === 'grid') now.columns = css.display === 'grid' ? css.gridTemplateColumns.split(' ').length : '';
-            if (e && e.style === 'icon') now.size = Math.round(node.getBoundingClientRect().height);
+                radius: px(css.borderTopLeftRadius), letter: px(css.letterSpacing) || 0, gap: px(css.columnGap), row_gap: px(css.rowGap), pad_y: px(css.paddingTop), pad_x: px(css.paddingLeft), opacity: Math.round(css.opacity * 100),
+                line: css.lineHeight === 'normal' ? '' : Math.round(parseFloat(css.lineHeight) / parseFloat(css.fontSize) * 100) / 100, gap_after: px(css.marginBottom),
+                mt: px(css.marginTop), mr: px(css.marginRight), mb: px(css.marginBottom), ml: px(css.marginLeft), pt: px(css.paddingTop), pr: px(css.paddingRight), pb: px(css.paddingBottom), pl: px(css.paddingLeft) };
+            if (/button|picture|backdrop|card/.test(style)) now.height = Math.round(node.offsetHeight);
+            if (/button/.test(style)) now.width = Math.round(node.offsetWidth);
+            if (style === 'grid') now.columns = css.display === 'grid' ? css.gridTemplateColumns.split(' ').length : '';
+            if (style === 'icon') now.size = Math.round(node.getBoundingClientRect().height);
             box.querySelectorAll('[data-control]').forEach(function (row) {
                 var value = now[row.dataset.control], text = row.querySelector('input[type=text], input[type=number]');
                 if (value === undefined || value === '' || !text) return;
@@ -721,6 +1020,7 @@
     }
     function fit() {
         var width = DEVICES[device][2], room = stage.clientWidth - (device === 'd' ? 0 : 24), scale = Math.min(1, room / width);
+        if (room <= 0) return;
         frame.style.width = width + 'px';
         frame.style.height = stage.clientHeight / scale + 'px';
         frame.style.transform = 'scale(' + scale + ')';
@@ -731,11 +1031,11 @@
         button.addEventListener('click', function () {
             device = button.dataset.device;
             document.querySelectorAll('[data-device]').forEach(function (b) { b.setAttribute('aria-pressed', b === button); });
-            fit(); draw();
-            if (loaded) setTimeout(after, 60);
+            byId('edFor').textContent = DEVICES[device][0];
+            fit(); drawPanels();
+            setTimeout(function () { if (loaded) { after(); reveal(true); } }, 80);
         });
     });
-    if (whole) whole.addEventListener('change', function () { loaded = false; refresh(); });
     function tab(name) {
         document.body.dataset.tab = name;
         document.querySelectorAll('[data-tab-to]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tabTo === name); });
@@ -743,7 +1043,7 @@
     }
     document.querySelectorAll('[data-tab-to]').forEach(function (b) { b.addEventListener('click', function () { tab(b.dataset.tabTo); }); });
 
-    /* ---------------- draft, publish, versions ---------------- */
+    /* ---------------- drafts, publishing, versions, other sections ---------------- */
     function send(action, more) {
         document.body.classList.add('is-sending');
         return post(E.urls.draft, Object.assign({ action: action, document: doc }, more || {})).then(function (answer) {
@@ -754,36 +1054,86 @@
             return null;
         });
     }
-    function saveDraft() {
+    function mineInList() { return E.sections.filter(function (s) { return s.id === E.id; })[0]; }
+    function saveDraft(quiet) {
+        record();
         var sent = JSON.stringify(doc);
-        send('save').then(function (answer) {
-            if (!answer) return;
+        return send('save').then(function (answer) {
+            if (!answer) return false;
             clean = sent; dirty = JSON.stringify(doc) !== clean;
-            state.dataset.saved = answer.draft ? 'Draft saved, not published' : 'Same as the live version';
-            document.getElementById('edDiscard').disabled = !answer.draft;
-            showState();
-            say(answer.draft ? 'Draft saved. Customers still see the published version.' : 'There is nothing to save: this is the same as the live version.', 'ok');
+            E.state.draft = answer.draft ? 'Draft saved, not published' : '';
+            if (mineInList()) mineInList().draft = answer.draft; else E.designDraft = answer.draft;
+            showState(); drawTree();
+            if (!quiet) say(answer.draft ? 'Draft saved. Customers still see the published version.' : 'There is nothing to save: this is the same as the live version.', 'ok');
+            return true;
         });
     }
-    function reload() { dirty = false; window.onbeforeunload = null; location.reload(); }
-    function publish(force) { send('publish', { force: force }).then(function (answer) { if (answer) reload(); }); }
-    document.getElementById('edSave').addEventListener('click', saveDraft);
-    document.getElementById('edPublish').addEventListener('click', function () { publish(false); });
-    document.getElementById('edDiscard').addEventListener('click', function () { send('discard').then(function (answer) { if (answer) reload(); }); });
-    document.querySelectorAll('[data-restore]').forEach(function (b) {
-        b.addEventListener('click', function () { send('restore', { revision: b.dataset.restore }).then(function (answer) { if (answer) reload(); }); });
+    /* Before leaving a section its changes are saved as a draft; with a mistake in them the editor stays here. */
+    function leave(then) { if (!dirty) then(); else saveDraft(true).then(function (ok) { if (ok && !dirty) then(); }); }
+    function go(url, then, back) {
+        if (busySwitching) return;
+        leave(function () {
+            busySwitching = true; busy.hidden = false;
+            get(url).then(function (data) {
+                busySwitching = false; busy.hidden = true;
+                if (!back) history.pushState(null, '', url);
+                start(data, null);
+                if (then) then(); else reveal();
+            }, function () { busySwitching = false; busy.hidden = true; say('This section could not be opened. Please reload the page.', 'error'); });
+        });
+    }
+    window.addEventListener('popstate', function () { go(location.pathname, null, true); });
+    function reload(message) {
+        return get(location.pathname).then(function (data) { start(data, sel); restart(); say(message, 'ok'); }, function () { dirty = false; location.reload(); });
+    }
+    function publish(force) { record(); send('publish', { force: force }).then(function (answer) { if (answer) reload(answer.message); }); }
+    byId('edSave').addEventListener('click', function () { saveDraft(); });
+    byId('edPublish').addEventListener('click', function () { publish(false); });
+    byId('edDiscard').addEventListener('click', function () { send('discard').then(function (answer) { if (answer) reload(answer.message); }); });
+    byId('edUndo').addEventListener('click', function () { step(past, future); });
+    byId('edRedo').addEventListener('click', function () { step(future, past); });
+    byId('edPreviewDraft').addEventListener('click', function (e) {   // the page shows saved drafts, so save first
+        if (!dirty) return;
+        e.preventDefault();
+        var page = window.open('', '_blank'), url = this.href;
+        saveDraft(true).then(function (ok) { if (ok && page) page.location = url; else if (page) page.close(); });
     });
-    var visible = document.getElementById('edVisible');
-    if (visible) visible.addEventListener('change', function () {
-        fetch(visible.dataset.url, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf, Accept: 'application/json' } }).then(function (r) { return r.json(); })
-            .then(function (a) { visible.checked = a.visible; say(a.visible ? 'This section is now shown on the homepage.' : 'This section is now hidden from customers.', 'ok'); })
-            .catch(function () { visible.checked = !visible.checked; say('That did not work. Please try again.', 'error'); });
+    document.addEventListener('keydown', function (e) {
+        if (!(e.ctrlKey || e.metaKey) || document.querySelector('dialog[open]')) return;
+        var key = e.key.toLowerCase(), typing = /^(textarea|input)$/i.test(e.target.tagName) && !/^(checkbox|range|color)$/.test(e.target.type);
+        if (key === 's') { e.preventDefault(); if (dirty) saveDraft(); }
+        if (!typing && (key === 'z' || key === 'y')) { e.preventDefault(); if (key === 'y' || e.shiftKey) step(future, past); else step(past, future); }
     });
-    document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); if (dirty) saveDraft(); } });
+    function drawVersions() {
+        var box = byId('edVersions');
+        box.textContent = '';
+        box.parentNode.open = false;
+        E.versions.forEach(function (v) {
+            box.appendChild(el('p', {}, [el('span', {}, [v.when + (v.note ? ' · ' + v.note : ''), el('small', { text: v.by })]), v.live ? el('em', { text: 'Live now' }) :
+                el('button', { type: 'button', 'class': 'btn btn-outline btn-sm', 'data-restore': v.id, text: 'Restore', 'data-confirm': 'Load this earlier version as your draft? It replaces your present draft. Customers see it only after you publish.', on: { click: function () {
+                    send('restore', { revision: v.id }).then(function (answer) { if (answer) reload(answer.message); });
+                } } })]));
+        });
+        if (!E.versions.length) box.appendChild(el('p', { text: 'Every version you publish is kept here.' }));
+    }
 
-    document.body.dataset.tab = 'edit';
-    animation = null;
-    var first = E.elements[0];
-    open[first && first.fields.length ? 'element.' + first.key : E.items ? 'items' : first ? 'element.' + first.key : 'section'] = true;
-    draw(); showState(); fit(); refresh();
+    /* Show the data of a section. `keep`: the element that should stay selected, if it still exists. */
+    function start(data, keep) {
+        E = data; doc = E.document;
+        Object.assign(pictures, E.pictures); Object.assign(products, E.products); Object.assign(reviews, E.reviews);
+        clean = present = JSON.stringify(doc); past = []; future = []; dirty = false; errors = {}; animation = null;
+        clearTimeout(recording); clearTimeout(timer); latest += 1;
+        E.sections.forEach(function (s) { s.toggle = S.toggle.replace('/0/', '/' + s.id + '/'); });
+        document.title = E.title;
+        byId('edTitle').textContent = E.title;
+        byId('edAbout').textContent = E.state.about + (E.state['new'] ? ' · New: not on the website yet' : E.state.visible ? '' : ' · Hidden') + ' · ';
+        sel = keep && place(keep) ? keep : { key: 'section', item: null };
+        if (!place()) sel = { key: E.elements[0].key, item: null };
+        if (E.state.stale) say('The live version was changed after this draft was started (for example under Homepage settings). Publishing the draft replaces those changes. Discard the draft to continue with the live version.', 'error');
+        else say('');
+        drawVersions(); showState(); draw();
+    }
+    tab('elements');
+    start(JSON.parse(byId('editorData').textContent), null);
+    fit(); refresh();
 })();

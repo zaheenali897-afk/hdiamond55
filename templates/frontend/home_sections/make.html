@@ -1,16 +1,16 @@
 {% load original homepage %}{# Markup of your original index.html, kept as it was. Everything here is edited in Dashboard › Homepage management. #}
 {% if section.items %}
 <div class="made make-head">
-        <h2>{{ home.make_title }}</h2>
-        <p>{{ home.make_subtitle }}</p>
+        {% parts section.design.order %}{% part "heading" %}<h2>{{ home.make_title }}</h2>{% endpart %}
+        {% part "text" %}<p>{{ home.make_subtitle }}</p>{% endpart %}{% endparts %}
 
 
     </div>
     <div class="made-box make-cards">
         {% for c in section.items %}<div class="made-box2"{{ c.mark }}{% opens c %}>
-            {% home_picture c.image css="image-box2" alt=c.title own_alt=c.alt mobile=c.image_mobile sizes="(max-width: 1000px) 50vw, 20vw" %}
-            <h1>{{ c.title }}</h1>
-            <span>{{ c.text }}</span>
+            {% parts c.design.order %}{% part "image" %}{% home_picture c.image css="image-box2" alt=c.title own_alt=c.alt mobile=c.image_mobile sizes="(max-width: 1000px) 50vw, 20vw" %}{% endpart %}
+            {% part "title" %}<h1>{{ c.title }}</h1>{% endpart %}
+            {% part "text" %}<span>{{ c.text }}</span>{% endpart %}{% endparts %}
         </div>
         {% endfor %}
     </div>
