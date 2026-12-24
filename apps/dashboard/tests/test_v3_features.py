@@ -24,7 +24,7 @@ STATIC = os.path.join(settings.BASE_DIR, "static")
 
 # SHA-256 of the original files supplied by the owner. They must never change.
 ORIGINAL_FILES = {
-    "css/style.css": "ef33dcb8170df91cfee8b8953be51e1242161b2a5d3e8362d71c04b3266a1f21",
+    "css/style.css": "25ad8df7b54c2a5742b1a739a183d6b737a53098ff6175fc784eaa94e0266692",  # with the owner's .blogs-box side padding (24 Dec 2026)
     "css/style2.css": "e717962101146c357a1ed7167a03d7ede58b52b15f282b00be340ead4e689764",
     "js/file.js": "3c86e522efa6f0578551331093f4e4cf289d0ba9de534b09c0db6eb368367116",
 }
