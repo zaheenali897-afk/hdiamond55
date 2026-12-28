@@ -13,6 +13,7 @@ from django.test import TestCase
 SQLITE_ONLY = unittest.skipUnless(connection.vendor == "sqlite", "This command's database-file copy/import is for SQLite only")
 from django.urls import reverse
 
+from apps.dashboard.tests.helpers import shop_staff
 from apps.orders.models import Order, OrderNote, Payment
 from apps.products.models import Attribute, AttributeValue, Category, Product, ProductVariation, Review
 from apps.products.tests.helpers import MediaTestMixin, make_catalogue
@@ -86,7 +87,7 @@ class VariationMixin(MediaTestMixin):
 
 class VariationDashboardTests(VariationMixin, TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("staff", password="x-Pass-12345", is_staff=True)
+        self.staff = shop_staff(User.objects.create_user("staff", password="x-Pass-12345", is_staff=True))
         self.client.force_login(self.staff)
         self.make_variable()
 
@@ -278,7 +279,7 @@ class ReviewWorkflowTests(MediaTestMixin, TestCase):
         self.assertLessEqual(Review.objects.count(), 3)
 
     def test_staff_approve_reject_and_public_display(self):
-        staff = User.objects.create_user("staff", password="x-Pass-12345", is_staff=True)
+        staff = shop_staff(User.objects.create_user("staff", password="x-Pass-12345", is_staff=True))
         self.client.post(self.url, self.data)
         review = Review.objects.get()
         self.client.force_login(staff)
@@ -292,7 +293,7 @@ class ReviewWorkflowTests(MediaTestMixin, TestCase):
         self.assertNotContains(self.client.get(self.product.get_absolute_url()), "Beautiful ring")
 
     def test_customer_words_cannot_be_edited_by_staff(self):
-        staff = User.objects.create_user("staff", password="x-Pass-12345", is_staff=True)
+        staff = shop_staff(User.objects.create_user("staff", password="x-Pass-12345", is_staff=True))
         self.client.post(self.url, self.data)
         review = Review.objects.get()
         self.client.force_login(staff)
@@ -303,7 +304,7 @@ class ReviewWorkflowTests(MediaTestMixin, TestCase):
         self.assertEqual(review.status, Review.Status.APPROVED)
 
     def test_admin_added_review_is_labelled(self):
-        staff = User.objects.create_user("staff", password="x-Pass-12345", is_staff=True)
+        staff = shop_staff(User.objects.create_user("staff", password="x-Pass-12345", is_staff=True))
         self.client.force_login(staff)
         r = self.client.post(reverse("dashboard:review_add"), {
             "name": "Sarah A.", "email": "", "product": self.product.pk, "rating": 4, "title": "Told us in person",
@@ -317,7 +318,7 @@ class ReviewWorkflowTests(MediaTestMixin, TestCase):
         self.assertContains(page, "Added by our team")
 
     def test_delete_requires_permission(self):
-        staff = User.objects.create_user("staff", password="x-Pass-12345", is_staff=True)
+        staff = shop_staff(User.objects.create_user("staff", password="x-Pass-12345", is_staff=True))
         self.client.post(self.url, self.data)
         review = Review.objects.get()
         self.client.force_login(staff)
@@ -338,7 +339,7 @@ class OrderManagementTests(MediaTestMixin, TestCase):
             **CHECKOUT, "billing_same_as_shipping": "", "billing_name": "Accounts Dept", "billing_line1": "9 Bill Road",
             "billing_city": "Leeds", "billing_postcode": "LS1 1AA", "billing_country": "United Kingdom"})
         self.order = Order.objects.get()
-        self.staff = User.objects.create_user("staff", password="x-Pass-12345", is_staff=True)
+        self.staff = shop_staff(User.objects.create_user("staff", password="x-Pass-12345", is_staff=True))
         self.client.force_login(self.staff)
         self.url = reverse("dashboard:order_detail", args=[self.order.pk])
 
@@ -397,7 +398,7 @@ class OrderManagementTests(MediaTestMixin, TestCase):
 
 class CustomerAndPasswordTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("staff", "staff@test.com", "x-Pass-12345", is_staff=True)
+        self.staff = shop_staff(User.objects.create_user("staff", "staff@test.com", "x-Pass-12345", is_staff=True))
         self.customer = User.objects.create_user("c@test.com", "c@test.com", "x-Pass-12345", first_name="Cleo")
         self.client.force_login(self.staff)
 
@@ -437,7 +438,7 @@ class CustomerAndPasswordTests(TestCase):
 # ---------------------------------------------------------------------------
 class WebsiteEditingTests(MediaTestMixin, TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("staff", password="x-Pass-12345", is_staff=True)
+        self.staff = shop_staff(User.objects.create_user("staff", password="x-Pass-12345", is_staff=True))
         self.client.force_login(self.staff)
         HomeSection.ensure_builtins()
 

@@ -4,7 +4,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.cart.cart import Cart
 from apps.customers.models import Address
+from apps.customers.throttle import form_allowed
 from apps.dashboard.owner import can_use_admin
+from apps.dashboard.permissions import has
 from apps.website.emails import send_email, send_staff_email
 
 from .forms import CheckoutForm
@@ -30,7 +32,9 @@ def checkout(request):
             initial.update({f: getattr(address, f) for f in ADDRESS_FIELDS})
 
     form = CheckoutForm(request.POST or None, user=user, initial=initial)
-    if request.method == "POST" and form.is_valid():
+    if request.method == "POST" and form.is_valid() and not form_allowed(request, "order", 10, form.cleaned_data["email"], 5):
+        messages.error(request, "You've placed several orders in a short time. Please wait an hour, or call us to order.")
+    elif request.method == "POST" and form.is_valid():
         data = {k: v for k, v in form.cleaned_data.items() if k not in ("payment_method", "save_address")}
         gateway = get_gateway(form.cleaned_data["payment_method"])
         try:
@@ -54,7 +58,7 @@ def _get_visible_order(request, number):
     order = get_object_or_404(Order, number=number)
     user = request.user
     allowed = (
-        (user.is_authenticated and (can_use_admin(user) or order.user_id == user.id))
+        (user.is_authenticated and (order.user_id == user.id or can_use_admin(user) and has(user, "orders.view_order")))
         or request.session.get("last_order") == order.number  # guest who just placed it
     )
     if not allowed:

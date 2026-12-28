@@ -4,8 +4,9 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
 from apps.dashboard.owner import current_owner
 
+from .email_change import is_taken
 from .models import Address
-from .throttle import ThrottledLoginMixin
+from .throttle import ThrottledLoginMixin, release_attempt, reserve_attempt
 
 User = get_user_model()
 
@@ -40,24 +41,47 @@ class LoginForm(ThrottledLoginMixin, AuthenticationForm):
 
 
 class ProfileForm(forms.ModelForm):
+    """The names are saved at once. A new email address needs the password, and is only used after the link sent to it was
+    opened: it is kept in `new_email` and never saved here (see email_change.py)."""
+
+    current_password = forms.CharField(
+        label="Current password", required=False, strip=False, help_text="Only needed to change your email address.",
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
+    new_email = ""
+
     class Meta:
         model = User
         fields = ["first_name", "last_name", "email"]
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(self, *args, request, **kwargs):
+        self.request = request
+        super().__init__(*args, instance=request.user, **kwargs)
         owner = current_owner()
         if self.instance.is_superuser or (owner and owner.user_id == self.instance.pk):
             self.fields["email"].disabled = True  # a posted value is ignored
             self.fields["email"].help_text = "Change this in Admin dashboard › Settings › Owner email settings."
+            del self.fields["current_password"]
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
-        if self.fields["email"].disabled:
+        if self.fields["email"].disabled or email == self.instance.email.lower():
             return self.instance.email
-        if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
+        if is_taken(self.instance, email):
             raise forms.ValidationError("Another account already uses this email.")
-        return email
+        self.new_email = email
+        return self.instance.email  # stays the same until the new address is confirmed
+
+    def clean_current_password(self):
+        password, username = self.cleaned_data["current_password"], self.instance.get_username()
+        if self.new_email:
+            if not password:
+                raise forms.ValidationError("Enter your current password to change your email address.")
+            if not reserve_attempt(self.request, username):  # counted together with wrong sign-ins
+                raise forms.ValidationError("Too many wrong passwords. Please wait 15 minutes and try again.")
+            if not self.instance.check_password(password):
+                raise forms.ValidationError("Your current password is not correct.")
+            release_attempt(self.request, username)
+        return password
 
 
 class AddressForm(forms.ModelForm):

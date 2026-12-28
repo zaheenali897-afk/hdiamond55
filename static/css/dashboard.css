@@ -59,6 +59,7 @@ h1, h2, h3 { font-family: "EB Garamond", Georgia, serif; color: var(--navy); fon
 .dash-brand small { display: block; color: var(--gold); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; }
 .dash-nav { padding: 14px 10px; overflow-y: auto; flex: 1; }
 .dash-nav h4 { color: var(--d-sidebar-text); opacity: .55; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; margin: 16px 12px 6px; font-family: inherit; font-weight: 500; }
+.dash-nav h4:has(+ h4) { display: none; } /* a group without any page this account may open */
 .dash-nav a, .dash-nav .soon {
     display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px;
     color: var(--d-sidebar-text); font-size: 14px;

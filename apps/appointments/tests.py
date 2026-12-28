@@ -9,6 +9,7 @@ from django.db import connection
 from django.test import TestCase, TransactionTestCase, skipUnlessDBFeature
 from django.urls import reverse
 
+from apps.dashboard.tests.helpers import shop_staff
 from apps.website.models import SiteSettings
 
 from .models import Appointment
@@ -76,7 +77,7 @@ class AppointmentEmailTests(TestCase):
 
     def test_confirmation_from_dashboard(self):
         appt = self.book()
-        self.client.force_login(User.objects.create_user("staff", password="x", is_staff=True))
+        self.client.force_login(shop_staff(User.objects.create_user("staff", password="x", is_staff=True)))
         self.check_status_changes(reverse("dashboard:resource_edit", args=["appointments", appt.pk]))
 
     def test_confirmation_from_django_admin(self):

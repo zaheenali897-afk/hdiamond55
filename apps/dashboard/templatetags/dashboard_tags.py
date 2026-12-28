@@ -9,6 +9,14 @@ from django.utils.safestring import mark_safe
 register = template.Library()
 
 
+@register.filter
+def can_open(request, page):
+    """{% if request|can_open:'order_list' %} or, for the pages of resources.py, 'resource_list coupons'."""
+    from apps.dashboard.permissions import allowed
+    name, _, resource = page.partition(" ")
+    return allowed(request.user, name, {"resource": resource})
+
+
 @register.simple_tag
 def cell(obj, attr):
     """Render one table cell for the generic dashboard lists."""

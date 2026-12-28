@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.dashboard.tests.helpers import shop_staff
 from apps.products.models import ProductImage
 
 from .helpers import MediaTestMixin, make_catalogue, make_image
@@ -40,7 +41,7 @@ class ProductPageTests(MediaTestMixin, TestCase):
         self.product.is_active = False
         self.product.save()
         self.assertEqual(self.client.get(self.product.get_absolute_url()).status_code, 404)
-        staff = get_user_model().objects.create_user("staff", password="x-Pass-12345", is_staff=True)
+        staff = shop_staff(get_user_model().objects.create_user("staff", password="x-Pass-12345", is_staff=True))
         self.client.force_login(staff)
         self.assertContains(self.client.get(self.product.get_absolute_url()), "Staff preview")
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## V14.2 — Security (28 December 2026)
+
+No migration, no new packages, no new environment variables.
+- Staff accounts: every dashboard page and action checks its own permission on the server (`dashboard/permissions.py`).
+  Without permissions a staff account sees an empty overview; a page without a rule is refused. The menu shows only what
+  the account may open. The owner is not limited. Staff can't change other staff accounts or groups, and stay out while
+  no owner is recorded.
+- A customer who changes their email address needs their password and confirms the new address by a link (one hour, once,
+  signed in). The old address gets a notice.
+- Limits per hour. Per connection: password reset 10, registration 15, bookings 5, orders 10, email change 5. Per email
+  address: password reset 3, bookings 3, orders 5, email change 3. The contact form and reviews count each visitor
+  separately, not everybody behind the hosting proxy as one.
+- Review photos are saved without location, phone and time.
+- The dashboard signs out after 8 hours without use (customers: 14 days, as before).
+- Only this website's own Vercel addresses are accepted, not every *.vercel.app address. A Content-Security-Policy is sent
+  in report-only mode: it blocks nothing yet.
+
 ## V14.1 — Homepage spacing and pictures (24 December 2026)
 
 One data migration (`website 0014`: "Gemstone rings" shows the emerald ring instead of the plain band, unless another

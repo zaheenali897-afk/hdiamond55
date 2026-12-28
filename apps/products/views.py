@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.views.generic import DetailView, ListView
 
+from apps.customers.throttle import client_ip
 from apps.dashboard.owner import can_use_admin
 from .forms import AddToCartForm, ReviewForm
 from .models import Category, MetalColour, Product, ProductVariation, Review, Tag
@@ -275,8 +276,7 @@ REVIEW_LIMIT_PER_HOUR = 3
 
 def client_fingerprint(request):
     """A one-way hash of the visitor's IP address (the IP itself is never stored)."""
-    ip = request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip() or request.META.get("REMOTE_ADDR", "")
-    return hashlib.sha256(f"{settings.SECRET_KEY}:{ip}".encode()).hexdigest()
+    return hashlib.sha256(f"{settings.SECRET_KEY}:{client_ip(request)}".encode()).hexdigest()
 
 
 @require_POST

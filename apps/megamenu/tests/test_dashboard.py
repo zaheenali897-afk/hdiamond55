@@ -8,6 +8,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from PIL import Image
 
+from apps.dashboard.tests.helpers import shop_staff
 from apps.megamenu.default_menus import load_default_menus
 from apps.megamenu.models import MegaMenu, MegaMenuColumn, MegaMenuItem
 from apps.products.models import AttributeValue, Category
@@ -25,7 +26,7 @@ class MegaMenuDashboardTests(TestCase):
     def setUpTestData(cls):
         load_default_menus(real_apps.get_model)
         User = get_user_model()
-        cls.staff = User.objects.create_user("staff", "s@test.com", "x-Pass-12345", is_staff=True)
+        cls.staff = shop_staff(User.objects.create_user("staff", "s@test.com", "x-Pass-12345", is_staff=True))
         cls.customer = User.objects.create_user("cust", "c@test.com", "x-Pass-12345")
 
     def setUp(self):

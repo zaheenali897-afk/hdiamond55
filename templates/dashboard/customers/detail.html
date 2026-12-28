@@ -1,5 +1,5 @@
 {% extends 'dashboard/base.html' %}
-{% load humanize %}
+{% load humanize dashboard_tags %}
 {% block title %}{{ customer.email }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -13,27 +13,27 @@
     {% if not customer.is_active %}<span class="badge red">Blocked</span>{% endif %}
 </div>
 <div class="stats">
-    <div class="card stat"><i class="fa-solid fa-bag-shopping"></i><div><strong>{{ orders|length }}</strong><span>Orders</span></div></div>
-    <div class="card stat"><i class="fa-solid fa-sterling-sign"></i><div><strong>£{{ spent|floatformat:2|intcomma }}</strong><span>Total spent</span></div></div>
+    {% if request|can_open:'order_list' %}<div class="card stat"><i class="fa-solid fa-bag-shopping"></i><div><strong>{{ orders|length }}</strong><span>Orders</span></div></div>{% endif %}
+    {% if request|can_open:'order_list' %}<div class="card stat"><i class="fa-solid fa-sterling-sign"></i><div><strong>£{{ spent|floatformat:2|intcomma }}</strong><span>Total spent</span></div></div>{% endif %}
     <div class="card stat"><i class="fa-regular fa-heart"></i><div><strong>{{ wishlist|length }}</strong><span>Wishlist items</span></div></div>
-    <div class="card stat"><i class="fa-regular fa-calendar"></i><div><strong>{{ appointments|length }}</strong><span>Appointments</span></div></div>
+    {% if request|can_open:'resource_list appointments' %}<div class="card stat"><i class="fa-regular fa-calendar"></i><div><strong>{{ appointments|length }}</strong><span>Appointments</span></div></div>{% endif %}
 </div>
 <div class="grid-2">
-    <div class="card"><div class="card-head"><h2>Orders</h2></div>
+    {% if request|can_open:'order_list' %}<div class="card"><div class="card-head"><h2>Orders</h2></div>
         <div class="table-wrap"><table class="table"><tbody>
         {% for o in orders %}<tr><td><a href="{% url 'dashboard:order_detail' o.pk %}">{{ o.number }}</a></td><td>{{ o.created_at|date:"j M Y" }}</td><td>£{{ o.total|floatformat:2|intcomma }}</td><td><span class="badge status-{{ o.status }}">{{ o.get_status_display }}</span></td></tr>
         {% empty %}<tr><td class="empty">No orders.</td></tr>{% endfor %}
-        </tbody></table></div></div>
-    <div class="card"><div class="card-head"><h2>Addresses</h2></div><div class="card-body">
+        </tbody></table></div></div>{% endif %}
+    {% if perms.customers.view_address or perms.customers.change_address %}<div class="card"><div class="card-head"><h2>Addresses</h2></div><div class="card-body">
         {% for a in addresses %}<p style="margin-bottom:12px">{% if a.is_default %}<span class="badge gold">Default</span><br>{% endif %}{{ a.full_name }} · {{ a.phone }}<br>{{ a.line1 }}{% if a.line2 %}, {{ a.line2 }}{% endif %}<br>{{ a.city }} {{ a.postcode }}, {{ a.country }}</p>
-        {% empty %}<p class="muted">No saved addresses.</p>{% endfor %}</div></div>
+        {% empty %}<p class="muted">No saved addresses.</p>{% endfor %}</div></div>{% endif %}
 </div>
 <div class="grid-2" style="margin-top:18px">
     <div class="card"><div class="card-head"><h2>Wishlist</h2></div><div class="table-wrap"><table class="table"><tbody>
         {% for w in wishlist %}<tr><td><a href="{% url 'dashboard:product_edit' w.product.pk %}">{{ w.product.name }}</a></td><td class="muted">{{ w.created_at|date:"j M Y" }}</td></tr>{% empty %}<tr><td class="empty">Empty.</td></tr>{% endfor %}
     </tbody></table></div></div>
-    <div class="card"><div class="card-head"><h2>Reviews</h2></div><div class="table-wrap"><table class="table"><tbody>
+    {% if request|can_open:'review_list' %}<div class="card"><div class="card-head"><h2>Reviews</h2></div><div class="table-wrap"><table class="table"><tbody>
         {% for r in reviews %}<tr><td><a href="{% url 'dashboard:review_edit' r.pk %}">{{ r.product.name }}</a></td><td style="color:var(--gold)">{{ r.stars }}</td><td><span class="badge {% if r.status == 'approved' %}green{% elif r.status == 'rejected' %}red{% else %}amber{% endif %}">{{ r.get_status_display }}</span></td></tr>{% empty %}<tr><td class="empty">No reviews.</td></tr>{% endfor %}
-    </tbody></table></div></div>
+    </tbody></table></div></div>{% endif %}
 </div>
 {% endblock %}

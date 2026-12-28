@@ -16,3 +16,16 @@ class OriginalImagesMiddleware:
         if request.method == "GET" and not request.path.startswith(self.SKIP):
             image_sync.sync_if_changed()
         return self.get_response(request)
+
+
+class ContentSecurityPolicyMiddleware:
+    """Tells the browser where scripts, styles and pictures may come from. Report only: the browser writes what doesn't
+    fit to its console and blocks nothing."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        response.headers.setdefault("Content-Security-Policy-Report-Only", settings.CSP_REPORT_ONLY)
+        return response

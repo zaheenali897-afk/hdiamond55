@@ -11,13 +11,10 @@ urlpatterns = [
     path("register/", views.register, name="register"),
     path("", views.account, name="account"),
     path("profile/", views.profile_edit, name="profile"),
+    path("email/<str:token>/", views.email_confirm, name="email_confirm"),
     path("password/", views.CustomerPasswordChangeView.as_view(), name="password"),
     # Forgotten password (customers): emailed one-time link, Django's secure token
-    path("password-reset/", auth_views.PasswordResetView.as_view(
-        template_name="accounts/password_reset_form.html",
-        email_template_name="accounts/password_reset_email.txt",
-        subject_template_name="accounts/password_reset_subject.txt",
-        success_url=reverse_lazy("customers:password_reset_done")), name="password_reset"),
+    path("password-reset/", views.CustomerPasswordResetView.as_view(), name="password_reset"),
     path("password-reset/sent/", auth_views.PasswordResetDoneView.as_view(
         template_name="accounts/password_reset_done.html"), name="password_reset_done"),
     path("password-reset/<uidb64>/<token>/", auth_views.PasswordResetConfirmView.as_view(

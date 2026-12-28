@@ -570,7 +570,7 @@ class SafetyTests(EditorBase):
         about = self.builtin("about")
         self.assertEqual(self.send(about, **{"extras:css": "h1 { letter-spacing: 3px; }"}).status_code, 200)
         self.assertIn("letter-spacing: 3px", self.home())
-        self.staff.user_permissions.clear()
+        self.staff.user_permissions.remove(*self.staff.user_permissions.filter(codename="change_customstyle"))
         self.assertEqual(self.send(about, **{"extras:css": "h1 { color: red; }", "home:about_title": "Allowed"}).status_code, 200)
         about.refresh_from_db()
         self.assertEqual(about.extras["css"], "h1 { letter-spacing: 3px; }")  # texts yes, CSS no

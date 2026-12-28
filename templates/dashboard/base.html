@@ -1,4 +1,4 @@
-{% load static %}<!DOCTYPE html>
+{% load static dashboard_tags %}<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -23,40 +23,40 @@
     <nav class="dash-nav">
         <a href="{% url 'dashboard:home' %}" class="{% if url == 'home' %}active{% endif %}"><i class="fa-solid fa-chart-pie"></i>Overview</a>
         <h4>Sales</h4>
-        <a href="{% url 'dashboard:order_list' %}" class="{% if 'order' in url %}active{% endif %}"><i class="fa-solid fa-bag-shopping"></i>Orders{% if badge.orders %}<b class="count">{{ badge.orders }}</b>{% endif %}</a>
-        <a href="{% url 'dashboard:customer_list' %}" class="{% if 'customer' in url %}active{% endif %}"><i class="fa-solid fa-users"></i>Customers</a>
-        <a href="{% url 'dashboard:resource_list' 'coupons' %}" class="{% if res == 'coupons' %}active{% endif %}"><i class="fa-solid fa-ticket"></i>Coupons</a>
-        <a href="{% url 'dashboard:resource_list' 'appointments' %}" class="{% if res == 'appointments' %}active{% endif %}"><i class="fa-regular fa-calendar-check"></i>Appointments{% if badge.appointments %}<b class="count">{{ badge.appointments }}</b>{% endif %}</a>
-        <a href="{% url 'dashboard:message_list' %}" class="{% if 'message' in url %}active{% endif %}"><i class="fa-regular fa-envelope"></i>Contact messages{% if badge.messages %}<b class="count">{{ badge.messages }}</b>{% endif %}</a>
+        {% if request|can_open:'order_list' %}<a href="{% url 'dashboard:order_list' %}" class="{% if 'order' in url %}active{% endif %}"><i class="fa-solid fa-bag-shopping"></i>Orders{% if badge.orders %}<b class="count">{{ badge.orders }}</b>{% endif %}</a>{% endif %}
+        {% if request|can_open:'customer_list' %}<a href="{% url 'dashboard:customer_list' %}" class="{% if 'customer' in url %}active{% endif %}"><i class="fa-solid fa-users"></i>Customers</a>{% endif %}
+        {% if request|can_open:'resource_list coupons' %}<a href="{% url 'dashboard:resource_list' 'coupons' %}" class="{% if res == 'coupons' %}active{% endif %}"><i class="fa-solid fa-ticket"></i>Coupons</a>{% endif %}
+        {% if request|can_open:'resource_list appointments' %}<a href="{% url 'dashboard:resource_list' 'appointments' %}" class="{% if res == 'appointments' %}active{% endif %}"><i class="fa-regular fa-calendar-check"></i>Appointments{% if badge.appointments %}<b class="count">{{ badge.appointments }}</b>{% endif %}</a>{% endif %}
+        {% if request|can_open:'message_list' %}<a href="{% url 'dashboard:message_list' %}" class="{% if 'message' in url %}active{% endif %}"><i class="fa-regular fa-envelope"></i>Contact messages{% if badge.messages %}<b class="count">{{ badge.messages }}</b>{% endif %}</a>{% endif %}
         <h4>Catalogue</h4>
-        <a href="{% url 'dashboard:product_list' %}" class="{% if 'product' in url and url != 'product_page_settings' %}active{% endif %}"><i class="fa-regular fa-gem"></i>Products</a>
-        <a href="{% url 'dashboard:variation_list' %}" class="{% if 'variation' in url %}active{% endif %}"><i class="fa-solid fa-code-branch"></i>Product variations</a>
-        <a href="{% url 'dashboard:attribute_list' %}" class="{% if 'attribute' in url %}active{% endif %}"><i class="fa-solid fa-tags"></i>Attributes</a>
-        <a href="{% url 'dashboard:resource_list' 'categories' %}" class="{% if res == 'categories' %}active{% endif %}"><i class="fa-solid fa-layer-group"></i>Categories</a>
-        <a href="{% url 'dashboard:resource_list' 'colours' %}" class="{% if res == 'colours' %}active{% endif %}"><i class="fa-solid fa-palette"></i>Metal colours</a>
-        <a href="{% url 'dashboard:diamond_shapes' %}" class="{% if res == 'shapes' %}active{% endif %}"><i class="fa-solid fa-diamond"></i>Diamond shapes</a>
-        <a href="{% url 'dashboard:resource_list' 'sizes' %}" class="{% if res == 'sizes' %}active{% endif %}"><i class="fa-solid fa-ring"></i>Ring sizes</a>
-        <a href="{% url 'dashboard:resource_list' 'stones' %}" class="{% if res == 'stones' %}active{% endif %}"><i class="fa-regular fa-gem"></i>Stone options</a>
-        <a href="{% url 'dashboard:resource_list' 'tags' %}" class="{% if res == 'tags' %}active{% endif %}"><i class="fa-solid fa-hashtag"></i>Tags</a>
-        <a href="{% url 'dashboard:review_list' %}" class="{% if 'review' in url %}active{% endif %}"><i class="fa-solid fa-star-half-stroke"></i>Reviews{% if badge.reviews %}<b class="count">{{ badge.reviews }}</b>{% endif %}</a>
+        {% if request|can_open:'product_list' %}<a href="{% url 'dashboard:product_list' %}" class="{% if 'product' in url and url != 'product_page_settings' %}active{% endif %}"><i class="fa-regular fa-gem"></i>Products</a>{% endif %}
+        {% if request|can_open:'variation_list' %}<a href="{% url 'dashboard:variation_list' %}" class="{% if 'variation' in url %}active{% endif %}"><i class="fa-solid fa-code-branch"></i>Product variations</a>{% endif %}
+        {% if request|can_open:'attribute_list' %}<a href="{% url 'dashboard:attribute_list' %}" class="{% if 'attribute' in url %}active{% endif %}"><i class="fa-solid fa-tags"></i>Attributes</a>{% endif %}
+        {% if request|can_open:'resource_list categories' %}<a href="{% url 'dashboard:resource_list' 'categories' %}" class="{% if res == 'categories' %}active{% endif %}"><i class="fa-solid fa-layer-group"></i>Categories</a>{% endif %}
+        {% if request|can_open:'resource_list colours' %}<a href="{% url 'dashboard:resource_list' 'colours' %}" class="{% if res == 'colours' %}active{% endif %}"><i class="fa-solid fa-palette"></i>Metal colours</a>{% endif %}
+        {% if request|can_open:'diamond_shapes' %}<a href="{% url 'dashboard:diamond_shapes' %}" class="{% if res == 'shapes' %}active{% endif %}"><i class="fa-solid fa-diamond"></i>Diamond shapes</a>{% endif %}
+        {% if request|can_open:'resource_list sizes' %}<a href="{% url 'dashboard:resource_list' 'sizes' %}" class="{% if res == 'sizes' %}active{% endif %}"><i class="fa-solid fa-ring"></i>Ring sizes</a>{% endif %}
+        {% if request|can_open:'resource_list stones' %}<a href="{% url 'dashboard:resource_list' 'stones' %}" class="{% if res == 'stones' %}active{% endif %}"><i class="fa-regular fa-gem"></i>Stone options</a>{% endif %}
+        {% if request|can_open:'resource_list tags' %}<a href="{% url 'dashboard:resource_list' 'tags' %}" class="{% if res == 'tags' %}active{% endif %}"><i class="fa-solid fa-hashtag"></i>Tags</a>{% endif %}
+        {% if request|can_open:'review_list' %}<a href="{% url 'dashboard:review_list' %}" class="{% if 'review' in url %}active{% endif %}"><i class="fa-solid fa-star-half-stroke"></i>Reviews{% if badge.reviews %}<b class="count">{{ badge.reviews }}</b>{% endif %}</a>{% endif %}
         <h4>Homepage</h4>
-        <a href="{% url 'dashboard:home_sections' %}" class="{% if 'home_section' in url %}active{% endif %}"><i class="fa-solid fa-bars-staggered"></i>Homepage management</a>
-        <a href="{% url 'dashboard:homepage' %}" class="{% if url == 'homepage' %}active{% endif %}"><i class="fa-solid fa-house"></i>Homepage settings</a>
-        <a href="{% url 'dashboard:resource_list' 'sections' %}" class="{% if res == 'sections' %}active{% endif %}"><i class="fa-solid fa-table-cells-large"></i>Homepage cards</a>
-        <a href="{% url 'dashboard:resource_list' 'home-products' %}" class="{% if res == 'home-products' %}active{% endif %}"><i class="fa-solid fa-gem"></i>Homepage product cards</a>
+        {% if request|can_open:'home_sections' %}<a href="{% url 'dashboard:home_sections' %}" class="{% if 'home_section' in url %}active{% endif %}"><i class="fa-solid fa-bars-staggered"></i>Homepage management</a>{% endif %}
+        {% if request|can_open:'homepage' %}<a href="{% url 'dashboard:homepage' %}" class="{% if url == 'homepage' %}active{% endif %}"><i class="fa-solid fa-house"></i>Homepage settings</a>{% endif %}
+        {% if request|can_open:'resource_list sections' %}<a href="{% url 'dashboard:resource_list' 'sections' %}" class="{% if res == 'sections' %}active{% endif %}"><i class="fa-solid fa-table-cells-large"></i>Homepage cards</a>{% endif %}
+        {% if request|can_open:'resource_list home-products' %}<a href="{% url 'dashboard:resource_list' 'home-products' %}" class="{% if res == 'home-products' %}active{% endif %}"><i class="fa-solid fa-gem"></i>Homepage product cards</a>{% endif %}
         <h4>Website</h4>
-        <a href="{% url 'dashboard:page_list' %}" class="{% if url == 'page_list' or url == 'page_add' or url == 'page_edit' or url == 'page_delete' %}active{% endif %}"><i class="fa-solid fa-file-lines"></i>Website pages</a>
-        <a href="{% url 'dashboard:system_pages' %}" class="{% if 'system_page' in url %}active{% endif %}"><i class="fa-solid fa-heading"></i>Page headings &amp; texts</a>
-        <a href="{% url 'dashboard:mega_menus' %}" class="{% if 'mega_' in url %}active{% endif %}"><i class="fa-solid fa-table-columns"></i>Mega menu</a>
-        <a href="{% url 'dashboard:resource_list' 'links' %}" class="{% if res == 'links' %}active{% endif %}"><i class="fa-solid fa-link"></i>Menus &amp; footer links</a>
-        <a href="{% url 'dashboard:footer_settings' %}" class="{% if url == 'footer_settings' %}active{% endif %}"><i class="fa-solid fa-shoe-prints"></i>Footer settings</a>
-        <a href="{% url 'dashboard:product_page_settings' %}" class="{% if url == 'product_page_settings' %}active{% endif %}"><i class="fa-solid fa-store"></i>Product page settings</a>
-        <a href="{% url 'dashboard:resource_list' 'faqs' %}" class="{% if res == 'faqs' %}active{% endif %}"><i class="fa-solid fa-circle-question"></i>FAQs</a>
-        <a href="{% url 'dashboard:resource_list' 'posts' %}" class="{% if res == 'posts' %}active{% endif %}"><i class="fa-solid fa-newspaper"></i>Journal</a>
-        <a href="{% url 'dashboard:resource_list' 'payment-icons' %}" class="{% if res == 'payment-icons' %}active{% endif %}"><i class="fa-solid fa-credit-card"></i>Payment icons</a>
+        {% if request|can_open:'page_list' %}<a href="{% url 'dashboard:page_list' %}" class="{% if url == 'page_list' or url == 'page_add' or url == 'page_edit' or url == 'page_delete' %}active{% endif %}"><i class="fa-solid fa-file-lines"></i>Website pages</a>{% endif %}
+        {% if request|can_open:'system_pages' %}<a href="{% url 'dashboard:system_pages' %}" class="{% if 'system_page' in url %}active{% endif %}"><i class="fa-solid fa-heading"></i>Page headings &amp; texts</a>{% endif %}
+        {% if request|can_open:'mega_menus' %}<a href="{% url 'dashboard:mega_menus' %}" class="{% if 'mega_' in url %}active{% endif %}"><i class="fa-solid fa-table-columns"></i>Mega menu</a>{% endif %}
+        {% if request|can_open:'resource_list links' %}<a href="{% url 'dashboard:resource_list' 'links' %}" class="{% if res == 'links' %}active{% endif %}"><i class="fa-solid fa-link"></i>Menus &amp; footer links</a>{% endif %}
+        {% if request|can_open:'footer_settings' %}<a href="{% url 'dashboard:footer_settings' %}" class="{% if url == 'footer_settings' %}active{% endif %}"><i class="fa-solid fa-shoe-prints"></i>Footer settings</a>{% endif %}
+        {% if request|can_open:'product_page_settings' %}<a href="{% url 'dashboard:product_page_settings' %}" class="{% if url == 'product_page_settings' %}active{% endif %}"><i class="fa-solid fa-store"></i>Product page settings</a>{% endif %}
+        {% if request|can_open:'resource_list faqs' %}<a href="{% url 'dashboard:resource_list' 'faqs' %}" class="{% if res == 'faqs' %}active{% endif %}"><i class="fa-solid fa-circle-question"></i>FAQs</a>{% endif %}
+        {% if request|can_open:'resource_list posts' %}<a href="{% url 'dashboard:resource_list' 'posts' %}" class="{% if res == 'posts' %}active{% endif %}"><i class="fa-solid fa-newspaper"></i>Journal</a>{% endif %}
+        {% if request|can_open:'resource_list payment-icons' %}<a href="{% url 'dashboard:resource_list' 'payment-icons' %}" class="{% if res == 'payment-icons' %}active{% endif %}"><i class="fa-solid fa-credit-card"></i>Payment icons</a>{% endif %}
         <h4>Settings</h4>
-        <a href="{% url 'dashboard:site_settings' %}" class="{% if url == 'site_settings' %}active{% endif %}"><i class="fa-solid fa-sliders"></i>Site settings</a>
-        <a href="{% url 'dashboard:appearance' %}" class="{% if url == 'appearance' %}active{% endif %}"><i class="fa-solid fa-brush"></i>Appearance settings</a>
+        {% if request|can_open:'site_settings' %}<a href="{% url 'dashboard:site_settings' %}" class="{% if url == 'site_settings' %}active{% endif %}"><i class="fa-solid fa-sliders"></i>Site settings</a>{% endif %}
+        {% if request|can_open:'appearance' %}<a href="{% url 'dashboard:appearance' %}" class="{% if url == 'appearance' %}active{% endif %}"><i class="fa-solid fa-brush"></i>Appearance settings</a>{% endif %}
         {% if perms.dashboard.change_dashboardtheme %}<a href="{% url 'dashboard:theme' %}" class="{% if url == 'theme' %}active{% endif %}"><i class="fa-solid fa-fill-drip"></i>Dashboard theme</a>{% endif %}
         {% if perms.website.change_customstyle %}<a href="{% url 'dashboard:css_list' %}" class="{% if 'css' in url %}active{% endif %}"><i class="fa-brands fa-css3-alt"></i>Custom CSS</a>{% endif %}
         <a href="{% url 'dashboard:password' %}" class="{% if url == 'password' %}active{% endif %}"><i class="fa-solid fa-key"></i>Password</a>
@@ -71,10 +71,10 @@
 <div class="dash-main">
     <header class="dash-topbar">
         <button class="menu-toggle" id="menuToggle" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
-        <form class="dash-search" action="{% url 'dashboard:order_list' %}" method="get" role="search">
+        {% if request|can_open:'order_list' %}<form class="dash-search" action="{% url 'dashboard:order_list' %}" method="get" role="search">
             <i class="fa-solid fa-magnifying-glass"></i>
             <input type="search" name="q" placeholder="Find an order by number, name or email…" value="{{ request.GET.q|default:'' }}">
-        </form>
+        </form>{% endif %}
         <div class="dash-user">
             <span class="name">{{ request.user.get_full_name|default:request.user.username }}</span>
             <span class="avatar">{{ request.user.username|first|upper }}</span>

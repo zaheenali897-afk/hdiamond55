@@ -11,6 +11,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
+from apps.dashboard.tests.helpers import shop_staff
 from apps.products.models import (
     Attribute, AttributeValue, Category, MetalColour, Product, ProductImage, ProductVariation, VariationImage,
 )
@@ -28,7 +29,7 @@ def picture(name="p.jpg", colour=(200, 150, 90), fmt="JPEG"):
 
 class Base(MediaTestMixin, TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("staff@test.com", "staff@test.com", "Staff-Pass-12345", is_staff=True)
+        self.staff = shop_staff(User.objects.create_user("staff@test.com", "staff@test.com", "Staff-Pass-12345", is_staff=True))
         self.client.force_login(self.staff)
         self.shopper = Client()
         self.category = Category.objects.create(name="Rings")

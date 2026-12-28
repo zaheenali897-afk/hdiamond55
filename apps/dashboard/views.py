@@ -1,8 +1,8 @@
 """
 Custom admin dashboard views.
 
-Every view here uses StaffRequiredMixin, so only logged-in staff users
-(owner.can_use_admin) can open the dashboard. Everyone else gets a 403 page (middleware.py).
+Every view here uses StaffRequiredMixin: only the owner, and staff accounts with the permission for that page
+(permissions.py), get in. Everyone else gets a 403 page (middleware.py).
 """
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
@@ -37,6 +37,7 @@ from apps.products.models import (
 from apps.website.media_files import delete_file
 from apps.website.models import HomePage, SiteSettings
 
+from . import permissions
 from .forms import (
     CustomerForm, HomePageForm, OrderNoteForm, OrderStatusForm, PaymentRecordForm, ProductForm, ProductImageFormSet, RefundForm,
     SiteSettingsForm, VariationFormSet, resource_form_for, unique_variation_sku,
@@ -53,7 +54,9 @@ class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     login_url = reverse_lazy("customers:login")
 
     def test_func(self):
-        return can_use_admin(self.request.user)
+        request, match = self.request, self.request.resolver_match
+        return can_use_admin(request.user) and permissions.allowed(
+            request.user, match.url_name, match.kwargs, request.method not in ("GET", "HEAD", "OPTIONS"), request.POST)
 
     def handle_no_permission(self):
         if self.request.user.is_authenticated:
@@ -83,9 +86,32 @@ class DashboardHomeView(StaffRequiredMixin, TemplateView):
     template_name = "dashboard/home.html"
 
     def get_context_data(self, **kwargs):
+        """Staff see only the parts they have the permission for."""
         ctx = super().get_context_data(**kwargs)
-        now = timezone.now()
-        today = timezone.localdate()
+        user, today = self.request.user, timezone.localdate()
+        ctx.update(now=timezone.now(), stats=[], see_orders=permissions.has(user, "orders.view_order"),
+                   see_products=permissions.has(user, "products.view_product"),
+                   see_appointments=permissions.has(user, "appointments.view_appointment"),
+                   see_reviews=permissions.has(user, "products.view_review"))
+        if ctx["see_orders"]:
+            self.add_orders(ctx, today)
+        if permissions.has(user, "auth.view_user"):
+            ctx["stats"].append({"label": "Customers", "value": User.objects.filter(is_staff=False).count(), "icon": "fa-users",
+                                 "url": reverse("dashboard:customer_list")})
+        if ctx["see_products"]:
+            ctx["stats"].append({"label": "Active products", "value": Product.objects.filter(is_active=True).count(),
+                                 "icon": "fa-gem", "url": reverse("dashboard:product_list")})
+            ctx["low_stock"] = Product.objects.filter(
+                stock_quantity__lte=LOW_STOCK_LEVEL, is_active=True).order_by("stock_quantity")[:6]
+        if ctx["see_appointments"]:
+            ctx["upcoming"] = Appointment.objects.filter(date__gte=today).exclude(
+                status="cancelled").order_by("date", "time")[:5]
+        if ctx["see_reviews"]:
+            ctx["pending_reviews"] = Review.objects.pending().count()
+        return ctx
+
+    @staticmethod
+    def add_orders(ctx, today):
         live_orders = Order.objects.exclude(status=Order.Status.CANCELLED)
 
         # Revenue per day for the last 30 days (cancelled orders excluded)
@@ -115,8 +141,6 @@ class DashboardHomeView(StaffRequiredMixin, TemplateView):
             stats=[
                 {"label": "Sales, last 30 days", "value": f"£{month_revenue:,.2f}", "icon": "fa-sterling-sign", "url": reverse("dashboard:order_list")},
                 {"label": "Orders to handle", "value": Order.objects.filter(status__in=["pending", "confirmed", "processing"]).count(), "icon": "fa-bag-shopping", "url": reverse("dashboard:order_list") + "?status=pending"},
-                {"label": "Customers", "value": User.objects.filter(is_staff=False).count(), "icon": "fa-users", "url": reverse("dashboard:customer_list")},
-                {"label": "Active products", "value": Product.objects.filter(is_active=True).count(), "icon": "fa-gem", "url": reverse("dashboard:product_list")},
             ],
             days=days,
             month_total=sum(d["revenue"] for d in days),
@@ -124,12 +148,7 @@ class DashboardHomeView(StaffRequiredMixin, TemplateView):
             by_status=by_status,
             top_products=top_products,
             recent_orders=Order.objects.order_by("-created_at")[:6],
-            low_stock=Product.objects.filter(stock_quantity__lte=LOW_STOCK_LEVEL, is_active=True).order_by("stock_quantity")[:6],
-            upcoming=Appointment.objects.filter(date__gte=today).exclude(status="cancelled").order_by("date", "time")[:5],
-            pending_reviews=Review.objects.pending().count(),
-            now=now,
         )
-        return ctx
 
 
 # --------------------------------------------------------------------------

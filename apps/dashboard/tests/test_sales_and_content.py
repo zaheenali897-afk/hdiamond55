@@ -3,6 +3,7 @@ from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.dashboard.tests.helpers import shop_staff
 from apps.orders.models import Coupon, Order, Payment
 from apps.products.models import RingSize
 from apps.products.tests.helpers import MediaTestMixin, make_catalogue
@@ -13,7 +14,7 @@ User = get_user_model()
 
 class OrderManagementTests(MediaTestMixin, TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("staff", password="x-Pass-12345", is_staff=True)
+        self.staff = shop_staff(User.objects.create_user("staff", password="x-Pass-12345", is_staff=True))
         self.cat, self.yellow, self.rose, self.product = make_catalogue()
         self.size = RingSize.objects.create(name="L")
         self.product.ring_sizes.add(self.size)
@@ -73,7 +74,7 @@ class OrderManagementTests(MediaTestMixin, TestCase):
 
 class CustomerAndContentTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("staff", password="x-Pass-12345", is_staff=True)
+        self.staff = shop_staff(User.objects.create_user("staff", password="x-Pass-12345", is_staff=True))
         self.customer = User.objects.create_user("c@test.com", "c@test.com", "x-Pass-12345", first_name="Cleo")
         self.client.force_login(self.staff)
 

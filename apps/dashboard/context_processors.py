@@ -7,6 +7,7 @@ def dashboard_counts(request):
     from apps.products.models import Review
     from apps.website.models import ContactMessage, CustomStyle
 
+    from . import permissions
     from .models import DashboardTheme
 
     dashboard_css = CustomStyle.objects.filter(scope=CustomStyle.Scope.DASHBOARD).first()
@@ -17,13 +18,14 @@ def dashboard_counts(request):
             css = dashboard_css.draft_css if dashboard_css.is_active else ""
         elif dashboard_css.is_active:
             css = dashboard_css.css
+    badges = {
+        "orders": ("orders.view_order", Order.objects.filter(status=Order.Status.PENDING)),
+        "reviews": ("products.view_review", Review.objects.pending()),
+        "appointments": ("appointments.view_appointment", Appointment.objects.filter(status=Appointment.Status.REQUESTED)),
+        "messages": ("website.view_contactmessage", ContactMessage.objects.filter(is_read=False)),
+    }
     return {
-        "badge": {
-            "orders": Order.objects.filter(status=Order.Status.PENDING).count(),
-            "reviews": Review.objects.pending().count(),
-            "appointments": Appointment.objects.filter(status=Appointment.Status.REQUESTED).count(),
-            "messages": ContactMessage.objects.filter(is_read=False).count(),
-        },
+        "badge": {name: rows.count() for name, (needed, rows) in badges.items() if permissions.has(request.user, needed)},
         "dashboard_theme": DashboardTheme.load(),
         "dashboard_custom_css": CustomStyle.safe(css),
     }

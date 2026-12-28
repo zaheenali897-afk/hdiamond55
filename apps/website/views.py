@@ -7,7 +7,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.generic import TemplateView
 
+from apps.customers.throttle import client_ip
 from apps.dashboard.owner import can_use_admin
+from apps.dashboard.permissions import has
 
 from .forms import ContactForm
 from .homepage.rendering import prepare
@@ -55,7 +57,7 @@ class HomeView(TemplateView):
 def page_view(request, slug):
     """Text pages (About, Privacy, Terms …). Drafts are visible only to signed-in staff (for previewing)."""
     page = get_object_or_404(Page.objects.prefetch_related("content_blocks"), slug=slug)
-    if not page.is_published and not can_use_admin(request.user):
+    if not page.is_published and not (can_use_admin(request.user) and has(request.user, "website.view_page")):
         # A draft that the menus link to (e.g. Privacy Policy before you've written it): show a short notice
         # instead of an error page. Nothing of the draft text is shown.
         return render(request, "frontend/page_draft.html", {"page": page}, status=200)
@@ -71,8 +73,8 @@ def faq_view(request):
 
 
 def _fingerprint(request):
-    ip = request.META.get("REMOTE_ADDR", "")
-    return hashlib.sha256(f"{settings.SECRET_KEY}:{ip}".encode()).hexdigest()
+    """The visitor's own connection, not the hosting proxy that every visitor comes through."""
+    return hashlib.sha256(f"{settings.SECRET_KEY}:{client_ip(request)}".encode()).hexdigest()
 
 
 CONTACT_LIMIT_PER_HOUR = 5

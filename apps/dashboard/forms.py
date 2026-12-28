@@ -27,6 +27,8 @@ from apps.products.models import (
     validate_image_size,
 )
 
+from apps.products.photos import without_hidden_data
+
 from .models import DashboardTheme
 
 User = get_user_model()
@@ -563,6 +565,10 @@ class AdminReviewForm(DashboardModelForm):
         super().__init__(*args, **kwargs)
         self.fields["name"].required = True
         self.fields["product"].queryset = Product.objects.order_by("name")
+
+    def clean_photo(self):
+        photo = self.cleaned_data.get("photo")
+        return without_hidden_data(photo) if hasattr(photo, "content_type") else photo  # only a new upload
 
 
 class ReviewStatusForm(DashboardModelForm):

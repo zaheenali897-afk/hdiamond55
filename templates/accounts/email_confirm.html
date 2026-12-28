@@ -1,0 +1,13 @@
+{% extends 'accounts/_layout.html' %}
+{% block title %}Confirm your email | {{ site.site_name }}{% endblock %}
+{% block heading %}Confirm your email{% endblock %}
+{% block account_content %}
+{% if new_email %}
+<form method="post" class="panel">{% csrf_token %}
+    <p>Use <strong>{{ new_email }}</strong> for your account from now on? You will sign in with this address.</p>
+    <button class="btn-navy" style="margin-top:18px">Confirm new email</button>
+</form>
+{% else %}
+<div class="panel"><p>This link has expired, was already used, or belongs to another account. <a href="{% url 'customers:profile' %}">Ask for a new one</a>.</p></div>
+{% endif %}
+{% endblock %}

@@ -226,7 +226,10 @@ class ProductionSettingsTests(TestCase):
         self.assertEqual(s["STORAGES"]["staticfiles"]["BACKEND"],
                          "django.contrib.staticfiles.storage.StaticFilesStorage")
         self.assertEqual(s["UPLOAD"], 4_400_000)
-        self.assertIn("https://*.vercel.app", s["CSRF"])
+        for host in ("hdiamond55.vercel.app", "hd-abc.vercel.app"):
+            self.assertIn(host, s["HOSTS"])
+            self.assertIn(f"https://{host}", s["CSRF"])
+        self.assertFalse([x for x in s["HOSTS"] + s["CSRF"] if "*" in x or x.startswith(".")])  # nobody else's website
 
     def test_platforms_refuse_sqlite(self):
         for env in ({"RENDER": "true"}, {"RAILWAY_ENVIRONMENT_NAME": "production"}, {"VERCEL": "1"}):

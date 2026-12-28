@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from apps.dashboard.tests.helpers import shop_staff
 from apps.products.models import Category, MetalColour, Product, ProductImage, RingSize
 from apps.products.tests.helpers import MediaTestMixin, make_catalogue, make_image
 
@@ -19,14 +20,14 @@ class PermissionTests(TestCase):
             self.assertEqual(self.client.get(url).status_code, 403, url)
 
     def test_staff_login_flow(self):
-        User.objects.create_user("admin1", password="x-Pass-12345", is_staff=True)
+        shop_staff(User.objects.create_user("admin1", password="x-Pass-12345", is_staff=True))
         r = self.client.post(reverse("customers:login"), {"username": "admin1", "password": "x-Pass-12345"})
         self.assertRedirects(r, reverse("dashboard:home"))
 
 
 class ProductManagementTests(MediaTestMixin, TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("staff", password="x-Pass-12345", is_staff=True)
+        self.staff = shop_staff(User.objects.create_user("staff", password="x-Pass-12345", is_staff=True))
         self.client.force_login(self.staff)
         self.cat, self.yellow, self.rose, self.product = make_catalogue()
         self.size = RingSize.objects.create(name="J")

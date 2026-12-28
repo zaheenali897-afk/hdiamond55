@@ -68,7 +68,8 @@ CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "")
 # The platform's own address is always allowed, so a first deploy works before you add a custom domain.
 _platform_hosts = []
 if IS_VERCEL:
-    _platform_hosts += [".vercel.app", os.getenv("VERCEL_URL", ""), os.getenv("VERCEL_BRANCH_URL", ""),
+    # Named one by one: "*.vercel.app" would trust the website of every other Vercel customer.
+    _platform_hosts += ["hdiamond55.vercel.app", os.getenv("VERCEL_URL", ""), os.getenv("VERCEL_BRANCH_URL", ""),
                         os.getenv("VERCEL_PROJECT_PRODUCTION_URL", "")]
 if IS_RENDER:
     _platform_hosts += [os.getenv("RENDER_EXTERNAL_HOSTNAME", "")]
@@ -122,6 +123,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.website.middleware.ContentSecurityPolicyMiddleware",
     # Database outage -> logged + a friendly "back in a moment" page (HTTP 503) instead of a crash page.
     "apps.website.health.DatabaseUnavailableMiddleware",
     # /dashboard/ and /django-admin/ answer 403 to everybody but the owner (last: it needs request.user).
@@ -371,6 +373,16 @@ X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 SESSION_COOKIE_HTTPONLY = True
+# Content-Security-Policy, for now only as a report in the browser's console: nothing is blocked
+# (apps/website/middleware.py). Inline scripts and styles are part of the original design.
+_media_source = ""
+if MEDIA_STORAGE == "s3":
+    _media_source = f"https://{AWS_S3_CUSTOM_DOMAIN}" if AWS_S3_CUSTOM_DOMAIN else (
+        "https://" + (AWS_S3_ENDPOINT_URL or "https://*.amazonaws.com").split("//", 1)[-1].split("/", 1)[0])
+CSP_REPORT_ONLY = "; ".join([
+    "default-src 'self'", "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com",
+    f"img-src 'self' data: blob: {_media_source}".strip(), "object-src 'none'", "base-uri 'self'", "form-action 'self'"])
 if not DEBUG:
     SESSION_COOKIE_SECURE = env_bool("DJANGO_SECURE_COOKIES", True)
     CSRF_COOKIE_SECURE = env_bool("DJANGO_SECURE_COOKIES", True)

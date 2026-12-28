@@ -11,6 +11,7 @@ from django.db import connection
 from django.test import TestCase, TransactionTestCase, override_settings, skipUnlessDBFeature
 from django.urls import reverse
 
+from apps.dashboard.tests.helpers import shop_staff
 from apps.products.models import StoneOption
 from apps.products.tests.helpers import MediaTestMixin, make_catalogue
 from apps.website.models import SiteSettings
@@ -38,7 +39,7 @@ def refunds(order):
 
 class RefundTests(TestCase):
     def setUp(self):
-        self.staff = User.objects.create_user("staff", password="x-Pass-12345", is_staff=True)
+        self.staff = shop_staff(User.objects.create_user("staff", password="x-Pass-12345", is_staff=True))
         self.staff.user_permissions.add(Permission.objects.get(codename="process_refund"))
         self.client.force_login(self.staff)
         self.order = make_order()
@@ -230,7 +231,7 @@ class OrderEmailAndStoneTests(MediaTestMixin, TestCase):
         shown = "Stone: Oval 1.5ct &lt;VS1&gt;"
         self.assertContains(self.client.get(reverse("orders:confirmation", args=[order.number])), shown)
         self.assertContains(self.client.get(reverse("customers:order_detail", args=[order.number])), shown)
-        self.client.force_login(User.objects.create_user("staff", password="x", is_staff=True))
+        self.client.force_login(shop_staff(User.objects.create_user("staff", password="x", is_staff=True)))
         self.assertContains(self.client.get(reverse("dashboard:order_detail", args=[order.pk])), shown)
         from reportlab.platypus import Paragraph
         with mock.patch("apps.orders.invoice.Paragraph", side_effect=Paragraph) as paragraph:

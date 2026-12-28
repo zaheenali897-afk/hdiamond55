@@ -1,6 +1,7 @@
 from django import forms
 
 from .media import product_colours
+from .photos import without_hidden_data
 from .models import MetalColour, ProductVariation, Review, RingSize, StoneOption
 
 
@@ -111,7 +112,7 @@ class ReviewForm(forms.ModelForm):
         if photo and hasattr(photo, "content_type") and photo.content_type not in (
                 "image/jpeg", "image/png", "image/webp"):
             raise forms.ValidationError("Please upload a JPG, PNG or WebP photo.")
-        return photo
+        return without_hidden_data(photo) if photo else photo
 
     def clean_body(self):
         body = (self.cleaned_data.get("body") or "").strip()

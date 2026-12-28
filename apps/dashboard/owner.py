@@ -49,8 +49,8 @@ def can_use_admin(user):
     if not (user.is_authenticated and user.is_active and user.is_staff):
         return False
     owner = current_owner()
-    if owner is None:
-        return True
+    if owner is None:  # nobody recorded yet: only a full admin, never a limited staff account
+        return user.is_superuser
     return is_owner(user, owner) or (owner.staff_allowed and not user.is_superuser)
 
 

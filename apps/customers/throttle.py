@@ -116,6 +116,31 @@ def release_attempt(request, username):
     remove_expired()
 
 
+def within_limit(action, limit, window, *who):
+    """Count one use of a public form (password reset, sign-up, booking, order …) by `who`: an internet connection or an
+    email address. False when there were already `limit` within `window`. Same table, also without readable names."""
+    now, key = timezone.now(), _key("form", action, *who)
+    with transaction.atomic():
+        row = _locked_row(key, now)
+        if row.expires_at <= now:
+            row.failures = 0
+        if row.failures >= limit:
+            return False
+        if row.failures == 0:
+            row.expires_at = now + window
+        row.failures += 1
+        row.save(update_fields=["failures", "expires_at"])
+    remove_expired()
+    return True
+
+
+def form_allowed(request, action, per_connection, email="", per_email=0):
+    """Limits per hour. `email`: whoever would get the mail this form sends."""
+    hour = timedelta(hours=1)
+    return within_limit(action, per_connection, hour, client_ip(request)) and (
+        not email or within_limit(action, per_email, hour, "email", email.strip().lower()))
+
+
 def remove_expired(batch=200):
     """Keep the table small. Only ever touches this table's own expired rows."""
     with transaction.atomic():
