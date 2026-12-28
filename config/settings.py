@@ -125,6 +125,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.website.middleware.ContentSecurityPolicyMiddleware",
+    "apps.website.middleware.MethodNotAllowedPageMiddleware",
     # Database outage -> logged + a friendly "back in a moment" page (HTTP 503) instead of a crash page.
     "apps.website.health.DatabaseUnavailableMiddleware",
     # /dashboard/ and /django-admin/ answer 403 to everybody but the owner (last: it needs request.user).

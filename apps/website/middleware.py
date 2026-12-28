@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.template.loader import render_to_string
 from django.utils.functional import cached_property
 
 from apps.payments import gateways
@@ -36,4 +37,17 @@ class ContentSecurityPolicyMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
         response.headers.setdefault("Content-Security-Policy-Report-Only", self.policy)
+        return response
+
+
+class MethodNotAllowedPageMiddleware:
+    """Opening an address that only takes forms (405) is an empty page in Django. A person in a browser gets the error page."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if response.status_code == 405 and not response.streaming and not response.content and "text/html" in request.headers.get("Accept", ""):
+            response.content = render_to_string("405.html")
         return response

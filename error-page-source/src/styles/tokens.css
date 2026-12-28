@@ -1,0 +1,15 @@
+/* One scene, one palette: an overcast blue day that turns to night as the lights come on.
+   The 3D scene has its own colors in src/scene/engine.js (the shaders) and src/settings.js (the bulbs). */
+@font-face{font-family:Onest;src:url('../assets/fonts/Onest-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:block}
+:root{
+  color-scheme:dark;
+  --ink:#fff;            /* headline, links */
+  --soft:#e3ecf6;        /* the line under the headline */
+  --lamp:#ffd9a0;        /* focus rings */
+  --navy:#14284a;        /* words on white buttons */
+  --paper:#fff;          /* buttons, the note */
+  --paper-hover:#e6eefa;
+  --sky-top:#42638d;     /* page ground before the scene draws */
+  --sky-low:#b9cbdc;
+  --font:Onest,system-ui,sans-serif;
+}

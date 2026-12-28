@@ -1,0 +1,26 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+{# Every error page: the numerals, the first headline and the last line differ. Source of the scene: error-page-source/. #}
+<head>
+<meta charset="utf-8">
+<title>{% block title %}{% endblock %} | H Diamond Jewellery</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#42638d">
+<link rel="stylesheet" href="{% static 'error-page/main.css' %}">
+</head>
+<body data-code="{% block code %}{% endblock %}" data-last="{% block last %}{% endblock %}"{% block keep %}{% endblock %}>
+<canvas id="scene" role="img" aria-label="A snowy fir tree"></canvas>
+<header><a href="/" data-home>Home</a><button id="sound" aria-pressed="false">Sound off</button></header>
+<section id="copy">
+  <div><h1 id="h">{% block headline %}{% endblock %}</h1></div>
+  <div><h2 id="p">{% block line %}{% endblock %}</h2>
+  <button id="act" hidden>Shake it for me</button></div>
+</section>
+<a id="home" href="/" data-home draggable="false">Take me home</a>
+<div id="heat"></div>
+<div id="note" role="status"></div>
+<div id="cursor" aria-hidden="true"><i></i><svg viewBox="0 0 28 28" width="28" height="28"><path d="M6 3.5v19l5.2-4.6 3.4 7.6 3.1-1.4-3.4-7.5h6.9z" fill="#fff" stroke="#14284a" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+<script type="module" src="{% static 'error-page/scene.js' %}"></script>
+</body>
+</html>

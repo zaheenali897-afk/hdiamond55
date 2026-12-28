@@ -1,5 +1,15 @@
 # Changelog
 
+## V15.1 — Error pages (28 December 2026)
+
+No migration, no new Python packages, no new environment variables.
+- 400, 403, 404, 405, 500 and 503 and the "form expired" page all show the snowed-in scene, each with its own numerals and
+  words. They need no database. Without 3D or JavaScript the same words and the way home show as plain text.
+- Opening an address that only takes forms (405) was an empty page; a browser now gets the error page.
+- Answers for programs (dashboard saves, payment webhooks, health checks) are unchanged.
+- Source: `error-page-source/` (three.js, built with Vite). The built files are in `static/error-page/` and are committed, so
+  deployment needs no Node. Font: Onest, SIL OFL 1.1.
+
 ## V15 — Worldwide payments (28 December 2026)
 
 Migrations: `payments 0001`, `payments 0002` (cash on delivery as it was, and a list of currencies), `orders 0007` (new

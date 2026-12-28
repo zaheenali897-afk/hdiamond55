@@ -13,3 +13,6 @@ staticfiles/
 logs/
 deploy/
 *.bat
+
+# Source of the error pages; the built files are in static/error-page/
+/error-page-source/

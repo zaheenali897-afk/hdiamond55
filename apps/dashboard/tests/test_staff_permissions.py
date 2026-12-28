@@ -194,7 +194,7 @@ class StaffPermissionTests(MediaTestMixin, TestCase):
     def test_every_dashboard_form_needs_the_csrf_token(self):
         client = signed_in(self.owner, enforce_csrf_checks=True)
         for name, address in self.addresses():
-            self.assertContains(client.post(address), "CSRF", status_code=403, msg_prefix=name)
+            self.assertContains(client.post(address), "this form was not sent", status_code=403, msg_prefix=name)
 
     def test_admin_sessions_are_short_and_customer_sessions_are_not(self):
         client = signed_in(self.owner)
