@@ -13,4 +13,3 @@ staticfiles/
 logs/
 deploy/
 *.bat
-node_modules/
