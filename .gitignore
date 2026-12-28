@@ -45,3 +45,6 @@ seed/
 counts-*.txt
 *.pem
 *.key
+
+# Node packages
+node_modules/
