@@ -13,3 +13,4 @@ staticfiles/
 logs/
 deploy/
 *.bat
+.claude/
