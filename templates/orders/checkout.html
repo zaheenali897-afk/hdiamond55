@@ -1,4 +1,5 @@
 {% extends 'frontend/base.html' %}
+{% load static %}
 {% block title %}Checkout | {{ site.site_name }}{% endblock %}
 {% block content %}
 <div class="shop-page">
@@ -7,7 +8,7 @@
     <h1>{{ page_content.heading|default:"Checkout" }}</h1>
     {% if page_content.intro %}<p class="page-intro">{{ page_content.intro }}</p>{% endif %}
     <p class="page-intro">{% if not user.is_authenticated %}Have an account? <a href="{% url 'customers:login' %}?next={% url 'orders:checkout' %}">Sign in</a> for faster checkout — or continue as a guest.{% else %}Signed in as {{ user.email }}.{% endif %}</p>
-    <form method="post" class="cart-layout" novalidate>{% csrf_token %}
+    <form method="post" class="cart-layout" novalidate data-checkout data-options="{% url 'payments:options' %}">{% csrf_token %}
         <div>
             {% if form.non_field_errors %}<div class="site-message error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
             <div class="panel">
@@ -38,8 +39,8 @@
             </div>
             <div class="panel stack-top">
                 <h2>Payment</h2>
-                <div class="form-row">{{ form.payment_method }}{{ form.payment_method.errors }}</div>
-                {% for g in gateways %}<p class="muted small-note">{{ g.description }}</p>{% endfor %}
+                <div id="payOptions">{% include 'payments/_options.html' %}</div>
+                <noscript><button class="btn-line" name="update" value="1">Show ways to pay for this country or currency</button></noscript>
                 <p class="secure-note"><i class="fa-solid fa-shield-halved"></i> We never store card details on our servers.</p>
             </div>
         </div>
@@ -54,7 +55,8 @@
             {% if cart.coupon %}<div class="sum-row"><span>Discount ({{ cart.coupon.code }})</span><span>−£{{ cart.discount|floatformat:"2g" }}</span></div>{% endif %}
             <div class="sum-row"><span>Delivery</span><span>{% if cart.shipping %}£{{ cart.shipping|floatformat:"2g" }}{% else %}Free{% endif %}</span></div>
             <div class="sum-row total"><span>Total</span><span>£{{ cart.total|floatformat:"2g" }}</span></div>
-            <button class="btn-gold btn-block" type="submit">Place order</button>
+            <div class="sum-row" id="payLine"{% if not choice.currency or choice.currency.is_base %} hidden{% endif %}><span>You pay</span><strong>{{ choice.pay_text }}</strong></div>
+            <button class="btn-gold btn-block" type="submit" data-place>Place order</button>
             <p class="secure-note">By placing your order you agree to our terms.</p>
         </aside>
     </form>
@@ -65,13 +67,4 @@
     {% endif %}
 </div>
 {% endblock %}
-{% block scripts %}
-<script>
-(function () {
-    var same = document.getElementById('{{ form.billing_same_as_shipping.id_for_label }}');
-    var box = document.getElementById('billingFields');
-    function sync() { box.style.display = same.checked ? 'none' : ''; }
-    if (same && box) { same.addEventListener('change', sync); sync(); }
-})();
-</script>
-{% endblock %}
+{% block scripts %}<script src="{% static 'js/checkout.js' %}"></script>{% endblock %}

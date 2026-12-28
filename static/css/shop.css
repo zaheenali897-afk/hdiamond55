@@ -219,6 +219,20 @@ a.btn-navy, a.btn-gold { color: var(--white); }
 .mini-lines img { width: 52px; height: 52px; object-fit: contain; background: var(--white); }
 .mini-lines .grow { flex: 1; }
 .secure-note { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+.sum-row[hidden], .pay-icons [hidden] { display: none; }
+.pay-amount { margin: 14px 0; font-size: 16px; }
+.pay-amount small { display: block; margin-top: 4px; font-size: 12px; }
+.pay-list { margin: 0; padding: 0; border: 0; }
+.pay-option { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 14px; border: 1px solid var(--line); cursor: pointer; }
+.pay-option + .pay-option { margin-top: 8px; }
+.pay-option:has(input:checked) { border-color: var(--gold); background: var(--gold-tint); }
+.pay-text { flex: 1 1 180px; min-width: 0; }
+.pay-text strong { color: var(--navy); font-weight: 600; }
+.pay-text small { display: block; color: var(--muted); font-size: 13px; }
+.pay-test { color: var(--warning); font-size: 12px; }
+.pay-icons { display: flex; flex-wrap: wrap; gap: 8px; }
+.pay-icons i { background: none; color: var(--navy); font-size: 26px; }
+#payOptions[aria-busy=true] { opacity: .5; }
 
 /* ===== 9. Account ===== */
 .account-layout { display: grid; grid-template-columns: 230px 1fr; gap: 34px; align-items: start; }

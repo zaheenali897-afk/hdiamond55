@@ -1,0 +1,22 @@
+{# The payment part of the checkout and of the “Pay order” page. checkout.js loads it again when the country or currency changes. #}
+<div class="pay-options" data-pay="{{ choice.pay_text }}" data-online="{% if choice.selected.provider.is_online %}1{% endif %}">
+    {% if choice.error %}<ul class="errorlist" role="alert"><li>{{ choice.error }}</li></ul>{% endif %}
+    {% if choice.offers %}
+        {% if choice.options.currencies|length > 1 %}
+        <div class="form-row"><label for="id_currency">Currency</label>
+            <select name="currency" id="id_currency">{% for c in choice.options.currencies %}<option value="{{ c.code }}"{% if c == choice.currency %} selected{% endif %}>{{ c.code }} — {{ c.name }}</option>{% endfor %}</select></div>
+        {% else %}<input type="hidden" name="currency" value="{{ choice.currency.code }}">{% endif %}
+        <input type="hidden" name="quote" value="{{ choice.quote }}">
+        <p class="pay-amount">You pay <strong>{{ choice.pay_text }}</strong>{% if not choice.currency.is_base %}
+            <small class="muted">1 GBP = {{ choice.currency.rate_plain }} {{ choice.currency.code }}{% if choice.currency.rate_from == 'ExchangeRate-API' %} · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>{% elif choice.currency.source == 'auto' %} · {{ choice.currency.rate_from }}{% endif %}. This is the exact amount you are charged.</small>{% endif %}</p>
+        <fieldset class="pay-list"><legend class="visually-hidden">Way to pay</legend>
+        {% for offer in choice.offers %}
+            <label class="pay-option"><input type="radio" name="payment_method" value="{{ offer.code }}" data-online="{% if offer.provider.is_online %}1{% endif %}"{% if offer == choice.selected %} checked{% endif %}>
+                <span class="pay-text"><strong>{{ offer.provider.name }}</strong>{% if offer.provider.is_online and not offer.provider.is_live %} <em class="pay-test">Test mode, only you see this</em>{% endif %}
+                    {% if offer.provider.description %}<small>{{ offer.provider.description }}</small>{% endif %}</span>
+                {% if offer.methods %}<span class="pay-icons">{% for m in offer.methods %}<i class="{{ m.icon }}" title="{{ m.label }}{% if m.note %} ({{ m.note }}){% endif %}" role="img" aria-label="{{ m.label }}"{% if m.device %} data-device="{{ m.device }}"{% endif %}></i>{% endfor %}</span>{% endif %}</label>
+        {% endfor %}</fieldset>
+    {% elif not choice.options.country or not choice.options.billing %}<p class="muted">Choose your country to see the ways to pay.</p>
+    {% elif not choice.error %}<p>There is no way to pay on this website for {{ choice.country_name }} yet. Please <a href="{% url 'contact' %}">contact us</a> and we'll help you to order.</p>{% endif %}
+    {% if tester and not choice.offers %}<p class="muted">Only you see this: check Dashboard › Payments for countries, currencies and providers that aren't ready.</p>{% endif %}
+</div>

@@ -5,7 +5,7 @@ Order lines copy the product name, SKU and price at the moment of purchase, so o
 never change when you later edit or delete a product.
 Payments are separate records: an order is only "Paid" when a Payment with status
 SUCCEEDED exists (for Cash on Delivery, staff mark it when the cash is received).
-Card numbers are never stored — a future card gateway only saves its transaction reference.
+Card numbers are never stored: customers pay on the provider's own page (apps/payments), and only its reference is saved.
 """
 import secrets
 from decimal import Decimal
@@ -19,6 +19,7 @@ from django.utils import timezone
 from apps.products.models import Product, ProductVariation, TimeStampedModel
 
 TWO_PLACES = Decimal("0.01")
+NO_CENTS = frozenset("CLP HUF ISK JPY KRW TWD UGX VND XAF XOF XPF".split())  # currencies charged in whole units only
 
 
 class Coupon(TimeStampedModel):
@@ -131,6 +132,9 @@ class Order(TimeStampedModel):
 
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
     payment_method = models.CharField(max_length=30, default="cod")
+    payment_name = models.CharField(max_length=60, blank=True, default="", db_default="", editable=False, help_text="What the customer saw, copied when ordering.")
+    payment_deadline = models.DateTimeField(null=True, blank=True, editable=False, db_index=True,
+                                            help_text="An online payment has to be finished by then, or the items go back into stock.")
     payment_status = models.CharField(max_length=20, choices=PaymentStatus.choices, default=PaymentStatus.UNPAID, db_index=True)
     staff_note = models.TextField(blank=True, help_text="Private — customers never see this.")
     stock_restored = models.BooleanField(default=False, editable=False)
@@ -164,8 +168,45 @@ class Order(TimeStampedModel):
     def payment_method_label(self):
         from .payments import get_gateway
 
+        if self.payment_name:
+            return self.payment_name
         gateway = get_gateway(self.payment_method)
         return gateway.label if gateway else self.payment_method
+
+    @property
+    def billing_code(self):
+        """The two letters of the billing country."""
+        from apps.payments.countries import code_for
+
+        return code_for(self.country if self.billing_same_as_shipping else self.billing_country)
+
+    @property
+    def can_be_paid(self):
+        return (self.status == self.Status.PENDING and self.payment_status in (self.PaymentStatus.UNPAID, self.PaymentStatus.FAILED))
+
+    @property
+    def is_waiting_for_payment(self):
+        """Ordered with an online provider and not paid yet: the customer can pay (again)."""
+        return self.can_be_paid and self.payment_deadline is not None
+
+    @property
+    def payment(self):
+        """The payment that counts for the customer: the successful one, else the newest."""
+        rows = sorted(self.payments.all(), key=lambda p: (p.status == Payment.Status.SUCCEEDED, p.created_at, p.pk))
+        return rows[-1] if rows else None
+
+    @property
+    def charged(self):
+        """“$1,520.00 USD” when the customer pays in another currency than pounds, else empty."""
+        payment = self.payment
+        return payment.charge_text if payment and payment.currency != "GBP" and payment.status != Payment.Status.REFUNDED else ""
+
+    @property
+    def payment_instructions(self):
+        """For ways to pay that the shop handles itself, e.g. bank details."""
+        payment = self.payment
+        provider = payment.provider if payment and self.can_be_paid else None
+        return provider.keys.get("instructions", "") if provider and not provider.is_online else ""
 
     @property
     def item_count(self):
@@ -282,9 +323,32 @@ class Payment(TimeStampedModel):
     transaction_reference = models.CharField(max_length=120, blank=True, help_text="Gateway or receipt reference. Never a card number.")
     note = models.CharField(max_length=250, blank=True)
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # (db_default: the version before this one can keep adding orders while a release is running)
+    # Online payments. `amount` is always in pounds; `charge_amount` is what the customer pays, in `currency`.
+    provider = models.ForeignKey("payments.PaymentProvider", null=True, blank=True, editable=False, on_delete=models.SET_NULL, related_name="payments")
+    token = models.CharField(max_length=40, null=True, unique=True, editable=False)
+    provider_reference = models.CharField(max_length=200, blank=True, default="", db_default="", editable=False, db_index=True)
+    currency = models.CharField(max_length=3, default="GBP", db_default="GBP", editable=False)
+    charge_amount = models.DecimalField(max_digits=16, decimal_places=2, null=True, editable=False)
+    exchange_rate = models.DecimalField(max_digits=18, decimal_places=6, null=True, editable=False)
+    is_test = models.BooleanField(default=False, db_default=False, editable=False)
 
     class Meta:
         ordering = ["-created_at"]
+
+    @property
+    def charge_text(self):
+        amount = self.charge_amount if self.charge_amount is not None else self.amount
+        return f"{amount:,.{0 if amount == int(amount) and self.currency in NO_CENTS else 2}f} {self.currency}"
+
+    @property
+    def rate_plain(self):
+        return f"{self.exchange_rate.normalize():f}" if self.exchange_rate else ""
+
+    @property
+    def may_be_taken(self):
+        """Asked right before money is taken: this payment is still wanted."""
+        return self.status == self.Status.PENDING and Order.objects.get(pk=self.order_id).can_be_paid
 
     def __str__(self):
         return f"{self.get_status_display()} £{self.amount} for {self.order.number}"

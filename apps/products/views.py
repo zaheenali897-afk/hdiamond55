@@ -147,6 +147,11 @@ class ProductDetailView(DetailView):
 
         ctx = super().get_context_data(**kwargs)
         product = self.object
+        if not product.in_stock:  # perhaps an order that was never paid still holds it
+            from apps.payments.services import release_unpaid
+
+            release_unpaid()
+            product.refresh_from_db(fields=["stock_quantity"])
         site = SiteSettings.load()
         colours = product_colours(product)
         variations = None

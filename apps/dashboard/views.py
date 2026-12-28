@@ -31,6 +31,7 @@ from apps.appointments.models import Appointment
 from apps.orders.invoice import build_invoice_pdf
 from apps.orders.models import Order, OrderItem, OrderNote, Payment
 from apps.orders.services import RefundError, record_refund
+from apps.payments.services import close_open_payments, release_unpaid
 from apps.products.models import (
     Attribute, AttributeValue, Category, Product, ProductImage, ProductVariation, Review, VariationImage,
 )
@@ -159,6 +160,10 @@ class OrderListView(StaffRequiredMixin, ListView):
     context_object_name = "orders"
     paginate_by = 20
 
+    def get(self, request, *args, **kwargs):
+        release_unpaid()
+        return super().get(request, *args, **kwargs)
+
     def get_queryset(self):
         qs = Order.objects.annotate(lines=Count("items"))
         g = self.request.GET
@@ -224,6 +229,8 @@ class OrderDetailView(StaffRequiredMixin, View):
                 if old_status != order.status:
                     OrderNote.objects.create(order=order, author=request.user,
                                              text=f"Status changed from {Order.Status(old_status).label} to {order.get_status_display()}.")
+            if old_status != order.status and order.status == Order.Status.CANCELLED:
+                close_open_payments(order)  # its payment page must not take money any more
             if old_status != order.status and form.cleaned_data.get("notify_customer"):
                 send_mail(f"Your order {order.number} is now {order.get_status_display().lower()}",
                           f"Hello {order.full_name},\n\nYour order {order.number} is now: {order.get_status_display()}.\n\nThank you.",
@@ -238,6 +245,7 @@ class OrderDetailView(StaffRequiredMixin, View):
                     order.save(update_fields=["status", "updated_at"])
                     order.restore_stock()
                     OrderNote.objects.create(order=order, author=request.user, text="Order cancelled; items returned to stock.")
+                close_open_payments(order)  # its payment page must not take money any more
                 messages.success(request, f"Order {order.number} cancelled and its items returned to stock.")
         elif action == "payment":
             form = PaymentRecordForm(request.POST, prefix="payment")

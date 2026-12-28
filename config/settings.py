@@ -105,6 +105,7 @@ INSTALLED_APPS = [
     "apps.customers",
     "apps.cart",
     "apps.orders",
+    "apps.payments",
     "apps.wishlist",
     "apps.appointments",
     "apps.blog",

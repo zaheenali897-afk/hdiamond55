@@ -18,7 +18,7 @@ def _crud(prefix, model, app, listing=None):
 
 
 EVERY_STAFF_ACCOUNT = {"home", "password"}  # the overview leaves out what the account may not see
-OWNER_ONLY = {"owner_email"}
+OWNER_ONLY = {"owner_email", "payments", "payment_provider", "payment_provider_add", "currency_add", "currency_edit"}
 
 PRODUCT, ATTRIBUTE, SECTION = "products.change_product", "products.change_attribute", "website.change_homesection"
 SETTINGS, REVIEW = "website.change_sitesettings", "products.change_review"

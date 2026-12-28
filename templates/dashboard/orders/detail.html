@@ -35,7 +35,7 @@
         <div class="card form-section">
             <div class="card-head"><h2>Payments</h2><span class="muted">{{ order.payment_method_label }}</span></div>
             <div class="table-wrap"><table class="table"><tbody>
-                {% for p in order.payments.all %}<tr><td>{{ p.created_at|date:"j M Y, H:i" }}</td><td><span class="badge status-{{ p.status }}">{{ p.get_status_display }}</span></td><td>£{{ p.amount|floatformat:2|intcomma }}</td><td>{{ p.transaction_reference|default:"—" }}</td><td class="muted">{{ p.note }}{% if p.recorded_by %} · by {{ p.recorded_by }}{% endif %}</td></tr>
+                {% for p in order.payments.all %}<tr><td>{{ p.created_at|date:"j M Y, H:i" }}</td><td><span class="badge status-{{ p.status }}">{{ p.get_status_display }}</span></td><td>£{{ p.amount|floatformat:2|intcomma }}{% if p.currency != 'GBP' %}<br><small class="muted">{{ p.charge_text }}<br>1 GBP = {{ p.rate_plain }}</small>{% endif %}{% if p.is_test %}<br><span class="badge blue">Test, no money</span>{% endif %}</td><td>{{ p.transaction_reference|default:"—" }}</td><td class="muted">{{ p.note }}{% if p.recorded_by %} · by {{ p.recorded_by }}{% endif %}</td></tr>
                 {% empty %}<tr><td class="empty">No payment records yet.</td></tr>{% endfor %}
             </tbody></table></div>
             <form method="post" class="card-body" style="border-top:1px solid var(--line)">{% csrf_token %}<input type="hidden" name="action" value="payment">

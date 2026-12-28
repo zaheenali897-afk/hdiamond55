@@ -1,0 +1,20 @@
+{% extends 'frontend/base.html' %}
+{% load static %}
+{% block title %}Pay order {{ order.number }} | {{ site.site_name }}{% endblock %}
+{% block content %}
+<div class="shop-page" style="max-width:820px">
+    <p class="eyebrow">Order {{ order.number }}</p>
+    <h1>Finish your payment</h1>
+    <p class="page-intro">Your items are kept for you until {{ order.payment_deadline|date:"H:i" }} ({{ order.payment_deadline|date:"T" }}). After that they go back on sale.</p>
+    <form method="post" class="panel" data-checkout data-country="{{ order.country }}">{% csrf_token %}
+        <div class="sum-row"><span>Total</span><span>£{{ order.total|floatformat:"2g" }}</span></div>
+        <div id="payOptions">{% include 'payments/_options.html' %}</div>
+        <div class="stack-top" style="display:flex;gap:10px;flex-wrap:wrap">
+            {% if choice.offers %}<button class="btn-gold" type="submit">Pay now</button>
+            <noscript><button class="btn-line" name="update" value="1">Change currency</button></noscript>{% endif %}
+            <a class="btn-line" href="{% url 'orders:confirmation' order.number %}">Back to the order</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/checkout.js' %}"></script>{% endblock %}

@@ -1,4 +1,7 @@
 from django.conf import settings
+from django.utils.functional import cached_property
+
+from apps.payments import gateways
 
 from . import image_sync
 
@@ -25,7 +28,12 @@ class ContentSecurityPolicyMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
 
+    @cached_property
+    def policy(self):
+        """The last rule is form-action: the pages of the payment providers are added to it."""
+        return " ".join([settings.CSP_REPORT_ONLY, *dict.fromkeys(host for gateway in gateways.every() for host in gateway.hosts)])
+
     def __call__(self, request):
         response = self.get_response(request)
-        response.headers.setdefault("Content-Security-Policy-Report-Only", settings.CSP_REPORT_ONLY)
+        response.headers.setdefault("Content-Security-Policy-Report-Only", self.policy)
         return response

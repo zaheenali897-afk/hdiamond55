@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
 from apps.dashboard.owner import current_owner
+from apps.payments.countries import CountryField
 
 from .email_change import is_taken
 from .models import Address
@@ -85,6 +86,8 @@ class ProfileForm(forms.ModelForm):
 
 
 class AddressForm(forms.ModelForm):
+    country = CountryField()
+
     class Meta:
         model = Address
         fields = ["full_name", "phone", "line1", "line2", "city", "postcode", "country", "is_default"]

@@ -43,9 +43,10 @@ def record_refund(order_id, *, amount, staff, note="", reference="", reason="", 
 
 
 @transaction.atomic
-def place_order(cart, *, user, data, payment_method):
+def place_order(cart, *, user, data, payment_method, total=None):
     """Turn the cart into an Order. Checks and reduces stock safely inside one transaction.
-    Only ever called from the real checkout form submitted by a customer."""
+    Only ever called from the real checkout form submitted by a customer. `total` is the total the customer has seen:
+    when a price changed in the meantime, nothing is ordered."""
     lines = cart.lines
     if not lines:
         raise CheckoutError("Your bag is empty.")
@@ -119,5 +120,7 @@ def place_order(cart, *, user, data, payment_method):
     if coupon:
         Coupon.objects.filter(pk=coupon.pk).update(used_count=F("used_count") + 1)
     order.recalculate()
+    if total is not None and order.total != total:
+        raise CheckoutError("A price in your bag has just changed. Please check your bag and order again.")
     order.save()
     return order

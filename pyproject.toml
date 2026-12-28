@@ -18,6 +18,9 @@ dependencies = [
     "psycopg[binary]==3.3.9",
     "django-storages[s3]==1.14.6",
     "boto3==1.44.21",
+    "cryptography==51.0.1",
+    "cffi==2.1.1",
+    "pycparser==3.12",
 ]
 
 [tool.vercel]

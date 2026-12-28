@@ -1,0 +1,10 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Currency{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="breadcrumb"><a href="{% url 'dashboard:payments' %}#currencies">Payments</a> / Currency</div>
+    <h1>{% if currency.pk %}{{ currency }}{% else %}Add currency{% endif %}</h1>{% if currency.pk %}<p>{{ currency.rate_text }}</p>{% endif %}</div></div>
+<form method="post" class="card" style="max-width:640px" novalidate>{% csrf_token %}
+    <div class="card-body">{% if form.non_field_errors %}{{ form.non_field_errors }}{% endif %}<div class="fields">{% for field in form %}{% include 'dashboard/_field.html' with field=field %}{% endfor %}</div></div>
+    <div class="form-actions"><a class="btn btn-outline" href="{% url 'dashboard:payments' %}#currencies">Cancel</a><button class="btn btn-gold"><i class="fa-solid fa-check"></i> Save</button></div>
+</form>
+{% endblock %}

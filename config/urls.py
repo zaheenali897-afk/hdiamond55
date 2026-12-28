@@ -19,6 +19,7 @@ urlpatterns = [
     path("", include("apps.products.urls")),
     path("collection/", include("apps.megamenu.urls")),
     path("", include("apps.orders.urls")),
+    path("", include("apps.payments.urls")),
     path("bag/", include("apps.cart.urls")),
     path("account/", include("apps.customers.urls")),
     path("wishlist/", include("apps.wishlist.urls")),

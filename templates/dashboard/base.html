@@ -55,6 +55,7 @@
         {% if request|can_open:'resource_list posts' %}<a href="{% url 'dashboard:resource_list' 'posts' %}" class="{% if res == 'posts' %}active{% endif %}"><i class="fa-solid fa-newspaper"></i>Journal</a>{% endif %}
         {% if request|can_open:'resource_list payment-icons' %}<a href="{% url 'dashboard:resource_list' 'payment-icons' %}" class="{% if res == 'payment-icons' %}active{% endif %}"><i class="fa-solid fa-credit-card"></i>Payment icons</a>{% endif %}
         <h4>Settings</h4>
+        {% if request|can_open:'payments' %}<a href="{% url 'dashboard:payments' %}" class="{% if url == 'payments' or 'payment_provider' in url or 'currency' in url %}active{% endif %}"><i class="fa-solid fa-money-check-dollar"></i>Payments</a>{% endif %}
         {% if request|can_open:'site_settings' %}<a href="{% url 'dashboard:site_settings' %}" class="{% if url == 'site_settings' %}active{% endif %}"><i class="fa-solid fa-sliders"></i>Site settings</a>{% endif %}
         {% if request|can_open:'appearance' %}<a href="{% url 'dashboard:appearance' %}" class="{% if url == 'appearance' %}active{% endif %}"><i class="fa-solid fa-brush"></i>Appearance settings</a>{% endif %}
         {% if perms.dashboard.change_dashboardtheme %}<a href="{% url 'dashboard:theme' %}" class="{% if url == 'theme' %}active{% endif %}"><i class="fa-solid fa-fill-drip"></i>Dashboard theme</a>{% endif %}

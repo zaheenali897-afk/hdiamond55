@@ -49,8 +49,8 @@ def build_invoice_pdf(order):
     info = Table([[
         addr_cell + [Paragraph(f"{escape(order.email)}<br/>{escape(order.phone)}", small)],
         [Paragraph("ORDER", label), Paragraph(
-            f"Status: {order.get_status_display()}<br/>Payment: {order.payment_method_label}<br/>"
-            f"Payment status: {order.get_payment_status_display()}", body)],
+            f"Status: {order.get_status_display()}<br/>Payment: {escape(order.payment_method_label)}<br/>"
+            f"Payment status: {order.get_payment_status_display()}" + (f"<br/>Charged: {order.charged}" if order.charged else ""), body)],
     ]], colWidths=[100 * mm, 74 * mm])
     info.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]))
     story += [info, Spacer(1, 8 * mm)]

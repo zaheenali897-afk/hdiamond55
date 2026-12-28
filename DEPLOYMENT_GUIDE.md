@@ -363,6 +363,18 @@ There is no admin sign-in form. Everything under `/dashboard/` and `/django-admi
 the owner is signed in. Sign in on the normal customer page, `/account/login/`; you are then taken to the dashboard.
 Bookmark `/account/login/?next=/dashboard/`. The same 403 page appears when your session has ended: sign in again there.
 
+## Online payments
+
+1. Open Dashboard › Payments › Add. Enter the country your merchant account is really registered in, and the **test** keys.
+2. Copy the webhook address from that page to your account at the provider.
+3. Switch it on. In test mode only you see it at the checkout. Finish one test order.
+4. Enter the live keys, tick "Live mode" and "My merchant account is approved", and save.
+
+Keys belong only in the dashboard, not in environment variables or in GitHub. They are encrypted with
+`DJANGO_SECRET_KEY`: after changing that value, enter the keys again. If Vercel's bot protection stops webhooks (the
+provider reports 403 or 429), add a firewall rule in Vercel that lets `/payments/webhook/` through. Refunds are made at the
+provider and then recorded on the order.
+
 ## Owner email recovery
 
 First try the normal ways: signed in or knowing the password, use Dashboard › Settings › Owner email settings (the old

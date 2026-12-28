@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>To {{ provider.name }}…</title></head>
+<body style="font-family:sans-serif;text-align:center;padding:60px 20px">
+<form method="post" action="{{ go.url }}" id="go">
+    {% for name, value in go.form.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <p>We're taking you to the secure payment page of {{ provider.name }}.</p>
+    <button type="submit">Continue</button>
+</form>
+<script>document.getElementById('go').submit();</script>
+</body>
+</html>

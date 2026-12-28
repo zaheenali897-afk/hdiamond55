@@ -1,5 +1,23 @@
 # Changelog
 
+## V15 — Worldwide payments (28 December 2026)
+
+Migrations: `payments 0001`, `payments 0002` (cash on delivery as it was, and a list of currencies), `orders 0007` (new
+columns only). New package: `cryptography`. No new environment variables. Nothing changes for customers until the owner
+adds a provider in Dashboard › Payments.
+- Providers: Stripe (Visa, Mastercard, American Express, Discover, Apple Pay, Google Pay), PayPal, Safepay, JazzCash, bank
+  transfer with own instructions, cash on delivery. Easypaisa is listed as not connected: its guide is not public.
+- Dashboard › Payments (owner only): add, test, switch on or off; keys (encrypted, never shown again, password needed),
+  test or live mode, merchant country, currencies, ways to pay, customer countries, order limits; exchange rates.
+- The checkout shows only what fits the delivery country, billing country, currency, merchant country and order total. The
+  server checks it all again (`payments/eligibility.py`).
+- Prices stay in pounds. A customer can pay in another currency and sees the exact amount first; if it changes, the order
+  is not sent before they see the new amount. Rates: European Central Bank, then ExchangeRate-API, or set by hand.
+- An order is paid only when the provider itself confirms the exact amount and currency. An unpaid order keeps its items
+  for an hour, can be paid again from the order page, and then gives the items back.
+- The country field in the checkout and the address book is now a list.
+- A new provider is one file in `payments/gateways/`; checkout, dashboard and webhooks need no change.
+
 ## V14.2 — Security (28 December 2026)
 
 No migration, no new packages, no new environment variables.

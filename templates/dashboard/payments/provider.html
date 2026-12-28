@@ -1,0 +1,56 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}{{ gateway.label }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="breadcrumb"><a href="{% url 'dashboard:payments' %}">Payments</a> / {{ gateway.label }}</div>
+    <h1>{% if provider.pk %}{{ provider.name }}{% else %}Add {{ gateway.label }}{% endif %}</h1><p>{{ gateway.about }}</p></div>
+    {% if provider.pk %}<span class="badge {{ provider.state.1 }}">{{ provider.state.0 }}</span>{% endif %}</div>
+{% if provider.pk and provider.problems %}<div class="notice warn"><strong>Not offered to customers yet:</strong> {{ provider.problems|join:" " }}</div>{% endif %}
+<form method="post" class="form-grid" novalidate autocomplete="off">{% csrf_token %}
+    <div>
+        <div class="card form-section"><div class="card-head"><h2>What customers see</h2></div><div class="card-body fields">
+            {% include 'dashboard/_field.html' with field=form.name %}
+            {% include 'dashboard/_field.html' with field=form.sort_order %}
+            {% include 'dashboard/_field.html' with field=form.description full=True %}
+        </div></div>
+        {% if form.key_fields %}
+        <div class="card form-section"><div class="card-head"><h2>{% if gateway.online %}Your account at {{ gateway.label }}{% else %}Instructions{% endif %}</h2></div><div class="card-body fields">
+            {% if form.is_live %}{% include 'dashboard/_field.html' with field=form.merchant_country full=True %}
+            <p class="muted full">Enter the country your account is really registered in. {{ gateway.settlement }}{% if gateway.source %} <a href="{{ gateway.source }}" target="_blank" rel="noopener">More about {{ gateway.label }}</a>{% endif %}</p>{% endif %}
+            {% for field in form.key_fields %}{% include 'dashboard/_field.html' with field=field full=True %}{% endfor %}
+            {% if gateway.online %}<p class="muted full">Keys are stored encrypted and are never shown again.</p>{% endif %}
+        </div></div>
+        {% endif %}
+        <div class="card form-section"><div class="card-head"><h2>Where and in which currency</h2></div><div class="card-body fields">
+            {% if form.currencies %}<div class="full pay-choices">{% include 'dashboard/_field.html' with field=form.currencies %}</div>{% endif %}
+            {% if form.methods %}<div class="full pay-choices">{% include 'dashboard/_field.html' with field=form.methods %}</div>{% endif %}
+            {% include 'dashboard/_field.html' with field=form.reach full=True %}
+            <div class="full pay-choices" id="payCountries">{% include 'dashboard/_field.html' with field=form.countries %}</div>
+            {% include 'dashboard/_field.html' with field=form.min_total %}
+            {% include 'dashboard/_field.html' with field=form.max_total %}
+        </div></div>
+    </div>
+    <div>
+        {% if form.is_live %}
+        <div class="card form-section"><div class="card-head"><h2>Live or test</h2></div><div class="card-body">
+            {% include 'dashboard/_field.html' with field=form.is_live %}
+            <p class="muted" style="margin:8px 0">Off: test keys, no real money, and only you see it at checkout.</p>
+            {% include 'dashboard/_field.html' with field=form.confirmed %}
+        </div></div>
+        {% if form.webhook_url %}<div class="card form-section"><div class="card-head"><h2>Webhook</h2></div><div class="card-body">
+            <p class="muted">With it, {{ gateway.label }} tells your website about payments, also when a customer closes the page too early.</p>
+            <input class="input" readonly value="{{ form.webhook_url }}" onclick="this.select()" aria-label="Webhook address" style="margin:8px 0">
+            <p class="muted">{{ gateway.webhook_help }}</p></div></div>{% endif %}
+        {% endif %}
+        <div class="card form-section"><div class="card-body">{% include 'dashboard/_field.html' with field=form.password %}
+            <button class="btn btn-gold" style="margin-top:14px;width:100%;justify-content:center"><i class="fa-solid fa-check"></i> Save</button></div></div>
+    </div>
+</form>
+<style>.pay-choices .field > div:not(.help) { columns: 2 220px; max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 10px; } .pay-choices .field > div label { font-weight: 400; }</style>
+<script>
+(function () {
+    var reach = document.getElementById('id_reach'), box = document.getElementById('payCountries');
+    function show() { box.style.display = reach.value === 'all' ? 'none' : ''; }
+    reach.addEventListener('change', show); show();
+})();
+</script>
+{% endblock %}

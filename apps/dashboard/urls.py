@@ -4,6 +4,7 @@ from django.views.generic import RedirectView
 from . import views, views_catalogue as cat, views_content as content, views_gallery as gallery
 from . import views_homepage as homepage, views_megamenu as mega
 from .views_owner import OwnerEmailView
+from .views_payments import CurrencyView, PaymentProviderView, PaymentsView
 
 app_name = "dashboard"
 
@@ -14,6 +15,12 @@ urlpatterns = [
     path("", views.DashboardHomeView.as_view(), name="home"),
     path("password/", content.PasswordChangeView.as_view(), name="password"),
     path("settings/owner-email/", OwnerEmailView.as_view(), name="owner_email"),
+    # Payments (owner only)
+    path("payments/", PaymentsView.as_view(), name="payments"),
+    path("payments/add/<slug:adapter>/", PaymentProviderView.as_view(), name="payment_provider_add"),
+    path("payments/<int:pk>/", PaymentProviderView.as_view(), name="payment_provider"),
+    path("payments/currencies/add/", CurrencyView.as_view(), name="currency_add"),
+    path("payments/currencies/<int:pk>/", CurrencyView.as_view(), name="currency_edit"),
     # Products & variations
     path("products/", views.ProductListView.as_view(), name="product_list"),
     path("products/add/", views.ProductFormView.as_view(), name="product_add"),

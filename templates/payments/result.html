@@ -1,0 +1,9 @@
+{% extends 'frontend/base.html' %}
+{% block title %}Payment | {{ site.site_name }}{% endblock %}
+{% block content %}
+<div class="shop-page" style="max-width:820px">
+    <h1>{% if paid %}Thank you, we have received your payment{% else %}We haven't received your payment yet{% endif %}</h1>
+    <p class="page-intro">{% if paid %}A confirmation of order {{ payment.order.number }} is on its way to you by email.{% else %}If you have paid for order {{ payment.order.number }}, we'll email you as soon as it arrives. Otherwise, open the website in the browser you ordered in, or contact us.{% endif %}</p>
+    <a class="btn-line" href="{% url 'contact' %}">Contact us</a>
+</div>
+{% endblock %}

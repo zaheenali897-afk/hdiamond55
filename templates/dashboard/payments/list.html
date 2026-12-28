@@ -1,0 +1,51 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Payments</h1><p>How customers can pay, by country and currency. Customers only see what really works for them.</p></div></div>
+<div class="card form-section">
+    <div class="card-head"><h2>Ways to pay</h2></div>
+    <div class="table-wrap"><table class="table">
+        <thead><tr><th>Name</th><th>Status</th><th>Currencies</th><th>Customers in</th><th></th></tr></thead>
+        <tbody>
+        {% for p in providers %}
+        <tr>
+            <td>{% if p.gateway %}<a href="{% url 'dashboard:payment_provider' p.pk %}"><strong>{{ p.name }}</strong></a><br><small class="muted">{{ p.gateway.label }}{% if p.is_online %} · {% if p.is_live %}live{% else %}test mode{% endif %}{% endif %}</small>{% else %}<strong>{{ p.name }}</strong>{% endif %}</td>
+            <td><span class="badge {{ p.state.1 }}">{{ p.state.0 }}</span>{% for problem in p.problems %}<br><small class="muted">{{ problem }}</small>{% endfor %}</td>
+            <td>{{ p.used_currencies|join:", "|default:"—" }}</td>
+            <td>{% if p.reach == 'all' %}{% if p.is_online %}All it supports{% else %}All countries{% endif %}{% else %}{% if p.reach == 'except' %}All except {% endif %}{{ p.countries|length }} countr{{ p.countries|length|pluralize:"y,ies" }}{% endif %}</td>
+            <td><div class="actions" style="gap:6px;flex-wrap:wrap">
+                <form method="post">{% csrf_token %}<input type="hidden" name="provider" value="{{ p.pk }}"><button class="btn btn-sm btn-outline" name="action" value="toggle">{% if p.is_enabled %}Switch off{% else %}Switch on{% endif %}</button></form>
+                {% if p.is_online %}<form method="post">{% csrf_token %}<input type="hidden" name="provider" value="{{ p.pk }}"><button class="btn btn-sm btn-outline" name="action" value="test">Test connection</button></form>{% endif %}
+                {% if p.gateway %}<a class="btn btn-sm btn-outline" href="{% url 'dashboard:payment_provider' p.pk %}">Edit</a>{% endif %}
+                <form method="post">{% csrf_token %}<input type="hidden" name="provider" value="{{ p.pk }}"><button class="icon-btn danger" name="action" value="delete" title="Delete" aria-label="Delete {{ p.name }}" data-confirm="Delete {{ p.name }}? Its saved keys are deleted too."><i class="fa-regular fa-trash-can"></i></button></form>
+            </div></td>
+        </tr>
+        {% empty %}<tr><td colspan="5" class="empty">No way to pay yet. Customers can't order until you add one.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</div>
+<div class="card form-section">
+    <div class="card-head"><h2>Add a way to pay</h2></div>
+    <div class="card-body pay-add">
+        {% for g in gateways %}
+        <div><strong>{{ g.label }}</strong><span>{{ g.about }}{% if g.settlement %}<br><small class="muted">{{ g.settlement }}</small>{% endif %}</span>
+            <a class="btn btn-sm" href="{% url 'dashboard:payment_provider_add' g.key %}" aria-label="Add {{ g.label }}">Add</a></div>
+        {% endfor %}
+        {% for name, why in planned %}<div><strong>{{ name }}</strong><span class="muted">{{ why }}</span><span class="badge">Not connected</span></div>{% endfor %}
+    </div>
+</div>
+<div class="card form-section" id="currencies">
+    <div class="card-head"><h2>Currencies</h2><div style="display:flex;gap:8px;flex-wrap:wrap">
+        <form method="post">{% csrf_token %}<button class="btn btn-sm btn-outline" name="action" value="rates">Update rates now</button></form>
+        <a class="btn btn-sm" href="{% url 'dashboard:currency_add' %}">Add currency</a></div></div>
+    <div class="card-body"><p class="muted">Your prices stay in {{ base }}. At checkout a customer can pay in another currency, and sees the exact amount first. A currency is only offered when one of your providers can charge it in the customer's country.</p></div>
+    <div class="table-wrap"><table class="table">
+        <thead><tr><th>Currency</th><th>1 GBP =</th><th>Status</th><th></th></tr></thead>
+        <tbody>{% for c in currencies %}<tr><td><strong>{{ c.code }}</strong> {{ c.name }}</td><td>{{ c.rate_text }}</td>
+            <td><span class="badge {% if c.is_active %}green{% endif %}">{% if c.is_active %}Allowed{% else %}Off{% endif %}</span></td>
+            <td style="text-align:right"><a class="btn btn-sm btn-outline" href="{% url 'dashboard:currency_edit' c.pk %}">Edit</a></td></tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="card-body"><small class="muted">Rates: European Central Bank and <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>. They are looked up when customers use the checkout.</small></div>
+</div>
+<style>.pay-add > div { display: grid; grid-template-columns: 150px 1fr auto; gap: 6px 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); } .pay-add > div:first-child { padding-top: 0; } .pay-add > div:last-child { border-bottom: 0; padding-bottom: 0; } @media (max-width: 700px) { .pay-add > div { grid-template-columns: 1fr auto; } .pay-add > div > span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; } }</style>
+{% endblock %}

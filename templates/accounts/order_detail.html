@@ -3,7 +3,9 @@
 {% block heading %}Order {{ order.number }}{% endblock %}
 {% block account_content %}
 <div class="panel">
-    <p>Placed {{ order.created_at|date:"j F Y, H:i" }} · <span class="status {{ order.status }}">{{ order.get_status_display }}</span> · Payment: {{ order.payment_method_label }} (<span class="status {{ order.payment_status }}">{{ order.get_payment_status_display }}</span>)</p>
+    <p>Placed {{ order.created_at|date:"j F Y, H:i" }} · <span class="status {{ order.status }}">{{ order.get_status_display }}</span> · Payment: {{ order.payment_method_label }} (<span class="status {{ order.payment_status }}">{{ order.get_payment_status_display }}</span>{% if order.charged %} · {{ order.charged }}{% endif %})</p>
+    {% if order.is_waiting_for_payment %}<p style="margin-top:10px"><a class="btn-gold" href="{% url 'payments:pay' order.number %}">Pay now</a></p>{% endif %}
+    {% if order.payment_instructions %}<p style="margin-top:10px"><strong>How to pay</strong><br>Amount: {{ order.payment.charge_text }}<br>Reference: {{ order.number }}</p><p style="white-space:pre-line">{{ order.payment_instructions }}</p>{% endif %}
     <table class="data-table" style="margin-top:16px">
         <thead><tr><th>Item</th><th>Qty</th><th>Price</th><th style="text-align:right">Total</th></tr></thead>
         {% for item in order.items.all %}<tr><td>{% if item.product %}<a href="{{ item.product.get_absolute_url }}">{{ item.product_name }}</a>{% else %}{{ item.product_name }}{% endif %}<br><small class="muted">{{ item.options }} · {{ item.sku }}</small></td><td>{{ item.quantity }}</td><td>£{{ item.unit_price|floatformat:"2g" }}</td><td style="text-align:right">£{{ item.line_total|floatformat:"2g" }}</td></tr>{% endfor %}
