@@ -9,7 +9,8 @@ Every element's design is stored under its own key, and every item has a design 
 cannot change another. {"order": ["title", "image"]} in a design is the order of the elements inside.
 
 The live version is not kept as a document: it is in the normal tables (HomePage, HomeSection, ContentCard, FAQ …), which
-the rest of the dashboard uses too.
+the rest of the dashboard uses too. The header and the footer of the website are two such sections with several lists of
+links instead of "items"; their texts are in SiteSettings, so the pages Site settings and Menus show the same values.
     live_document()   tables → document
     clean()           whatever the browser sent → a valid document, and the mistakes to show
     bind()            document → unsaved objects, for the preview
@@ -21,6 +22,8 @@ import json
 import re
 import uuid
 
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import transaction
 from django.utils import timezone
 
@@ -28,7 +31,7 @@ from apps.megamenu.links import is_safe_url
 from apps.products.models import Category, Product, Review
 from apps.products.shapes import shape_values
 
-from ..models import FAQ, ContentCard, HomeDraft, HomePage, HomeProductCard, HomeRevision, HomeSection, HomeSectionImage, MediaAsset
+from ..models import FAQ, ContentCard, HomeDraft, HomePage, HomeProductCard, HomeRevision, HomeSection, HomeSectionImage, MediaAsset, NavLink, PaymentIcon, SiteSettings
 from . import schema
 from .custom_css import CssError, scoped
 
@@ -36,7 +39,7 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 KEY = re.compile(r"^[A-Za-z0-9-]{1,40}$")
 ICON = re.compile(r"^(fa-[a-z0-9-]+ )*fa-[a-z0-9-]+$|^line-[a-z]+$")
 CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-ROWS = {"cards": ContentCard, "faqs": FAQ, "gallery": HomeSectionImage, "products": HomeProductCard}
+ROWS = {"cards": ContentCard, "faqs": FAQ, "gallery": HomeSectionImage, "products": HomeProductCard, "links": NavLink, "icons": PaymentIcon}
 
 
 class StaleDraft(Exception):
@@ -60,9 +63,14 @@ def new_key():
 # --------------------------------------------------------------------------
 # Tables → document
 # --------------------------------------------------------------------------
-def rows_of(section):
-    """The database rows behind a section's items, in their order on the page."""
-    source = schema.KINDS[section.kind].items.source
+def rows_of(section, spec=None):
+    """The database rows behind a section's items (or another list of it), in their order on the page."""
+    spec = spec or schema.KINDS[section.kind].items
+    source = spec.source
+    if source == "links":
+        return list(NavLink.objects.filter(location=spec.where))
+    if source == "icons":
+        return list(PaymentIcon.objects.all())
     if source == "cards":
         return list(ContentCard.objects.filter(section=section.kind))
     if source == "faqs":
@@ -89,7 +97,7 @@ def item_of_row(row, spec):
             values[field.store] = getattr(row, "product_id") if field.name == "product" else _plain(getattr(row, field.name))
         else:
             values[field.store] = (getattr(row, "extras", None) or {}).get(field.name, field.default if field.default is not None else _empty(field))
-    return {"key": str(row.pk), "values": values, "design": copy.deepcopy(row.design or {})}
+    return {"key": f"{spec.prefix}{row.pk}", "values": values, "design": copy.deepcopy(row.design or {})}
 
 
 def _empty(field):
@@ -159,16 +167,22 @@ def row_position(document):
     return document
 
 
+def with_mega_menu():
+    """The header links (their keys) that open a mega menu. The editor hides them, but can't delete them: the menu would be lost."""
+    from apps.megamenu.models import MegaMenu  # it needs this app's models
+    return {f"link-{pk}" for pk in MegaMenu.objects.filter(nav_link__location="header").values_list("nav_link", flat=True)}
+
+
 def live_document(section, home=None):
     if section is None:
         return {"content": {}, "design": copy.deepcopy((home or HomePage.load()).design or {}), "items": [], "blocks": []}
-    home = home or HomePage.load()
+    owners = {"section": section, "site": SiteSettings.load()} if section.is_part else {"home": home or HomePage.load(), "section": section}
     content = {}
     for field in schema.content_fields(section.kind):
         if field.place == "extras":
             content[field.store] = (section.extras or {}).get(field.name, field.default if field.default is not None else _empty(field))
         else:
-            owner = home if field.place == "home" else section
+            owner = owners[field.place]
             value = getattr(owner, f"{field.name}_id") if field.type == "category" else _plain(getattr(owner, field.name))
             content[field.store] = ("" if value is None else str(value)) if field.type == "select" else value
     spec, items = schema.KINDS[section.kind].items, []
@@ -176,7 +190,8 @@ def live_document(section, home=None):
         rows = rows_of(section)
         items = stored_items(section) if rows is None else [item_of_row(row, spec) for row in rows]
     blocks = copy.deepcopy((section.extras or {}).get("blocks", []))
-    return unshare({"content": content, "design": copy.deepcopy(section.design or {}), "items": items, "blocks": blocks})
+    lists = {name: [item_of_row(row, spec) for row in rows_of(section, spec)] for name, spec in schema.KINDS[section.kind].lists}
+    return unshare({"content": content, "design": copy.deepcopy(section.design or {}), "items": items, **lists, "blocks": blocks})
 
 
 def fingerprint(document):
@@ -242,6 +257,13 @@ class _Checker:
         limit = schema.max_length(field)
         if len(value) > limit:
             return wrong(f"{field.label}: please use at most {limit} characters (now {len(value)}).")
+        if kind == "web" and not re.match(r"^https?://[^\s/]+\.[^\s]+$", value):
+            return wrong(f"{field.label}: enter the complete address, starting with https://.")
+        if kind == "email":
+            try:
+                validate_email(value)
+            except ValidationError:
+                return wrong(f"{field.label}: enter a valid email address.")
         if kind == "url" and not is_safe_url(value):
             return wrong("Use an address on this website (e.g. /shop/), or one starting with https://, mailto: or tel:. Spaces are not allowed.")
         if kind == "colour" and not HEX.match(value):
@@ -358,6 +380,9 @@ class _Checker:
             out.append(clean)
         if kind == "shapes" and collection == "items":  # a shape of the shop can be hidden here, not lost
             out += [i for i in base if i["key"].startswith("shape-") and i["key"] not in seen]
+        if collection == "menu" and set(before) - seen:
+            kept = with_mega_menu()
+            out += [i for i in base if i["key"] in kept and i["key"] not in seen]
         return out
 
 
@@ -373,7 +398,7 @@ def clean(section, sent, base=None):
     content = sent.get("content") if isinstance(sent.get("content"), dict) else {}
     document = {
         "content": check.fields(schema.content_fields(kind), content, base["content"], "content."),
-        "design": check.design([schema.SECTION_ELEMENT, *schema.elements_of(kind)] if section else schema.elements_of(kind),
+        "design": check.design([schema.section_element(kind), *schema.elements_of(kind)] if section else schema.elements_of(kind),
                                sent["design"] if "design" in sent else base["design"], "design.", schema.KINDS[kind].order),
         "items": [], "blocks": [],
     }
@@ -413,7 +438,7 @@ def picture_names(data):
 def _picture_fields():
     if not hasattr(_picture_fields, "names"):
         fields = [f for k in schema.KINDS if k != "global"
-                  for f in [*schema.content_fields(k), *(schema.KINDS[k].items.fields if schema.KINDS[k].items else ())] if f.type == "image"]
+                  for f in [*schema.content_fields(k), *(f for spec in schema.collections(k).values() for f in spec.fields)] if f.type == "image"]
         _picture_fields.names = {"bg_image"} | {f.store for f in fields} | {f.name for f in fields if f.place == "extras"}
     return _picture_fields.names
 
@@ -430,8 +455,8 @@ def _set(owner, field, value):
         setattr(owner, field.name, value)
 
 
-def bind(section, document, home):
-    """Put a document on these objects without saving them. The templates then show it (section.bound_items)."""
+def bind(section, document, home, site=None):
+    """Put a document on these objects without saving them. The templates then show it (section.bound_items / .bound_lists)."""
     extras = {}
     for field in schema.content_fields(section.kind):
         value = document["content"][field.store]
@@ -439,7 +464,7 @@ def bind(section, document, home):
             if value != (field.default if field.default is not None else _empty(field)):
                 extras[field.name] = value
         else:
-            _set(home if field.place == "home" else section, field, value)
+            _set({"home": home, "site": site}.get(field.place, section), field, value)
     spec = schema.KINDS[section.kind].items
     if spec and spec.source not in ROWS:
         extras["items"] = [{k: v for k, v in item.items() if k != "origin"} for item in document["items"]]
@@ -449,15 +474,20 @@ def bind(section, document, home):
     section.bound_items = document["items"]
     if spec and spec.source == "products":
         section.chosen_cards = [_row(section, item) for item in document["items"]]
+    section.bound_lists = {name: [_row(section, item, spec=spec) for item in document[name]] for name, spec in schema.KINDS[section.kind].lists}
     return section
 
 
-def _row(section, item, row=None):
+def _row(section, item, row=None, spec=None):
     """The database row of an item (not saved)."""
-    spec = schema.KINDS[section.kind].items
+    spec = spec or schema.KINDS[section.kind].items
     if row is None:
         row = ROWS[spec.source]()
-        if spec.source == "cards":
+        if spec.source == "links":
+            row.location = spec.where
+            number = item["key"].removeprefix(spec.prefix)
+            row.pk = int(number) if number.isdigit() else None  # finds its mega menu in the preview
+        elif spec.source == "cards":
             row.section = section.kind
         elif spec.source == "gallery":
             row.section = section
@@ -484,26 +514,32 @@ def _row(section, item, row=None):
 
 def _write(section, document, home):
     """The live version becomes this document. Files are never deleted: earlier versions may use them."""
-    bind(section, document, home)
-    home_fields = [f.name for f in schema.content_fields(section.kind) if f.place == "home"]
-    if home_fields:
-        home.save(update_fields=home_fields)
+    owner, place = (SiteSettings.load(), "site") if section.is_part else (home, "home")
+    bind(section, document, home, owner if section.is_part else None)
+    names = [f.name for f in schema.content_fields(section.kind) if f.place == place]
+    if names:
+        owner.save(update_fields=names)
     section.is_draft = False
     section.save()
-    spec = schema.KINDS[section.kind].items
-    if spec is None or spec.source not in ROWS:
-        return document
-    old = {str(row.pk): row for row in rows_of(section)}
-    keep = {item["key"] for item in document["items"]}
-    model = ROWS[spec.source]
-    model.objects.filter(pk__in=[row.pk for key, row in old.items() if key not in keep]).delete()
+    for name, spec in schema.collections(section.kind).items():
+        if spec.source in ROWS:
+            document = {**document, name: _write_rows(section, document[name], spec)}
+    return document
+
+
+def _write_rows(section, items, spec):
+    old = {f"{spec.prefix}{row.pk}": row for row in rows_of(section, spec)}
+    keep = {item["key"] for item in items}
+    ROWS[spec.source].objects.filter(pk__in=[row.pk for key, row in old.items() if key not in keep]).delete()
     saved = []
-    for n, item in enumerate(document["items"]):
-        row = _row(section, item, old.get(item["key"]))
+    for n, item in enumerate(items):
+        row = _row(section, item, old.get(item["key"]), spec)
+        if item["key"] not in old:
+            row.pk = None  # a link that was deleted since: a new row
         row.sort_order = n
         row.save()
-        saved.append({**item, "key": str(row.pk)})
-    return {**document, "items": saved}
+        saved.append({**item, "key": f"{spec.prefix}{row.pk}"})
+    return saved
 
 
 def draft_of(section):
@@ -559,12 +595,33 @@ def publish(section, document, user, note="", force=False):
         home.design = document["design"]
         home.save(update_fields=["design"])
     else:
+        others = _drafts_beside(section)
         document = _write(section, document, home)
+        for other in others:
+            _keep_up(other, before["content"], document["content"])
     revision = HomeRevision.objects.create(section=section, data=document, created_by=user, note=note[:80])
     old = list(revisions.values_list("pk", flat=True)[HomeRevision.KEEP:])
     HomeRevision.objects.filter(pk__in=old).delete()
     discard(section)
     return revision
+
+
+def _drafts_beside(section):
+    """The phone number is in the header and in the footer: the other one's draft, unless it is outdated for another reason."""
+    if not section.is_part:
+        return []
+    drafts = HomeDraft.objects.filter(section__kind__in=HomeSection.PARTS).exclude(section=section).select_related("section")
+    return [d for d in drafts if not is_stale(d.section, d)]
+
+
+def _keep_up(draft, before, now):
+    """A draft that didn't touch the shared value takes over the new one; a draft that did is outdated now, and says so."""
+    mine = draft.data["content"]
+    shared = [k for k in now if k.startswith("site:") and k in mine and before[k] != now[k]]
+    if shared and all(mine[k] in (before[k], now[k]) for k in shared):
+        mine.update({k: now[k] for k in shared})
+        draft.base = fingerprint(live_document(draft.section))
+        draft.save(update_fields=["data", "base"])
 
 
 def restore(section, revision, user):
@@ -593,7 +650,7 @@ def duplicate(section, user):
 @transaction.atomic
 def add_section(kind, user, start=None, after=None):
     """A new section. It is not on the website until it is published."""
-    order = list(HomeSection.objects.all())
+    order = list(HomeSection.on_page.all())
     section = HomeSection.objects.create(kind=kind, is_draft=True, sort_order=(len(order) + 1) * 10)
     order.insert(order.index(after) + 1 if after else len(order), section)
     for n, other in enumerate(order):

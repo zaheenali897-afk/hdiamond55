@@ -110,7 +110,7 @@
     /* ---- open menu: the same links and search box as on desktop ---- */
     .nav-menu-box { display: none; width: 100%; margin: 0; padding: 0 20px 22px; border-top: 1px solid var(--line); background: var(--white); }
     .menu-open .nav-menu-box { display: block; padding-top: 76px; }
-    .menu-open .header-search { display: flex; position: absolute; top: 93px; right: 20px; left: 20px; padding: 0; border: 0; box-shadow: none; }
+    .menu-open .header-search { display: flex; position: absolute; top: calc(var(--bar-top, 0px) + var(--bar-height, 77px) + 16px); right: 20px; left: 20px; padding: 0; border: 0; box-shadow: none; }
     .menu-open .header-search input { flex: 1 1 auto; width: auto; min-width: 0; height: 44px; font-family: var(--font-mobile); font-size: 16px; }
     .menu-open .header-search button { height: 44px; }
     .nav-menu ul { display: block; margin: 0; }

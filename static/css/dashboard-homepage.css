@@ -5,6 +5,9 @@
 .hm-list { display: grid; gap: 8px; list-style: none; }
 .hm-row { display: grid; grid-template-columns: auto auto 84px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--d-card-bg); scroll-margin-top: 80px; }
 .hm-row:hover { border-color: var(--gold); }
+/* Header and footer: above and below the list, not movable */
+.hm-part { grid-template-columns: 84px minmax(0, 1fr) auto auto; margin-bottom: 14px; }
+.hm-list + .hm-part { margin: 14px 0 0; }
 .hm-row:target { box-shadow: 0 0 0 2px var(--gold-soft); }
 .hm-row .mm-handle { padding: 12px 6px; cursor: grab; touch-action: none; color: var(--muted); }
 .hm-row .order-btns { display: grid; }
@@ -31,6 +34,7 @@
 .hm-empty { padding: 14px; border: 1px dashed var(--line); color: var(--muted); font-size: 13px; }
 @media (max-width: 760px) {
     .hm-row { grid-template-columns: auto auto 60px minmax(0, 1fr); gap: 8px 10px; }
+    .hm-part { grid-template-columns: 60px minmax(0, 1fr); }
     .hm-thumb { width: 60px; height: 44px; }
     .hm-status { grid-column: 1 / 4; justify-content: flex-start; }
     .hm-actions { justify-content: flex-end; }

@@ -7,6 +7,8 @@ Website content managed from the dashboard.
   "what we make", ring styles, promo banners, making-path steps).
 - NavLink: header menu and the three footer link columns.
 - FAQ, PaymentIcon.
+- HomeSection also has two rows for the header and the footer of every page (kinds site_header and site_footer): their
+  design. Their texts are in SiteSettings, their links in NavLink. HomeSection.on_page leaves these two out.
 - HomeSection: the ORDER, visibility and design of every homepage section, plus your own extra sections. The
   tables hold what is LIVE; HomeDraft holds unpublished changes and HomeRevision earlier versions (homepage/).
 - MediaAsset: the picture library of the homepage editor.
@@ -289,6 +291,7 @@ class NavLink(models.Model):
     open_in_new_tab = models.BooleanField(default=False)
     sort_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    design = models.JSONField(default=dict, blank=True, editable=False)  # own design, set in the header/footer editor
 
     class Meta:
         ordering = ["location", "sort_order", "id"]
@@ -327,6 +330,7 @@ class PaymentIcon(models.Model):
                   "uploaded, it is added automatically.")
     sort_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    design = models.JSONField(default=dict, blank=True, editable=False)  # own design, set in the footer editor
 
     class Meta:
         ordering = ["sort_order", "id"]
@@ -401,6 +405,11 @@ class PageBlock(models.Model):
         return [p.strip() for p in self.text.split("\n\n") if p.strip()]
 
 
+class OnPageManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().exclude(kind__in=HomeSection.PARTS)
+
+
 class HomeSection(models.Model):
     """One section of the homepage. Built-in sections keep the original design (their texts are edited
     under Dashboard › Homepage); custom sections are your own additions."""
@@ -433,10 +442,13 @@ class HomeSection(models.Model):
         CUSTOM_TESTIMONIALS = "custom_testimonials", "Custom: testimonials"
         CUSTOM_FAQ = "custom_faq", "Custom: questions & answers"
         CUSTOM_CONTENT = "custom_content", "Custom: free content"
+        SITE_HEADER = "site_header", "Header"
+        SITE_FOOTER = "site_footer", "Footer"
 
     BUILT_IN = ["hero", "features", "begin", "make", "styles", "shapes", "favourites", "workshop", "new", "promo",
                 "visit", "making", "about", "faq", "categories", "testimonials"]
     HIDDEN_BY_DEFAULT = ["categories", "testimonials"]
+    PARTS = ["site_header", "site_footer"]  # on every page, not in the list of the homepage's sections
     CARD_SECTIONS = {"features", "begin", "make", "styles", "promo", "making"}
     # The two original product rows: their texts, category and card count are stored in HomePage under this prefix.
     PRODUCT_ROWS = {"favourites": "favourites", "new": "new"}
@@ -505,6 +517,9 @@ class HomeSection(models.Model):
     extras = models.JSONField(default=dict, blank=True, editable=False)  # more content, see homepage/schema.py
     design = models.JSONField(default=dict, blank=True, editable=False)
 
+    objects = models.Manager()   # with the header and the footer
+    on_page = OnPageManager()    # the sections of the homepage
+
     class Meta:
         ordering = ["sort_order", "id"]
 
@@ -556,6 +571,10 @@ class HomeSection(models.Model):
         return self.kind in self.BUILT_IN
 
     @property
+    def is_part(self):
+        return self.kind in self.PARTS
+
+    @property
     def template_name(self):
         return f"frontend/home_sections/{self.kind}.html"
 
@@ -575,6 +594,12 @@ class HomeSection(models.Model):
             if kind not in existing:
                 cls.objects.create(kind=kind, sort_order=(i + 1) * 10, is_visible=kind not in cls.HIDDEN_BY_DEFAULT,
                                    anchor={"workshop": "workshop", "faq": "faqs"}.get(kind, ""))
+
+    @classmethod
+    def ensure_parts(cls):
+        """The rows of the header and the footer: {kind: row}. Until they are designed they are empty."""
+        found = {s.kind: s for s in cls.objects.filter(kind__in=cls.PARTS).order_by("-pk")}  # the oldest one, should there be two
+        return {kind: found.get(kind) or cls.objects.create(kind=kind) for kind in cls.PARTS}
 
 
 class HomeSectionImage(models.Model):

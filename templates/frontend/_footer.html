@@ -1,36 +1,36 @@
-{# Footer markup of your original HTML, kept as it was. Texts and links come from Dashboard › Site settings / Menus. #}
-    <footer>
+{% load homepage %}{# Footer markup of your original HTML, kept as it was. Edited in Dashboard › Footer; Site settings and Menus show the same texts and links. #}
+    <footer{% if site_footer.changed %}{% if site_footer.css_class %} class="{{ site_footer.css_class }}"{% endif %}{% if editing %} data-section="{{ site_footer.pk }}"{% endif %}{% endif %}>{% if site_footer.css %}<style>{{ site_footer.css }}</style>{% endif %}{% if site_footer.blocks_above %}{% include 'frontend/home_sections/_blocks.html' with section=site_footer blocks=site_footer.blocks_above %}{% endif %}
         <div class="footer-main">
-            <div class="pannel1">
+            <div class="pannel1">{% parts site_footer.design.order %}
 
-            <ul>
+            {% part "column1" %}<ul class="footer-col-1">
                 <p>{{ site.footer_col1_title }}</p>
-                {% for link in nav_links.footer_1 %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>
+                {% for link in nav_links.footer_1 %}<li{{ link.mark }}><a href="{{ link.url }}"{% if link.open_in_new_tab %} target="_blank" rel="noopener"{% endif %}>{{ link.label }}</a></li>
                 {% endfor %}
-            </ul>
+            </ul>{% endpart %}
 
-            <ul>
+            {% part "column2" %}<ul class="footer-col-2">
                 <p>{{ site.footer_col2_title }}</p>
-                {% for link in nav_links.footer_2 %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>
+                {% for link in nav_links.footer_2 %}<li{{ link.mark }}><a href="{{ link.url }}"{% if link.open_in_new_tab %} target="_blank" rel="noopener"{% endif %}>{{ link.label }}</a></li>
                 {% endfor %}
-            </ul>
+            </ul>{% endpart %}
 
-            <ul>
+            {% part "column3" %}<ul class="footer-col-3">
                 <p>{{ site.footer_col3_title }}</p>
-                {% for link in nav_links.footer_3 %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>
+                {% for link in nav_links.footer_3 %}<li{{ link.mark }}><a href="{{ link.url }}"{% if link.open_in_new_tab %} target="_blank" rel="noopener"{% endif %}>{{ link.label }}</a></li>
                 {% endfor %}
-            </ul>
+            </ul>{% endpart %}
 
-            <div class="icon-list footer-contact">
+            {% part "contact" %}<div class="icon-list footer-contact">
                     <ul>
                 <span>{{ site.footer_contact_title }}</span>
-                <li><a href="{% url 'appointments:book' %}" style="font-size: 18px; alignment-baseline: baseline;"><i class="fa-regular fa-clock"></i>{{ site.opening_hours }}</a>{% if site.opening_hours_note %}<pre>{{ site.opening_hours_note }}</pre>{% endif %}</li>
-                <li><a href="https://maps.google.com/?q={{ site.address|urlencode }}" target="_blank" rel="noopener" style="font-size: 18px; alignment-baseline: baseline;"><i class="fa-solid fa-location-dot"></i>{{ site.address }}</a></li>
-                <li><a href="tel:{{ site.phone|cut:' ' }}" style="font-size: 18px; alignment-baseline: baseline;"><i class="fa-solid fa-phone"></i>{{ site.phone }}</a></li>
-                <li><a href="mailto:{{ site.email }}" style="font-size: 20px; alignment-baseline: baseline;"><i class="fa-solid fa-envelope"></i>{{ site.email }}</a></li>
+                <li class="at-hours"><a href="{% url 'appointments:book' %}" style="font-size: 18px; alignment-baseline: baseline;"><i class="fa-regular fa-clock"></i>{{ site.opening_hours }}</a>{% if site.opening_hours_note %}<pre>{{ site.opening_hours_note }}</pre>{% endif %}</li>
+                <li class="at-address"><a href="https://maps.google.com/?q={{ site.address|urlencode }}" target="_blank" rel="noopener" style="font-size: 18px; alignment-baseline: baseline;"><i class="fa-solid fa-location-dot"></i>{{ site.address }}</a></li>
+                <li class="at-phone"><a href="tel:{{ site.phone|cut:' ' }}" style="font-size: 18px; alignment-baseline: baseline;"><i class="fa-solid fa-phone"></i>{{ site.phone }}</a></li>
+                <li class="at-email"><a href="mailto:{{ site.email }}" style="font-size: 20px; alignment-baseline: baseline;"><i class="fa-solid fa-envelope"></i>{{ site.email }}</a></li>
              </ul>
-             <button type="button" data-href="{% url 'appointments:book' %}">{{ site.footer_button_text }}</button>
-            </div>
+             <button type="button" data-href="{{ site_footer.own.button_url|default:"/book-appointment/" }}"{% if site_footer.own.button_new_tab %} data-new-tab{% endif %}>{% if site_footer.own.button_icon %}{% site_icon site_footer.own.button_icon %} {% endif %}{{ site.footer_button_text }}</button>
+            </div>{% endpart %}{% endparts %}
 
 
             </div>
@@ -40,9 +40,9 @@
         </div>
         <div class="footer-price footer-legal">
             <ul>
-                <li><a href="{% url 'home' %}">{{ site.copyright_text }}</a></li>
-                {% for link in nav_links.footer_bottom %}{% if forloop.first %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>
-                {% else %}<li data-href="{{ link.url }}"><a href="{{ link.url }}" aria-label="{{ link.label }}"></a>{{ link.label }}</li>
+                <li class="at-copyright"><a href="{% url 'home' %}">{{ site.copyright_text }}</a></li>
+                {% for link in nav_links.footer_bottom %}{% if forloop.first %}<li{{ link.mark }}><a href="{{ link.url }}"{% if link.open_in_new_tab %} target="_blank" rel="noopener"{% endif %}>{{ link.label }}</a></li>
+                {% else %}<li data-href="{{ link.url }}"{% if link.open_in_new_tab %} data-new-tab{% endif %}{{ link.mark }}><a href="{{ link.url }}" aria-label="{{ link.label }}"></a>{{ link.label }}</li>
                 {% endif %}{% endfor %}
             </ul>
         </div>
@@ -54,9 +54,9 @@
            </div>{% endif %}
              <div class="footer-price2">
                <div class="footer-price2-image">
-                 {% for icon in payment_icons %}{% if icon.image %}<img src="{{ icon.image.url }}" class="price-image" alt="{{ icon.name }}">
+                 {% for icon in payment_icons %}{% if icon.image %}<img src="{{ icon.image.url }}" class="price-image" alt="{{ icon.name }}"{{ icon.mark }}>
                  {% endif %}{% endfor %}
                </div>
             </div>
-
+    {% if site_footer.blocks_below %}{% include 'frontend/home_sections/_blocks.html' with section=site_footer blocks=site_footer.blocks_below %}{% endif %}
     </footer>

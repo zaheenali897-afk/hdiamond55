@@ -72,6 +72,8 @@ urlpatterns = [
     path("website/sections/design/", homepage.HomeEditorView.as_view(), name="home_design"),
     path("website/sections/design/draft/", homepage.HomeDraftView.as_view(), name="home_design_draft"),
     path("website/sections/design/preview/", homepage.HomeSectionPreviewView.as_view(), name="home_design_preview"),
+    path("website/header/", homepage.HomePartView.as_view(kind="site_header"), name="home_header"),
+    path("website/footer/design/", homepage.HomePartView.as_view(kind="site_footer"), name="home_footer"),
     path("website/sections/<int:pk>/edit/", homepage.HomeEditorView.as_view(), name="home_section_edit"),
     path("website/sections/<int:pk>/draft/", homepage.HomeDraftView.as_view(), name="home_section_draft"),
     path("website/sections/<int:pk>/preview/", homepage.HomeSectionPreviewView.as_view(), name="home_section_preview"),

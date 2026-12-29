@@ -6,7 +6,7 @@ dashboard, whatever their selector."""
 from django.core.files.storage import default_storage
 
 from .custom_css import CssError, scoped
-from .schema import FONTS, KINDS, SECTION_ELEMENT, STYLE, collections, elements_of
+from .schema import FONTS, KINDS, STYLE, collections, elements_of
 
 DEVICES = {"d": "(min-width:1001px)", "t": "(min-width:601px) and (max-width:1000px)", "m": "(max-width:600px)"}
 SHADOW = {"none": "none", "soft": "0 2px 10px rgba(29,43,74,.08)", "medium": "0 8px 26px rgba(29,43,74,.14)",
@@ -21,7 +21,7 @@ def root_of(section):
 
 class Sheet:
     def __init__(self):
-        self.rules = {None: [], "d": [], "t": [], "m": []}
+        self.rules = {None: [], "wide": [], "d": [], "t": [], "m": []}
 
     def add(self, device, selector, *declarations):
         body = ";".join(f"{d}!important" for d in declarations if d)
@@ -30,7 +30,7 @@ class Sheet:
 
     def css(self):
         out = "".join(self.rules[None])
-        for device, query in DEVICES.items():
+        for device, query in {"wide": "(min-width:768px)", **DEVICES}.items():
             if self.rules[device]:
                 out += f"@media {query}{{{''.join(self.rules[device])}}}"
         return out
@@ -103,6 +103,19 @@ def _border(values, sheet, selector):
         sheet.add(None, selector, f"border-radius:{values['radius']}px")
 
 
+def _lines(values, sheet, selector):
+    colour = values.get("line_colour")
+    for side in ("top", "bottom"):
+        width = values.get(f"line_{side}")
+        if width is not None or colour:
+            sheet.add(None, selector, f"border-{side}-color:{colour}" if colour else "",
+                      f"border-{side}-width:{width}px" if width is not None else "", ("border-%s-style:%s" % (side, "solid" if width else "none")) if width is not None else "")
+
+
+def _inside(selector, *tags):
+    return ",".join(f"{part} {tag}" for part in selector.split(",") for tag in tags)
+
+
 def _hover(sheet, selector, *declarations):
     hovered = ",".join(f"{part}:hover" for part in selector.split(","))
     sheet.add(None, hovered, *declarations)
@@ -117,9 +130,11 @@ def element_css(sheet, element, values, root):
         if isinstance(value, dict):
             yield from ((device, value[device]) for device in DEVICES if value.get(device) not in (None, ""))
 
-    kind = {"button_in_row": "button", "backdrop": "picture"}.get(element.style, element.style)
+    kind = {"button_in_row": "button", "backdrop": "picture", "line": "text", "link": "text", "menu_link": "text"}.get(element.style, element.style)
     if kind == "text":
-        sheet.add(None, selector,
+        # a link of the bottom row is the list entry itself; the first one has a link inside it, with its own text style
+        words = f"{selector},{selector}>a" if element.style == "link" and not element.selector else selector
+        sheet.add(None, words,
                   f"font-family:{FONTS[values['font']][1]}" if values.get("font") else "",
                   f"font-weight:{values['weight']}" if values.get("weight") else "",
                   f"color:{values['colour']}" if values.get("colour") else "",
@@ -130,11 +145,49 @@ def element_css(sheet, element, values, root):
                   "height:auto" if values.get("line") is not None else "", f"background:{values['bg']}" if values.get("bg") else "")
         _border(values, sheet, selector)
         for device, value in each("size"):
-            sheet.add(device, selector, f"font-size:{value}px", "" if values.get("line") is not None else "line-height:1.25", "height:auto")
+            sheet.add(device, words, f"font-size:{value}px", "" if values.get("line") is not None else "line-height:1.25", "height:auto")
         for device, value in each("align"):
             sheet.add(device, selector, *_align_text(value, element.inline))
         for device, value in each("gap_after"):
             sheet.add(device, selector, f"margin-bottom:{value}px", "padding-bottom:0", "display:block" if element.inline else "")
+        if values.get("current_colour"):
+            sheet.add(None, ",".join(f"{part}.current" for part in words.split(",")), f"color:{values['current_colour']}")
+        if values.get("hover_colour"):
+            _hover(sheet, words, f"color:{values['hover_colour']}")
+    elif kind in ("tool", "glyph"):  # an icon of the header or footer: a font icon or a drawing, and its text
+        parts = ("i", "p", "svg")  # not the number on it: that is an element of its own
+        everything = f"{selector},{_inside(selector, *parts)}"
+        if values.get("colour"):
+            sheet.add(None, everything, f"color:{values['colour']}")
+        if values.get("hover_colour"):
+            hovered = ",".join(f"{part}:hover" for part in selector.split(","))
+            sheet.add(None, f"{hovered},{_inside(hovered, *parts)}", f"color:{values['hover_colour']}")
+        for device, value in each("size"):
+            sheet.add(device, f"{selector},{_inside(selector, 'i')}" if kind == "glyph" else _inside(selector, "i"), f"font-size:{value}px")
+            sheet.add(device, _inside(selector, "svg"), f"width:{value}px", f"height:{value}px")
+            sheet.add(device, _inside(selector, ".menu-line"), f"width:{value}px")
+        if kind == "glyph":
+            sheet.add(None, selector, f"background:{values['bg']}" if values.get("bg") else "", f"border-radius:{values['radius']}px" if values.get("radius") is not None else "")
+        label = _inside(selector, "p")
+        sheet.add(None, label, f"font-family:{FONTS[values['font']][1]}" if values.get("font") else "", f"font-weight:{values['weight']}" if values.get("weight") else "",
+                  f"text-transform:{values['case']}" if values.get("case") else "")
+        for device, value in each("label_size"):
+            sheet.add(device, label, f"font-size:{value}px")
+        for device, value in each("gap"):
+            sheet.add(device, f"{selector},{_inside(selector, 'div')}", f"gap:{value}px")
+    elif kind in ("bar", "menu_bar"):  # a row of the header or footer; never "overflow", which would cut the menus off
+        if values.get("bg") or values.get("bg2") or values.get("bg_image"):
+            sheet.add(None, selector, *_background(values))
+        _lines(values, sheet, selector)
+        sheet.add(None, selector, f"box-shadow:{SHADOW[values['shadow']]}" if values.get("shadow") else "")
+        for device, value in each("height"):
+            sheet.add(device, selector, f"height:{value}px", "min-height:0", "box-sizing:border-box")
+        for device, value in each("width"):
+            sheet.add(device, selector, f"width:{value}%", "margin-left:auto", "margin-right:auto")
+        for device, value in each("arrange"):
+            sheet.add(device, selector, f"justify-content:{value}")
+        if values.get("row_height") is not None:
+            sheet.rules["wide"].append(f":root{{--nav-row:{values['row_height']}px}}")
     elif kind == "picture":
         fit = values.get("fit")
         focus = values.get("focus")
@@ -186,19 +239,21 @@ def element_css(sheet, element, values, root):
         for device, value in each("gap"):
             sheet.add(device, selector, "display:flex", "flex-wrap:wrap", f"gap:{value}px")
     elif kind == "button":
-        sheet.add(None, selector,
-                  f"background:{values['bg']}" if values.get("bg") else "", f"color:{values['colour']}" if values.get("colour") else "",
+        words = f"{selector},{selector}>div" if element.selector.endswith(".book") else selector  # its two texts have styles of their own
+        sheet.add(None, words, f"color:{values['colour']}" if values.get("colour") else "",
                   f"font-family:{FONTS[values['font']][1]}" if values.get("font") else "", f"font-weight:{values['weight']}" if values.get("weight") else "",
-                  f"text-transform:{values['case']}" if values.get("case") else "", f"letter-spacing:{num(values['letter'])}px" if values.get("letter") is not None else "",
+                  f"text-transform:{values['case']}" if values.get("case") else "", f"letter-spacing:{num(values['letter'])}px" if values.get("letter") is not None else "")
+        sheet.add(None, selector, f"background:{values['bg']}" if values.get("bg") else "",
                   f"box-shadow:{SHADOW[values['shadow']]}" if values.get("shadow") else "",
                   "transition:background-color .2s ease,color .2s ease,translate .2s ease,scale .2s ease,box-shadow .2s ease")
         _border(values, sheet, selector)
+        if values.get("hover_colour"):
+            sheet.add(None, ",".join(part.replace(selector, f"{selector}:hover") for part in words.split(",")), f"color:{values['hover_colour']}")
         _hover(sheet, selector, f"background:{values['hover_bg']}" if values.get("hover_bg") else "",
-               f"color:{values['hover_colour']}" if values.get("hover_colour") else "",
                f"border-color:{values['hover_border']}" if values.get("hover_border") else "",
                {"lift": "translate:0 -3px", "grow": "scale:1.04", "shine": f"box-shadow:{SHADOW['medium']}"}.get(values.get("hover"), ""))
         for device, value in each("size"):
-            sheet.add(device, selector, f"font-size:{value}px", "line-height:1.3")
+            sheet.add(device, words, f"font-size:{value}px", "line-height:1.3")
         for device, value in each("pad_y"):
             sheet.add(device, selector, f"padding-top:{value}px", f"padding-bottom:{value}px", "height:auto", "min-height:0")
         for device, value in each("pad_x"):
@@ -282,6 +337,34 @@ def element_css(sheet, element, values, root):
             sheet.add(device, selector, "display:none")
 
 
+def part_css(sheet, section, kind, values, root):
+    """The header or the footer as a whole."""
+    k = KINDS[kind]
+    own = {**values, "bg": section.background_colour, "bg_image": section.background_image.name if section.background_image else ""}
+    if own["bg"] or own["bg_image"] or own.get("bg2"):
+        if k.clear:
+            sheet.add(None, under(root, k.clear), "background-color:transparent")
+        sheet.add(None, root, *_background(own))
+    if section.text_colour:
+        texts = [f":where({part})" for e in elements_of(kind) if e.style in ("text", "line", "link", "menu_link", "tool")
+                 for part in under(root, e.selector).split(",") for part in ([part, *_inside(part, "i", "p", "svg").split(",")] if e.style == "tool" else [part])]
+        texts += [f":where({root} .footer-legal li)", f":where({root} .search > i)"]
+        sheet.add(None, ",".join(f"{part}:not(#_)" for part in texts), f"color:{section.text_colour}")  # weaker than any colour of their own
+    _lines(values, sheet, root)
+    sheet.add(None, root, f"box-shadow:{SHADOW[values['shadow']]}" if values.get("shadow") else "")
+    for device in DEVICES:
+        for side in ("top", "right", "bottom", "left"):
+            value = (values.get(f"pad_{side}") or {}).get(device)
+            if value is not None:
+                sheet.add(device, root, f"padding-{side}:{value}px", "box-sizing:border-box")
+        if values.get(f"hide_{device}"):
+            sheet.add(device, root, "display:none")
+    if kind == "site_header":  # what is placed by the height of the bar on tablets and phones (sticky-nav.css, responsive.css)
+        for device, height in ((section.design or {}).get("bar", {}).get("height") or {}).items():
+            if device in "tm":
+                sheet.rules[device].append(f":root{{--bar-height:{height}px}}")
+
+
 def section_css(sheet, section, kind, values, root):
     k = KINDS[kind]
     has_background = section.background_colour or section.background_image or values.get("bg2")
@@ -346,11 +429,12 @@ def _align_content(sheet, value, elements, root):
             element_css(sheet, element, {"align": value}, root)
 
 
-def css_of_section(section, items=(), blocks=()):
-    """All CSS of one section. `items`: its cards etc., `blocks`: the elements added to it, each with .design and .item_key."""
+def css_of_section(section, items=(), blocks=(), **lists):
+    """All CSS of one section. `items`: its cards etc., `blocks`: the elements added to it, each with .design and .item_key.
+    `lists`: the lists of the header or footer, by name."""
     kind, design, root = section.kind, section.design or {}, root_of(section)
     sheet = Sheet()
-    section_css(sheet, section, kind, design.get("section", {}), root)
+    (part_css if section.is_part else section_css)(sheet, section, kind, design.get("section", {}), root)
     every = elements_of(kind)
     for box, inside in (("content", [e for e in every if not e.key.startswith("items_") and e.selector.startswith(".hero-content")]),
                         ("items_card", [e for e in every if e.key.startswith("items_")])):
@@ -360,7 +444,7 @@ def css_of_section(section, items=(), blocks=()):
         if design.get(element.key):
             element_css(sheet, element, design[element.key], root)
     specs = collections(kind)
-    for name, rows in (("items", items), ("blocks", blocks)):
+    for name, rows in {"items": items, "blocks": blocks, **lists}.items():
         for item in rows:
             own = getattr(item, "design", None) or {}
             if name in specs and own:
@@ -388,4 +472,4 @@ def css_of_homepage(design):
     return sheet.css()
 
 
-__all__ = ["css_of_section", "css_of_homepage", "root_of", "SECTION_ELEMENT"]
+__all__ = ["css_of_section", "css_of_homepage", "root_of"]

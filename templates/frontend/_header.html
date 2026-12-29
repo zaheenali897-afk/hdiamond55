@@ -1,5 +1,6 @@
-{% load static %}{# Header markup of your original index.html / singleproduct.html, kept as it was. data-href makes each item work. #}
-    <header>
+{% load static homepage %}{# Header markup of your original index.html / singleproduct.html, kept as it was. data-href makes each item work. #}
+{# Edited in Dashboard › Header: words and icons (own), design (css) and added elements (blocks), see homepage/parts.py #}
+    <header{% if site_header.changed %}{% if site_header.css_class %} class="{{ site_header.css_class }}"{% endif %}{% if editing %} data-section="{{ site_header.pk }}"{% endif %}{% endif %}>{% if site_header.css %}<style>{{ site_header.css }}</style>{% endif %}{% if site_header.blocks_above %}{% include 'frontend/home_sections/_blocks.html' with section=site_header blocks=site_header.blocks_above %}{% endif %}
         <div class="navbar">
             <p>{{ site.announcement_left }}</p>
             <p>{{ site.announcement_center }}</p>
@@ -7,47 +8,47 @@
                 {{ site.phone }}</p>
         </div>
         <div class="nav-bar">
-            <div class="book" data-href="{{ site.header_button_url }}" role="link" tabindex="0" aria-label="{{ site.header_button_text }}">
-                <div class="book-full">{{ site.header_button_text }}</div>
-                <div class="book-short m-only">Book</div>
+            <div class="book" data-href="{{ site.header_button_url }}"{% if site_header.own.button_new_tab %} data-new-tab{% endif %} role="link" tabindex="0" aria-label="{{ site.header_button_text }}">
+                <div class="book-full">{% if site_header.own.button_icon %}{% site_icon site_header.own.button_icon %} {% endif %}{{ site.header_button_text }}</div>
+                <div class="book-short m-only">{{ site_header.own.button_short|default:"Book" }}</div>
             </div>
             <div class="logo">
-                <a href="{% url 'home' %}"><img src="{% if site.logo %}{{ site.logo.url }}{% else %}data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=={% endif %}" alt="{{ site.site_name }}" class="logo"></a>
+                <a href="{% url 'home' %}"><img src="{% if site.logo %}{{ site.logo.url }}{% else %}data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=={% endif %}" alt="{{ site_header.own.logo_alt|default:site.site_name }}" class="logo"></a>
             </div>
             <div class="list" ></div>
-            <div class="icon-box">
-                <div class="search" ><i class="fa-solid fa-magnifying-glass" id="searchToggle" role="button" tabindex="0" aria-label="Search" aria-expanded="false"></i>
+            <div class="icon-box">{% parts site_header.design.order %}
+                {% part "search" %}<div class="search" >{% site_icon site_header.own.search_icon|default:"fa-solid fa-magnifying-glass" 'id="searchToggle" role="button" tabindex="0" aria-label="Search" aria-expanded="false"' %}
                     <form class="header-search" id="headerSearch" action="{% url 'products:shop' %}" method="get" role="search">
-                        <input type="search" name="q" placeholder="Search rings, diamonds…" aria-label="Search products">
-                        <button type="submit">Search</button>
+                        <input type="search" name="q" placeholder="{{ site_header.own.search_placeholder }}" aria-label="Search products">
+                        <button type="submit">{{ site_header.own.search_button|default:"Search" }}</button>
                     </form>
-                </div>
-                <div class="wish" data-href="{% url 'wishlist:list' %}" role="link" tabindex="0"><i class="fa-regular fa-heart"></i>
-                    <p>wishlist{% if wishlist_count %} ({{ wishlist_count }}){% endif %}</p>{% if wishlist_count %}
+                </div>{% endpart %}
+                {% part "wish" %}<div class="wish" data-href="{% url 'wishlist:list' %}" role="link" tabindex="0"{% if not site_header.own.wish_label %} aria-label="Wishlist"{% endif %}>{% site_icon site_header.own.wish_icon %}
+                    {% if site_header.own.wish_label %}<p>{{ site_header.own.wish_label }}{% if wishlist_count %} ({{ wishlist_count }}){% endif %}</p>{% endif %}{% if wishlist_count %}
                     <b class="icon-count m-only" aria-hidden="true">{{ wishlist_count }}</b>{% endif %}
-                </div>
-                <div class="acount" data-href="{% if user.is_authenticated %}{% url 'customers:account' %}{% else %}{% url 'customers:login' %}{% endif %}" role="link" tabindex="0"><i class="fa-regular fa-user"></i>
-                    <p>Account</p>
-                </div>
-                <div class="bag" data-href="{% url 'cart:detail' %}" role="link" tabindex="0">
-                    <div class="bag"><i class="fa-solid fa-basket-shopping"></i>
-                        <svg class="bag-line m-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
-                        <p>bag ({{ cart_count }})</p>{% if cart_count %}
+                </div>{% endpart %}
+                {% part "account" %}<div class="acount" data-href="{% if user.is_authenticated %}{% url 'customers:account' %}{% else %}{% url 'customers:login' %}{% endif %}" role="link" tabindex="0"{% if not site_header.own.account_label %} aria-label="Account"{% endif %}>{% site_icon site_header.own.account_icon %}
+                    {% if site_header.own.account_label %}<p>{{ site_header.own.account_label }}</p>{% endif %}
+                </div>{% endpart %}
+                {% part "bag" %}<div class="bag" data-href="{% url 'cart:detail' %}" role="link" tabindex="0"{% if not site_header.own.bag_label %} aria-label="Bag ({{ cart_count }})"{% endif %}>
+                    <div class="bag">{% site_icon site_header.own.bag_icon %}
+                        {% if site_header.own.bag_icon == "fa-solid fa-basket-shopping" %}<svg class="bag-line m-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>{% endif %}
+                        {% if site_header.own.bag_label %}<p>{{ site_header.own.bag_label }} ({{ cart_count }})</p>{% endif %}{% if cart_count %}
                         <b class="icon-count m-only" aria-hidden="true">{{ cart_count }}</b>{% endif %}
                     </div>
 
-                </div>
-            </div>
+                </div>{% endpart %}
+            {% endparts %}</div>
             {# Tablets and phones: opens the menu below (static/js/site-mobile.js, static/css/responsive.css) #}
             <button type="button" class="menu-toggle m-only" id="menuToggle" aria-controls="siteMenu" aria-expanded="false" aria-label="Menu"><i class="menu-line"></i><i class="menu-line"></i><i class="menu-line"></i></button>
         </div>
         {# This row stays at the top of the window while the page scrolls, then with the logo and the bag (sticky-nav.css / .js) #}
         <div class="nav-menu-box" id="siteMenu">
-            <a class="row-logo" href="{% url 'home' %}"><img src="{% if site.logo %}{{ site.logo.url }}{% else %}data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=={% endif %}" alt="{{ site.site_name }}"></a>
+            <a class="row-logo" href="{% url 'home' %}"><img src="{% if site_header.row_logo %}{{ site_header.row_logo.url }}{% elif site.logo %}{{ site.logo.url }}{% else %}data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=={% endif %}" alt="{{ site_header.own.logo_alt|default:site.site_name }}"></a>
             <div class="nav-menu">
                 <ul>
-                        {% for link in nav_links.header %}<li{% if link.mega %} class="has-mega"{% endif %}><a href="{{ link.url }}"{% if link.open_in_new_tab %} target="_blank" rel="noopener"{% endif %}{% if link.url == request.path or link.pk == active_nav_id %} class="current"{% endif %}{% if link.mega %} aria-expanded="false" aria-controls="mega-{{ link.pk }}"{% endif %}>{{ link.label|upper }}</a>{% if link.mega %}{% include 'frontend/megamenu/_panel.html' %}{% endif %}</li>
-                        {% endfor %}<li class="m-only"><a href="{% if user.is_authenticated %}{% url 'customers:account' %}{% else %}{% url 'customers:login' %}{% endif %}">ACCOUNT</a></li>
+                        {% for link in nav_links.header %}<li{% if link.mega %} class="has-mega"{% endif %}{{ link.mark }}><a href="{{ link.url }}"{% if link.open_in_new_tab %} target="_blank" rel="noopener"{% endif %}{% if link.url == page_path or not page_path and link.url == request.path or link.pk and link.pk == active_nav_id %} class="current"{% endif %}{% if link.mega %} aria-expanded="false" aria-controls="mega-{{ link.pk }}"{% endif %}>{{ link.text }}</a>{% if link.mega %}{% include 'frontend/megamenu/_panel.html' %}{% endif %}</li>
+                        {% endfor %}<li class="m-only"><a href="{% if user.is_authenticated %}{% url 'customers:account' %}{% else %}{% url 'customers:login' %}{% endif %}">{{ site_header.own.account_menu|default:"ACCOUNT" }}</a></li>
                     </ul>
                 <div class="nav-scroll" id="navScroll" hidden>
                     <button type="button" class="nav-scroll-arrow" aria-label="Scroll menu left"><svg viewBox="0 0 8 10" width="8" height="10" fill="currentColor" aria-hidden="true"><path d="M8 0v10L0 5z"/></svg></button>
@@ -57,6 +58,6 @@
                 {% if site.announcement_left %}<p class="menu-note m-only">{{ site.announcement_left }}</p>{% endif %}
                 {% if site.announcement_center %}<p class="menu-note m-only">{{ site.announcement_center }}</p>{% endif %}
             </div>
-            <a class="row-bag" href="{% url 'cart:detail' %}" aria-label="Bag ({{ cart_count }})"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>{% if cart_count %}<b aria-hidden="true">{{ cart_count }}</b>{% endif %}</a>
+            <a class="row-bag" href="{% url 'cart:detail' %}" aria-label="Bag ({{ cart_count }})">{% if site_header.own.bag_icon and site_header.own.bag_icon != "fa-solid fa-basket-shopping" %}{% site_icon site_header.own.bag_icon %}{% else %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>{% endif %}{% if cart_count %}<b aria-hidden="true">{{ cart_count }}</b>{% endif %}</a>
                 </div>
     </header>

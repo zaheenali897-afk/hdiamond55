@@ -54,7 +54,7 @@ DEFAULT_KEY = "private/seed/data.json"
 
 # Rows that have no unique column but are logically one-per-kind (created by migrations).
 LOGICAL_KEYS = {
-    "website.HomeSection": lambda obj: ("kind", obj.kind) if obj.kind in type(obj).BUILT_IN else None,
+    "website.HomeSection": lambda obj: ("kind", obj.kind) if obj.is_builtin or obj.is_part else None,
 }
 
 

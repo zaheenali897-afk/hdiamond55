@@ -90,6 +90,7 @@
     });
 
     function setAbove() {   // e.g. a longer announcement that takes two lines
+        document.documentElement.style.setProperty('--bar-top', Math.max(0, Math.round(above.getBoundingClientRect().top - header.getBoundingClientRect().top)) + 'px');
         document.documentElement.style.setProperty('--header-above', (phone.matches ? 0 : Math.round(above.getBoundingClientRect().bottom - header.getBoundingClientRect().top)) + 'px');
     }
     function phoneChange() { if (phone.matches) header.classList.remove('is-stuck'); setAbove(); refresh(); }

@@ -71,6 +71,7 @@ body > header * { scroll-margin-top: calc(-1 * var(--stuck) - 16px); }
     body > header.menu-open { top: 0; max-height: 100vh; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; }
 }
 @media (max-width: 767px) {
-    :root { --stuck: 77px; }
+    :root { --stuck: var(--bar-height, 77px); }
+    body > header { top: calc(-1 * var(--bar-top, 0px)); }   /* elements added above the bar scroll away */
     header.is-stuck { box-shadow: 0 1px 0 #e6e6ea, 0 6px 18px rgba(29, 43, 74, .06); }
 }

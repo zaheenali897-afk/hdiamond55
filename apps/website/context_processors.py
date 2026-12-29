@@ -2,9 +2,8 @@ from django.urls import Resolver404, resolve
 
 from apps.cart.cart import Cart
 
-from apps.megamenu.menus import attach_mega_menus
-
-from .models import CustomStyle, NavLink, Page, PaymentIcon, SiteSettings, SystemPage
+from .homepage import parts
+from .models import CustomStyle, SystemPage
 
 # url name -> SystemPage key (editable heading/intro/meta texts of built-in pages)
 SYSTEM_PAGES = {
@@ -23,35 +22,6 @@ CSS_SCOPES = {
     "blog": ["journal"], "cart": ["cart"], "orders": ["checkout"], "customers": ["account"], "wishlist": ["account", "wishlist"],
     "appointments": ["appointments"],
 }
-
-
-def _page_slugs_hidden():
-    """Addresses of custom pages visitors can't open (drafts) — menu links to them are hidden."""
-    return {f"/page/{slug}/" for slug in Page.objects.filter(is_published=False).values_list("slug", flat=True)} | (
-        {"/about/"} if not Page.objects.filter(slug="about", is_published=True).exists() else set())
-
-
-def _live_url(url, hidden_pages):
-    """The address a menu link should open. Every link of the original design stays visible: a link to a
-    journal article that isn't written yet opens the journal. Draft pages show a short "being prepared"
-    notice with your contact details (see page_view)."""
-    if url.startswith("/journal/") and url.rstrip("/") != "/journal" and not _link_is_live(url, hidden_pages):
-        return "/journal/"
-    return url
-
-
-def _link_is_live(url, hidden_pages):
-    if url in hidden_pages:
-        return False
-    if url.startswith("/page/"):
-        slug = url.strip("/").split("/")[-1]
-        return Page.objects.filter(slug=slug, is_published=True).exists()
-    if url.startswith("/journal/") and url.rstrip("/") != "/journal":
-        from apps.blog.models import Post
-
-        slug = url.strip("/").split("/")[-1]
-        return Post.objects.filter(slug=slug, is_published=True).exists()
-    return True
 
 
 def _custom_css(request, match):
@@ -89,12 +59,6 @@ def site(request):
         match = resolve(request.path_info)
     except Resolver404:
         match = None
-    hidden = _page_slugs_hidden()
-    links = {}
-    for link in NavLink.objects.filter(is_active=True):
-        link.url = _live_url(link.url, hidden)
-        links.setdefault(link.location, []).append(link)
-    attach_mega_menus(links.get("header", []))
     wishlist_count = 0
     if request.user.is_authenticated:
         wishlist_count = request.user.wishlist.count()
@@ -106,15 +70,19 @@ def site(request):
             page_content = SystemPage.get(key)
     custom_css, css_preview = _custom_css(request, match)
     return {
-        "site": SiteSettings.load(),
-        "nav_links": links,
-        "payment_icons": PaymentIcon.objects.filter(is_active=True),
+        **parts.context(),
         "cart_count": len(Cart(request)),
         "wishlist_count": wishlist_count,
         "page_content": page_content,
         "custom_css": custom_css,
         "css_preview": css_preview,
     }
+
+
+def preview(request, sections=None, marked=False):
+    """The same data for the previews in the dashboard, which show the homepage with these rows as header and footer."""
+    return {**parts.context(sections, marked), "custom_css": _custom_css(request, resolve("/"))[0], "page_path": "/",
+            "cart_count": 2 if marked else len(Cart(request)), "wishlist_count": 1 if marked else request.user.wishlist.count()}
 
 
 def hosting(request):

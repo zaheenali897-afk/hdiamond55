@@ -40,11 +40,13 @@
         {% if request|can_open:'resource_list tags' %}<a href="{% url 'dashboard:resource_list' 'tags' %}" class="{% if res == 'tags' %}active{% endif %}"><i class="fa-solid fa-hashtag"></i>Tags</a>{% endif %}
         {% if request|can_open:'review_list' %}<a href="{% url 'dashboard:review_list' %}" class="{% if 'review' in url %}active{% endif %}"><i class="fa-solid fa-star-half-stroke"></i>Reviews{% if badge.reviews %}<b class="count">{{ badge.reviews }}</b>{% endif %}</a>{% endif %}
         <h4>Homepage</h4>
-        {% if request|can_open:'home_sections' %}<a href="{% url 'dashboard:home_sections' %}" class="{% if 'home_section' in url %}active{% endif %}"><i class="fa-solid fa-bars-staggered"></i>Homepage management</a>{% endif %}
+        {% if request|can_open:'home_sections' %}<a href="{% url 'dashboard:home_sections' %}" class="{% if 'home_section' in url and not editor.part %}active{% endif %}"><i class="fa-solid fa-bars-staggered"></i>Homepage management</a>{% endif %}
         {% if request|can_open:'homepage' %}<a href="{% url 'dashboard:homepage' %}" class="{% if url == 'homepage' %}active{% endif %}"><i class="fa-solid fa-house"></i>Homepage settings</a>{% endif %}
         {% if request|can_open:'resource_list sections' %}<a href="{% url 'dashboard:resource_list' 'sections' %}" class="{% if res == 'sections' %}active{% endif %}"><i class="fa-solid fa-table-cells-large"></i>Homepage cards</a>{% endif %}
         {% if request|can_open:'resource_list home-products' %}<a href="{% url 'dashboard:resource_list' 'home-products' %}" class="{% if res == 'home-products' %}active{% endif %}"><i class="fa-solid fa-gem"></i>Homepage product cards</a>{% endif %}
         <h4>Website</h4>
+        {% if request|can_open:'home_header' %}<a href="{% url 'dashboard:home_header' %}" class="{% if editor.kind == 'site_header' %}active{% endif %}"><i class="fa-solid fa-window-maximize"></i>Header</a>{% endif %}
+        {% if request|can_open:'home_footer' %}<a href="{% url 'dashboard:home_footer' %}" class="{% if editor.kind == 'site_footer' %}active{% endif %}"><i class="fa-solid fa-window-minimize"></i>Footer</a>{% endif %}
         {% if request|can_open:'page_list' %}<a href="{% url 'dashboard:page_list' %}" class="{% if url == 'page_list' or url == 'page_add' or url == 'page_edit' or url == 'page_delete' %}active{% endif %}"><i class="fa-solid fa-file-lines"></i>Website pages</a>{% endif %}
         {% if request|can_open:'system_pages' %}<a href="{% url 'dashboard:system_pages' %}" class="{% if 'system_page' in url %}active{% endif %}"><i class="fa-solid fa-heading"></i>Page headings &amp; texts</a>{% endif %}
         {% if request|can_open:'mega_menus' %}<a href="{% url 'dashboard:mega_menus' %}" class="{% if 'mega_' in url %}active{% endif %}"><i class="fa-solid fa-table-columns"></i>Mega menu</a>{% endif %}

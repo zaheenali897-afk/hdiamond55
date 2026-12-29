@@ -1,0 +1,8 @@
+{# The header or the footer in the list of Homepage management: always there, always in this place. #}
+<div class="hm-row hm-part" id="s{{ p.id }}">
+    <a class="hm-thumb" href="{{ p.url }}" tabindex="-1" aria-hidden="true"><i class="fa-solid {{ p.icon }}"></i></a>
+    <div class="hm-name"><a href="{{ p.url }}"><strong>{{ p.title }}</strong></a><small>On every page</small></div>
+    <div class="hm-status">{% if p.draft %}<span class="badge warn">Draft</span>{% endif %}</div>
+    <div class="hm-actions"><a class="btn btn-outline btn-sm" href="{{ p.url }}"><i class="fa-regular fa-pen-to-square"></i> Edit</a>
+        <a class="icon-btn" href="{% url 'dashboard:home_section_preview' p.id %}" target="_blank" rel="noopener" title="Preview" aria-label="Preview {{ p.title }}"><i class="fa-regular fa-eye"></i></a></div>
+</div>

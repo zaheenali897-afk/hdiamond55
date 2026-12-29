@@ -1,4 +1,4 @@
-/* home-editor.js — the visual editor of the homepage (Dashboard › Homepage management).
+/* home-editor.js — the visual editor of the homepage, and of the header and footer of every page (Dashboard › Homepage management).
  *
  *   left     the sections of the homepage and the elements of the open one
  *   middle   the homepage itself, rendered by the server with the website's own templates
@@ -61,8 +61,9 @@
     /* ---------------- the document: which element is where ---------------- */
     var SECTION = { key: 'section', label: 'Section settings', style: 'section', fields: [] };
     var ICON = { text: 'fa-font', picture: 'fa-image', backdrop: 'fa-image', button: 'fa-hand-pointer', button_in_row: 'fa-hand-pointer', row: 'fa-ellipsis', columns: 'fa-table-columns',
-        card: 'fa-square', overlay: 'fa-fill-drip', icon: 'fa-gem', badge: 'fa-tag', section: 'fa-sliders' };
-    function collectionOf(key) { return ['items', 'blocks'].filter(function (name) { return E.collections[name] && by(doc[name], key); })[0]; }
+        card: 'fa-square', overlay: 'fa-fill-drip', icon: 'fa-gem', badge: 'fa-tag', section: 'fa-sliders',
+        line: 'fa-font', link: 'fa-link', menu_link: 'fa-link', tool: 'fa-icons', glyph: 'fa-icons', bar: 'fa-window-minimize', menu_bar: 'fa-bars', strip: 'fa-arrows-left-right', part: 'fa-sliders' };
+    function collectionOf(key) { return Object.keys(E.collections).filter(function (name) { return by(doc[name], key); })[0]; }
     /* Everything about one element: its definition, and the object that holds only its own design. */
     function place(at) {
         at = at || sel;
@@ -78,11 +79,11 @@
     /* A free element (heading, text, picture …) has only the parts of its type. */
     var PART = { heading: 'title', text: 'text', image: 'image', button: 'button' };
     function elementsOf(spec, item) {
-        if (!spec.free) return inOrder(spec.elements.filter(function (e) { return e.fields.length || item.design[e.key] || isThere(item, e); }), item.design.order || spec.order);
+        if (!spec.free) return inOrder(spec.elements.filter(function (e) { return e.fields.length || item.design[e.key] || isThere(spec, item, e); }), item.design.order || spec.order);
         return spec.elements.filter(function (e) { return e.key === PART[item.values['row:type']] || e.key === 'card'; }).reverse();
     }
     /* Parts without a content of their own (a badge, stars) are listed only where the page has them. */
-    function isThere(item, element) { var root = rootNode(), card = root && root.querySelector('[data-item="' + item.key + '"]'); return !card || element === E.collections.items.elements[0] || nodesOf(card, element.selector).length > 0; }
+    function isThere(spec, item, element) { var root = rootNode(), card = root && root.querySelector('[data-item="' + item.key + '"]'); return !card || element === spec.elements[0] || nodesOf(card, element.selector).length > 0; }
     function inOrder(list, order) {
         var movable = list.filter(function (e) { return order.indexOf(e.key) >= 0; }).sort(function (a, b) { return order.indexOf(a.key) - order.indexOf(b.key); });
         return list.map(function (e) { return order.indexOf(e.key) >= 0 ? movable.shift() : e; });
@@ -95,6 +96,7 @@
         if (!p) return '';
         return p.item ? itemName(p.spec, p.item, p.list) + (p.element.key === main(p.spec, p.item) ? '' : ' › ' + p.element.label) : p.element === SECTION ? E.title : p.element.label;
     }
+    function canHide(at) { var p = place(at); return !!p && (('row:is_active' in (p.item ? p.values : {}) && p.element.key === main(p.spec, p.item)) || E.style[p.element.style].some(function (c) { return c.name === 'hide_d'; })); }
     function hidden(design) { return !!design && SCREENS.every(function (d) { return design['hide_' + d]; }); }
 
     /* ---------------- changes, undo, status and messages ---------------- */
@@ -456,10 +458,11 @@
         if (!at) return;
         var element = at.element, isSection = element === SECTION, shared = by(E.shared, element.key);
         panels.appendChild(el('div', { 'class': 'ed-what' }, [
-            el('div', {}, [el('small', { text: isSection || E.kind === 'global' ? 'Homepage' : E.title + (at.item ? ' › ' + itemName(at.spec, at.item, at.list) : shared ? ' › All ' + E.collections.items.label.toLowerCase() : '') }),
-                el('h2', {}, [fa(ICON[element.style]), el('span', { text: isSection ? 'Section settings' : element.label })])]), tools(at)]));
+            el('div', {}, [el('small', { text: isSection || E.kind === 'global' ? (E.part ? 'Every page' : 'Homepage') : E.title + (at.item ? ' › ' + itemName(at.spec, at.item, at.list) : shared ? ' › All ' + E.collections.items.label.toLowerCase() : '') }),
+                el('h2', {}, [fa(ICON[element.style]), el('span', { text: element.label })])]), tools(at)]));
         if (E.intro.text && (isSection || E.kind === 'global')) panels.appendChild(el('p', { 'class': 'ed-intro' }, [E.intro.text + ' ', E.intro.link ? el('a', { href: E.intro.url, text: E.intro.link }) : null]));
         if (shared) panels.appendChild(el('p', { 'class': 'ed-intro', text: 'The website fills this section by itself, so these ' + E.collections.items.label.toLowerCase() + ' have one design together. To design each on its own, use “Edit one by one” on the left.' }));
+        if (at.item && isLocked(at)) panels.appendChild(el('p', { 'class': 'ed-intro', text: 'This link opens a mega menu, so it can be hidden but not deleted. What is in that menu is edited under Website › Mega menu.' }));
         if (element.help) panels.appendChild(el('p', { 'class': 'ed-intro', text: element.help }));
         function put(body, fields, values, path) {
             fields.forEach(function (f) { var node = field(f, values, path + f.id, drawTreeSoon); if (node) body.appendChild(node); });
@@ -516,12 +519,13 @@
             box.children[0].disabled = n === 0; box.children[1].disabled = n === order.keys.length - 1;
         }
         if (isCard && canCopy(at)) box.appendChild(iconButton('fa-regular fa-copy', 'Duplicate', function () { duplicate(at); }));
-        box.appendChild(eye(sel));
+        if (canHide(sel)) box.appendChild(eye(sel));
         if (isCard && canDelete(at)) box.appendChild(iconButton('fa-regular fa-trash-can', 'Delete', function () { remove(at); }, 'danger'));
         return box;
     }
     function canCopy(at) { return at.item.key.indexOf('shape-') !== 0 && ['products', 'reviews', 'categories'].indexOf(at.spec.source) < 0 && doc[at.list].length < at.spec.limit; }
-    function canDelete(at) { return at.item.key.indexOf('shape-') !== 0; }
+    function isLocked(at) { return E.locked.indexOf(at.item.key) >= 0; }
+    function canDelete(at) { return !isLocked(at) && at.item.key.indexOf('shape-') !== 0; }
     function duplicate(at) {
         var twin = copy(at.item); twin.key = newKey(); delete twin.origin;
         record(); doc[at.list].splice(doc[at.list].indexOf(at.item) + 1, 0, twin); changed(); record();
@@ -591,7 +595,7 @@
         return inOrder(E.elements.filter(function (e) { return !e.parent; }), doc.design.order || E.order).map(function (e) {
             var singles = !root ? [] : E.elements.filter(function (x) { return x.parent === e.key && (doc.design[x.key] || nodesOf(root, x.selector).length); });
             var note = e.fields[0] && (e.fields[0].type === 'text' || e.fields[0].type === 'textarea') ? String(doc.content[e.fields[0].id] || '').slice(0, 60) : '';
-            return node({ key: e.key, item: null }, e.label, ICON[e.style], { note: note, eye: e.style === 'overlay' || e.style === 'columns' || e.style === 'row' || E.kind === 'global' ? false : true,
+            return node({ key: e.key, item: null }, e.label, ICON[e.style], { note: note, eye: E.kind !== 'global' && canHide({ key: e.key, item: null }),
                 kids: singles.length < 2 ? null : function () { return list('ed-kids', singles.map(function (x) { return node({ key: x.key, item: null }, x.label, ICON[x.style], { note: nodesOf(root, x.selector)[0] ? nodesOf(root, x.selector)[0].textContent.trim().slice(0, 50) : '' }); })); } });
         });
     }
@@ -600,7 +604,7 @@
         return doc[name].map(function (item) {
             var first = main(spec, item), parts = elementsOf(spec, item).filter(function (e) { return e.key !== first; });
             return node({ key: first, item: item.key }, itemName(spec, item, name), spec.free ? ICON[by(spec.elements, first).style] : 'fa-square', { note: itemTitle(spec, item), image: itemPicture(item),
-                kids: spec.free && item.values['row:type'] === 'line' ? null : function () {
+                kids: (spec.free && item.values['row:type'] === 'line') || !parts.length ? null : function () {
                     return list('ed-kids', parts.map(function (e) { return node({ key: e.key, item: item.key }, e.label, ICON[e.style]); }), { key: first, item: item.key });
                 } });
         });
@@ -614,8 +618,10 @@
         tree.textContent = '';
         tree.appendChild(sectionRow({ id: null, title: 'Homepage design', icon: 'fa-palette', url: S.design, draft: E.designDraft, shown: true }));
         var all = el('ol', { 'class': 'ed-sections' }, E.sections.map(sectionRow));
+        if (E.parts[0]) tree.appendChild(el('ol', { 'class': 'ed-sections' }, [sectionRow(E.parts[0])]));
         tree.appendChild(all); sortable(all, null);
         tree.appendChild(el('a', { 'class': 'btn btn-outline btn-sm ed-add-section', href: S.add }, [fa('fa-plus'), ' Add section']));
+        if (E.parts[1]) tree.appendChild(el('ol', { 'class': 'ed-sections' }, [sectionRow(E.parts[1])]));
         tree.scrollTop = top;
         showErrors();
         if (was) { var again = tree.querySelector(was[0]); again = again && (again.querySelector(was[1]) || again.querySelector('.ed-name')); if (again) again.focus({ preventScroll: true }); }
@@ -623,7 +629,7 @@
     function sectionRow(s) {
         var mine = s.id === E.id;
         var row = el('div', { 'class': 'ed-row ed-section-row' + (s.shown ? '' : ' is-off') + (mine ? ' is-open' : ''), 'data-section-row': s.id || 'design' }, [
-            s.id ? el('button', { type: 'button', 'class': 'ed-handle', title: 'Drag to move the section (or arrow keys). Works at once.', 'aria-label': 'Move ' + s.title, on: { keydown: function (e) {
+            s.id && !s.part ? el('button', { type: 'button', 'class': 'ed-handle', title: 'Drag to move the section (or arrow keys). Works at once.', 'aria-label': 'Move ' + s.title, on: { keydown: function (e) {
                 var by = { ArrowUp: -1, ArrowDown: 1 }[e.key], n = E.sections.indexOf(s) + by;
                 if (!by || n < 0 || n >= E.sections.length) return;
                 e.preventDefault();
@@ -631,11 +637,11 @@
             } } }, [fa('fa-grip-vertical')]) : el('span', { 'class': 'ed-handle' }),
             el('button', { type: 'button', 'class': 'ed-name', 'aria-expanded': mine + '', on: { click: function () { if (mine) select({ key: E.kind === 'global' ? E.elements[0].key : 'section', item: null }); else go(s.url); } } }, [fa(s.icon), el('span', { text: s.title })]),
             s.draft || (mine && dirty) ? el('span', { 'class': 'ed-dot-draft', title: 'Has a draft that is not published' }) : null,
-            s.id && !(mine && E.state['new']) ? iconButton(s.shown ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash', (s.shown ? 'Shown on the homepage: click to hide' : 'Hidden: click to show') + ' (at once)', function () { toggle(s); }, 'ed-eye' + (s.shown ? '' : ' is-off')) : null]);
+            s.id && !s.part && !(mine && E.state['new']) ? iconButton(s.shown ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash', (s.shown ? 'Shown on the homepage: click to hide' : 'Hidden: click to show') + ' (at once)', function () { toggle(s); }, 'ed-eye' + (s.shown ? '' : ' is-off')) : null]);
         var li = el('li', { 'data-move': s.id }, [row]);
         if (!mine) return li;
         var inside = el('ol', { 'class': 'ed-open' });
-        if (E.kind !== 'global') inside.appendChild(node({ key: 'section', item: null }, 'Section settings', 'fa-sliders', { eye: false }));
+        if (E.kind !== 'global') inside.appendChild(node({ key: 'section', item: null }, SECTION.label, 'fa-sliders', { eye: false }));
         var own = elementNodes();
         if (own.length) inside.appendChild(el('li', {}, [list('ed-elements', own, { key: (doc.design.order || E.order)[0], item: null })]));
         Object.keys(E.collections).forEach(function (name) {
@@ -659,7 +665,7 @@
     function add(name, spec) {
         var type = { products: 'product', reviews: 'review' }[spec.source];
         if (type) picker(type, function (row) { (type === 'product' ? products : reviews)[row.id] = row; var v = {}; v['row:' + type] = row.id; insert(name, v); });
-        else if (spec.source === 'gallery') library(function (picture) { insert(name, { 'row:image': picture.name }); }, true);
+        else if (spec.source === 'gallery' || spec.source === 'icons') library(function (picture) { insert(name, { 'row:image': picture.name }); }, true);
         else insert(name, {});
     }
     function insert(name, values) {
@@ -698,7 +704,7 @@
         var v = item.values, found = products[v['row:product']] || reviews[v['row:review']];
         if (found) return found.name;
         var category = v['row:category'] && S.categories.filter(function (c) { return c[0] === v['row:category']; })[0];
-        return v['row:title'] || v['row:question'] || v['row:caption'] || v['row:alt_text'] || (item.origin && item.origin.title) || (category && category[1]) || (v['row:text'] || '').slice(0, 60) || v['row:button_text'] || '';
+        return v['row:label'] || v['row:name'] || v['row:title'] || v['row:question'] || v['row:caption'] || v['row:alt_text'] || (item.origin && item.origin.title) || (category && category[1]) || (v['row:text'] || '').slice(0, 60) || v['row:button_text'] || '';
     }
     function itemPicture(item) {
         var found = products[item.values['row:product']], name = item.values['row:image'] || (item.origin && item.origin.image);
@@ -938,8 +944,20 @@
         box.classList.toggle('is-low', y < 26);
         box.firstChild.textContent = hit.name;
     }
+    /* The header has parts that are only there while its menu or its search is open, or after scrolling: show the selected one. */
+    function pose() {
+        var root = rootNode();
+        if (!root || E.kind !== 'site_header') return;
+        var list = sel.item && collectionOf(sel.item) === 'menu', small = device !== 'd';
+        var menu = small && (/^(menu_button|account_menu|menu_note|search_box)$/.test(sel.key) || (device === 'm' && (list || /^menu_/.test(sel.key))));
+        root.classList.toggle('menu-open', menu);
+        root.classList.toggle('is-stuck', !menu && device !== 'm' && /^row_/.test(sel.key));
+        var search = root.querySelector('.header-search');
+        if (search) search.classList.toggle('open', sel.key === 'search_box' || sel.key === 'search');
+    }
     function marks() {
         if (!loaded || !markBox) return;
+        pose();
         var node = nodeOf(sel);
         mark(markBox[1], { node: node, name: nameOf(sel) });
         if (hovered && !hovered.node.isConnected) hovered = null;
@@ -951,7 +969,7 @@
         var root = target.closest && target.closest('[data-section]');
         if (!root) return null;
         if (root.dataset.section !== String(E.id)) {
-            var s = E.sections.filter(function (x) { return String(x.id) === root.dataset.section; })[0];
+            var s = E.parts.concat(E.sections).filter(function (x) { return String(x.id) === root.dataset.section; })[0];
             return s ? { node: root, section: s, target: target, name: s.title } : null;
         }
         var card = target.closest('[data-item]'), best = null;
@@ -1005,7 +1023,7 @@
                 radius: px(css.borderTopLeftRadius), letter: px(css.letterSpacing) || 0, gap: px(css.columnGap), row_gap: px(css.rowGap), pad_y: px(css.paddingTop), pad_x: px(css.paddingLeft), opacity: Math.round(css.opacity * 100),
                 line: css.lineHeight === 'normal' ? '' : Math.round(parseFloat(css.lineHeight) / parseFloat(css.fontSize) * 100) / 100, gap_after: px(css.marginBottom),
                 mt: px(css.marginTop), mr: px(css.marginRight), mb: px(css.marginBottom), ml: px(css.marginLeft), pt: px(css.paddingTop), pr: px(css.paddingRight), pb: px(css.paddingBottom), pl: px(css.paddingLeft) };
-            if (/button|picture|backdrop|card/.test(style)) now.height = Math.round(node.offsetHeight);
+            if (/button|picture|backdrop|card|bar/.test(style)) now.height = Math.round(node.offsetHeight);
             if (/button/.test(style)) now.width = Math.round(node.offsetWidth);
             if (style === 'grid') now.columns = css.display === 'grid' ? css.gridTemplateColumns.split(' ').length : '';
             if (style === 'icon') now.size = Math.round(node.getBoundingClientRect().height);
@@ -1054,7 +1072,7 @@
             return null;
         });
     }
-    function mineInList() { return E.sections.filter(function (s) { return s.id === E.id; })[0]; }
+    function mineInList() { return E.parts.concat(E.sections).filter(function (s) { return s.id === E.id; })[0]; }
     function saveDraft(quiet) {
         record();
         var sent = JSON.stringify(doc);
@@ -1120,6 +1138,7 @@
     /* Show the data of a section. `keep`: the element that should stay selected, if it still exists. */
     function start(data, keep) {
         E = data; doc = E.document;
+        SECTION.style = E.sectionStyle; SECTION.label = E.part ? 'Whole ' + E.title.toLowerCase() : 'Section settings';
         Object.assign(pictures, E.pictures); Object.assign(products, E.products); Object.assign(reviews, E.reviews);
         clean = present = JSON.stringify(doc); past = []; future = []; dirty = false; errors = {}; animation = null;
         clearTimeout(recording); clearTimeout(timer); latest += 1;
@@ -1129,7 +1148,7 @@
         byId('edAbout').textContent = E.state.about + (E.state['new'] ? ' · New: not on the website yet' : E.state.visible ? '' : ' · Hidden') + ' · ';
         sel = keep && place(keep) ? keep : { key: 'section', item: null };
         if (!place()) sel = { key: E.elements[0].key, item: null };
-        if (E.state.stale) say('The live version was changed after this draft was started (for example under Homepage settings). Publishing the draft replaces those changes. Discard the draft to continue with the live version.', 'error');
+        if (E.state.stale) say('The live version was changed after this draft was started (for example under Homepage settings or Site settings). Publishing the draft replaces those changes. Discard the draft to continue with the live version.', 'error');
         else say('');
         drawVersions(); showState(); draw();
     }

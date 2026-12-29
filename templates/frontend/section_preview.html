@@ -4,9 +4,10 @@
 {% block extra_head %}<meta name="robots" content="noindex">
     <link rel="stylesheet" href="{% static 'css/home-products.css' %}">
     <link rel="stylesheet" href="{% static 'css/home-editor.css' %}">
-    <style>body { padding: 0; } .float-buttons { display: none !important; } .card-wish { opacity: 1 !important; transform: none !important; }</style>{% endblock %}
-{% block site_header %}{% endblock %}
-{% block site_footer %}{% endblock %}
+    <style>body { padding: 0; } .float-buttons { display: none !important; } .card-wish { opacity: 1 !important; transform: none !important; }
+        body > header, body > header.menu-open { position: relative; top: 0; max-height: none; overflow: visible; }</style>{% endblock %}
+{% block site_header %}{% if 'site_header' in show_parts %}{{ block.super }}{% endif %}{% endblock %}
+{% block site_footer %}{% if 'site_footer' in show_parts %}{{ block.super }}{% endif %}{% endblock %}
 {% block scripts %}<script>
     // Colours and thumbnails work in the preview; links, buttons and forms don't leave it.
     window.addEventListener('click', function (e) {

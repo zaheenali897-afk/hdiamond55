@@ -164,3 +164,9 @@ div.main-image, div.main-image2 { position: relative; }
 
 /* "Gemstone rings" card: this picture is square, so the whole ring is shown inside the same wide frame. */
 .page-home .bg-section img.image3[src*="engraving2-"] { aspect-ratio: 572 / 321; object-fit: contain; }
+
+/* Icons of the website's own set, chosen in Dashboard › Header or Footer */
+.line-icon { display: inline-flex; align-items: center; justify-content: center; }
+.line-icon svg { width: 1.15em; height: 1.15em; }
+.book-full .line-icon, .footer-contact > button .line-icon { vertical-align: -.15em; }
+@media (min-width: 1001px) { .pannel1 { height: auto; min-height: 450px; } }   /* grows with more links than the original had */

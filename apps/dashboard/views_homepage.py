@@ -20,11 +20,13 @@ from django.views import View
 from django.views.decorators.cache import never_cache
 
 from apps.products.models import Category, Product, Review
+from apps.website.context_processors import preview
 from apps.website.homepage import documents, media, schema
 from apps.website.media_files import delete_file
-from apps.website.models import ContentCard, HomeDraft, HomePage, HomeRevision, HomeSection, MediaAsset, Page
+from apps.website.models import ContentCard, HomeDraft, HomePage, HomeRevision, HomeSection, MediaAsset, Page, SiteSettings
 from apps.website.views import home_context
 
+from .permissions import may_edit_parts
 from .views import StaffRequiredMixin
 
 PRODUCTS = HomeSection.Kind.PRODUCTS
@@ -85,13 +87,37 @@ def _checked(request, section, sent):
 # --------------------------------------------------------------------------
 # The list
 # --------------------------------------------------------------------------
+def _drafts(user):
+    """The drafts this account may publish."""
+    drafts = HomeDraft.objects.select_related("section")
+    return drafts if may_edit_parts(user) else drafts.exclude(section__kind__in=HomeSection.PARTS)
+
+
+def _part_rows(user):
+    """The header and the footer, for the lists of the dashboard."""
+    if not may_edit_parts(user):
+        return []
+    drafts = set(HomeDraft.objects.filter(section__kind__in=HomeSection.PARTS).values_list("section", flat=True))
+    return [{"id": s.pk, "kind": s.kind, "title": str(s), "icon": schema.KINDS[s.kind].icon, "draft": s.pk in drafts, "shown": True, "part": True,
+             "url": reverse("dashboard:home_section_edit", args=[s.pk])} for s in HomeSection.ensure_parts().values()]
+
+
+class HomePartView(StaffRequiredMixin, View):
+    """Dashboard › Header, Dashboard › Footer: opens it in the editor."""
+
+    kind = ""
+
+    def get(self, request):
+        return redirect("dashboard:home_section_edit", pk=HomeSection.ensure_parts()[self.kind].pk)
+
+
 class HomeSectionListView(StaffRequiredMixin, View):
     def get(self, request):
         HomeSection.ensure_builtins()
         home, cards = HomePage.load(), {}
         for card in ContentCard.objects.filter(is_active=True).exclude(image=""):
             cards.setdefault(card.section, card.image)
-        sections = list(HomeSection.objects.prefetch_related("images").select_related("draft"))
+        sections = list(HomeSection.on_page.prefetch_related("images").select_related("draft"))
         for s in sections:
             kind = schema.KINDS[s.kind]
             s.icon, s.type_label = kind.icon, kind.label
@@ -102,11 +128,11 @@ class HomeSectionListView(StaffRequiredMixin, View):
                 picture = next((i.image for i in s.images.all()), None)
             s.thumb = picture.url if picture else ""
         return render(request, "dashboard/home_sections/list.html", {
-            "sections": sections, "design_draft": documents.draft_of(None), "drafts": HomeDraft.objects.count()})
+            "sections": sections, "parts": _part_rows(request.user), "design_draft": documents.draft_of(None), "drafts": _drafts(request.user).count()})
 
 
 def _renumber():
-    for i, section in enumerate(HomeSection.objects.all()):
+    for i, section in enumerate(HomeSection.on_page.all()):
         if section.sort_order != (i + 1) * 10:
             HomeSection.objects.filter(pk=section.pk).update(sort_order=(i + 1) * 10)
 
@@ -114,7 +140,7 @@ def _renumber():
 class HomeSectionMoveView(StaffRequiredMixin, View):
     def post(self, request, pk, direction):
         _renumber()
-        sections = list(HomeSection.objects.all())
+        sections = list(HomeSection.on_page.all())
         index = next((i for i, s in enumerate(sections) if s.pk == pk), None)
         if index is None:
             return redirect("dashboard:home_sections")
@@ -129,7 +155,7 @@ class HomeSectionMoveView(StaffRequiredMixin, View):
 
 class HomeSectionToggleView(StaffRequiredMixin, View):
     def post(self, request, pk):
-        section = get_object_or_404(HomeSection, pk=pk)
+        section = get_object_or_404(HomeSection.on_page, pk=pk)
         section.is_visible = not section.is_visible
         section.save(update_fields=["is_visible"])
         if request.headers.get("Accept") == "application/json":
@@ -147,7 +173,7 @@ class HomeSectionOrderView(StaffRequiredMixin, View):
         except ValueError:
             return HttpResponseBadRequest("Invalid order")
         with transaction.atomic():
-            if sorted(pks) != sorted(HomeSection.objects.values_list("pk", flat=True)):
+            if sorted(pks) != sorted(HomeSection.on_page.values_list("pk", flat=True)):
                 return HttpResponseBadRequest("The list has changed. Reload the page and try again.")
             for i, pk in enumerate(pks):
                 HomeSection.objects.filter(pk=pk).update(sort_order=(i + 1) * 10)
@@ -177,7 +203,7 @@ class HomeSectionAddView(StaffRequiredMixin, View):
 
 class HomeSectionDuplicateView(StaffRequiredMixin, View):
     def post(self, request, pk):
-        section = get_object_or_404(HomeSection, pk=pk)
+        section = get_object_or_404(HomeSection.on_page, pk=pk)
         if section.is_builtin:
             messages.error(request, "Original sections exist once. Use “Add section” for another one.")
             return redirect("dashboard:home_sections")
@@ -188,7 +214,7 @@ class HomeSectionDuplicateView(StaffRequiredMixin, View):
 
 class HomeSectionDeleteView(StaffRequiredMixin, View):
     def dispatch(self, request, *args, **kwargs):
-        self.section = HomeSection.objects.filter(pk=kwargs["pk"]).first()
+        self.section = HomeSection.on_page.filter(pk=kwargs["pk"]).first()
         return super().dispatch(request, *args, **kwargs)
 
     def refuse(self):
@@ -251,6 +277,8 @@ def _links():
 
 
 INTRO = {  # a note above the settings of a section: text, link text, link
+    "site_header": ("The header is on every page. The panels that open under a menu link are edited on their own page.", "Mega menu", "dashboard:mega_menus", ()),
+    "site_footer": ("The footer is on every page. Phone, email, address and opening hours are the ones of", "Site settings", "dashboard:site_settings", ()),
     "shapes": ("New shapes are added in the catalogue; here you change how they look on the homepage.", "Diamond shapes", "dashboard:diamond_shapes", ()),
     "testimonials": ("Only approved reviews are shown, in the customers' own words.", "Reviews", "dashboard:review_list", ()),
     "faq": ("These questions are also on the FAQ page.", "", "", ()),
@@ -284,11 +312,13 @@ def _editor_data(request, section):
         "blank": {name: documents.blank_item(kind, name) for name in schema.collections(kind)},
         "state": {"draft": f"Draft from {timesince(draft.updated_at)} ago, not published" if draft else "", "new": bool(section and section.is_draft),
                   "stale": documents.is_stale(section, draft), "visible": not section or section.is_visible,
-                  "about": ("Original section" if section.is_builtin else schema.KINDS[kind].label) if section else "For every section at once"},
+                  "about": ("On every page" if section.is_part else "Original section" if section.is_builtin else schema.KINDS[kind].label) if section else "For every section at once"},
         "intro": {"text": text, "link": link, "url": reverse(name, args=args) if name else ""}, "versions": _versions(section),
         "sections": [{"id": s.pk, "title": str(s), "icon": schema.KINDS[s.kind].icon, "shown": s.is_visible and not s.is_draft,
                       "draft": hasattr(s, "draft"), "url": reverse("dashboard:home_section_edit", args=[s.pk])}
-                     for s in HomeSection.objects.select_related("draft")],
+                     for s in HomeSection.on_page.select_related("draft")],
+        "parts": _part_rows(request.user), "part": bool(section and section.is_part),
+        "locked": sorted(documents.with_mega_menu()) if kind == "site_header" else [],  # links that can't be deleted
         "designDraft": documents.draft_of(None) is not None,
         "urls": {"draft": url("draft"), "preview": url("preview"), "duplicate": reverse("dashboard:home_section_duplicate", args=[pk]) if pk else "", "delete": reverse("dashboard:home_section_delete", args=[pk]) if pk else ""},
     }
@@ -342,7 +372,7 @@ class HomeDraftView(StaffRequiredMixin, View):
             documents.publish(section, document, request.user, str(data.get("note") or ""), force=data.get("force") is True)
         except documents.StaleDraft:
             return JsonResponse({"stale": True, "error": "The live version was changed after you started this draft (for example under Homepage "
-                                 "settings). Publishing replaces those changes; they are kept under Earlier versions."}, status=409)
+                                 "settings or Site settings). Publishing replaces those changes; they are kept under Earlier versions."}, status=409)
         return JsonResponse({"ok": True, "message": f"{name} is published. Customers see it now."})
 
 
@@ -352,10 +382,11 @@ class HomePublishAllView(StaffRequiredMixin, View):
     http_method_names = ["post"]
 
     def post(self, request):
-        drafts = list(HomeDraft.objects.select_related("section"))
+        drafts = list(_drafts(request.user))
         try:
             with transaction.atomic():
                 for draft in drafts:
+                    draft.refresh_from_db(fields=["data", "base"])  # publishing the header can change the footer's draft: they share the phone number
                     document, errors = documents.clean(draft.section, draft.data)
                     where = draft.section or "Whole homepage design"
                     if errors:
@@ -380,10 +411,23 @@ def _bound(section, home, document=None):
     return documents.bind(section, document, home)
 
 
+def _around(request, home, instead=None, editing=False, show=("site_header", "site_footer")):
+    """The template variables of the header and the footer in a preview, with their drafts (or `instead`, as in _all_sections)."""
+    rows = HomeSection.ensure_parts()
+    for section in rows.values():
+        document = (instead or {}).get(section.pk)
+        if document is None and may_edit_parts(request.user) and documents.draft_of(section):
+            document = documents.current_document(section)[0]
+        if document is not None:
+            section.bound_site = SiteSettings.load()
+            documents.bind(section, document, home, section.bound_site)
+    return {**preview(request, rows, marked=editing), "show_parts": show}
+
+
 def _all_sections(home, instead=None):
     """Every section of the homepage with its draft; `instead` = {pk: document} for unsaved changes."""
     out = []
-    for section in HomeSection.objects.select_related("category").prefetch_related("images"):
+    for section in HomeSection.on_page.select_related("category").prefetch_related("images"):
         document = (instead or {}).get(section.pk)
         if section.is_visible or document is not None:
             out.append(_bound(section, home, document))
@@ -401,22 +445,24 @@ class HomeSectionPreviewView(StaffRequiredMixin, View):
         home = HomePage.load()
         if pk is None:
             home.design = documents.current_document(None)[0]["design"]
-            sections = _all_sections(home)
+            sections, show = _all_sections(home), HomeSection.PARTS
         else:
-            sections = [_bound(_section(pk), home)]
-        return render(request, self.template_name, home_context(request.user, sections, home))
+            section = _section(pk)
+            sections, show = ([], [section.kind]) if section.is_part else ([_bound(section, home)], [])
+        return render(request, self.template_name, {**_around(request, home, show=show), **home_context(request.user, sections, home)})
 
     def post(self, request, pk=None):
         section, data = _section(pk), _json(request)
         document, errors = _checked(request, section, data.get("document"))
-        home = HomePage.load()
-        if section is None:
-            home.design = document["design"]
-            sections = _all_sections(home)
+        home, part, whole = HomePage.load(), section is not None and section.is_part, section is None or bool(data.get("whole"))
+        home.design = document["design"] if section is None else documents.current_document(None)[0]["design"]
+        instead = {section.pk: document} if section else {}
+        if whole:
+            sections = _all_sections(home, instead)
         else:
-            home.design = documents.current_document(None)[0]["design"]
-            sections = _all_sections(home, {section.pk: document}) if data.get("whole") else [_bound(section, home, document)]
-        response = render(request, self.template_name, home_context(request.user, sections, home, editing=True))
+            sections = [] if part else [_bound(section, home, document)]
+        around = _around(request, home, instead, editing=True, show=HomeSection.PARTS if whole else [section.kind])
+        response = render(request, self.template_name, {**around, **home_context(request.user, sections, home, editing=True)})
         return JsonResponse({"html": response.content.decode(), "errors": errors})
 
 
@@ -428,7 +474,7 @@ class HomePreviewView(StaffRequiredMixin, View):
         home = HomePage.load()
         sections = _all_sections(home)
         home.design = documents.current_document(None)[0]["design"]
-        return render(request, "frontend/home_preview.html", home_context(request.user, sections, home))
+        return render(request, "frontend/home_preview.html", {**_around(request, home), **home_context(request.user, sections, home)})
 
 
 class HomeProductPickerView(StaffRequiredMixin, View):

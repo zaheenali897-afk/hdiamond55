@@ -6,13 +6,14 @@ A section has ELEMENTS (heading, picture, button…), each with
       home:hero_heading   a field of HomePage (the texts of the original sections)
       section:heading     a field of HomeSection (sections you add, and settings such as the background)
       extras:image_alt    HomeSection.extras, for everything that has no field of its own
+      site:phone          a field of SiteSettings (header and footer: parts of every page, see the end of KINDS)
 - a design kind (text, picture, button, card…): the controls of STYLE, applied to its CSS selector.
 
 ITEMS are the repeated parts: cards, products, questions. Each has its own design: nothing is shared between two of them.
 """
 from dataclasses import dataclass
 
-from ..models import FAQ, HomePage, HomeSection
+from ..models import FAQ, HomePage, HomeSection, SiteSettings
 
 # Fonts that the website loads itself.
 FONTS = {
@@ -98,6 +99,23 @@ _BUTTON = (
 _ROW_ALIGN = _pick("align", "Position", [*ALIGN, ("full", "Full width")], dev=True)
 
 
+_BAR_BACKGROUND = _group("Background", _colour("bg", "Background colour"), *GRADIENT, {"name": "bg_image", "label": "Background picture", "type": "image", "dev": False}, *BG_PICTURE)
+_LINES = _group("Border", _colour("line_colour", "Colour of the lines"), _num("line_top", "Line above", 0, 20), _num("line_bottom", "Line below", 0, 20))
+
+
+def _type(*more):
+    """Text in a row beside others: like "text", without a position."""
+    return [*_group("Text style", FONT, _num("size", "Size", 8, 60, dev=True), _pick("weight", "Weight", WEIGHTS), _colour("colour", "Colour"), *more,
+                    _num("line", "Line height", 0.8, 3, "×", 0.05), _num("letter", "Letter spacing", -3, 20, step=0.1), CASE,
+                    _pick("italic", "Slant", [("normal", "Upright"), ("italic", "Italic")])),
+            *_group("Spacing", *MARGIN, *PADDING), *_group("Background", _colour("bg", "Background colour")), *_group("Border", *BORDER), *HIDE]
+
+
+def _tool(*label):
+    return [*_group("Icon", _colour("colour", "Colour"), _colour("hover_colour", "Colour on mouse over"), _num("size", "Icon size", 8, 60, dev=True)),
+            *label, *_group("Spacing", *MARGIN), *HIDE]
+
+
 def _button(*align):
     return [*_group("Colours", *_BUTTON),
             *_group("Text", FONT, _num("size", "Text size", 8, 40, dev=True), _pick("weight", "Text weight", WEIGHTS), CASE,
@@ -134,6 +152,24 @@ STYLE = {
         *_group("Spacing", _num("pad", "Space inside, all sides", 0, 80, dev=True), *PADDING, *MARGIN),
         *_group("Border", *BORDER),
         *_group("Effects", SHADOW, OPACITY, _pick("hover", "Mouse over", [("none", "No effect"), ("lift", "Lift"), ("shadow", "Shadow")])), *HIDE],
+    # --- header and footer ---
+    "line": _type(),
+    "link": _type(_colour("hover_colour", "Colour on mouse over")),
+    "menu_link": _type(_colour("hover_colour", "Colour on mouse over"), _colour("current_colour", "Colour on the page it opens")),
+    "tool": _tool(*_group("Label", FONT, _num("label_size", "Text size", 8, 40, dev=True), _pick("weight", "Text weight", WEIGHTS), CASE,
+                          _num("gap", "Space between icon and text", 0, 40, dev=True))),
+    "glyph": _tool(*_group("Background", _colour("bg", "Background colour"), {"name": "radius", "label": "Rounded corners", "type": "range", "min": 0, "max": 60, "step": 1, "unit": "px", "dev": False})),
+    "bar": [*_BAR_BACKGROUND,
+            *_group("Size", _num("height", "Height", 20, 900, dev=True), _num("width", "Width", 20, 100, "%", dev=True),
+                    _pick("arrange", "Arrangement", [("space-between", "Spread out to the edges"), ("space-evenly", "Spread out evenly"), ("flex-start", "Left"),
+                                                     ("center", "Centre"), ("flex-end", "Right")], dev=True)),
+            *_group("Spacing", *PADDING, *MARGIN), *_LINES, *_group("Effects", SHADOW), *HIDE],
+    "menu_bar": [*_BAR_BACKGROUND, *_group("Size", _num("row_height", "Height (computers and tablets)", 40, 110), _num("width", "Width", 40, 100, "%", dev=True)),
+                 *_LINES, *_group("Effects", SHADOW)],
+    "part": [*_group("Background", *GRADIENT, *BG_PICTURE),
+             *_group("Spacing", _num("pad_top", "Space inside: top", 0, 200, dev=True, sides="Space inside"), _num("pad_right", "Space inside: right", 0, 200, dev=True, sides="Space inside"),
+                     _num("pad_bottom", "Space inside: bottom", 0, 200, dev=True, sides="Space inside"), _num("pad_left", "Space inside: left", 0, 200, dev=True, sides="Space inside")),
+             *_LINES, *_group("Effects", SHADOW), *HIDE],
     "grid": _group("Layout", _num("columns", "Columns", 1, 10, "", dev=True), _num("gap", "Space between", 0, 100, dev=True),
                    _num("row_gap", "Space between the rows", 0, 160, dev=True)),
     "strip": _group("Layout", _num("gap", "Space between", 0, 100, dev=True)),
@@ -212,6 +248,8 @@ class Items:
     limit: int = 40
     help: str = ""
     order: tuple = ()      # elements whose order inside a card can be changed ({% part %} in the template)
+    where: str = ""        # for links: NavLink.location
+    prefix: str = ""       # in front of the row's id in an item's key, where several lists are in one document
 
 
 @dataclass(frozen=True)
@@ -229,6 +267,10 @@ class Kind:
     settings: tuple = ()        # more fields of the “Section” panel
     description: str = ""
     order: tuple = ()           # elements whose order can be changed ({% part %} in the template)
+    lists: tuple = ()           # ((name, Items), …): several lists, instead of `items`
+    blocks: Items = None        # added elements; None = BLOCKS
+    section_fields: tuple = ()  # instead of SECTION_FIELDS
+    section_style: str = "section"
 
 
 def words(store, label, selector="", key="", required=False, long=False, inline=False, style="text", help="", each=()):
@@ -324,6 +366,24 @@ BLOCK_ELEMENTS = (Element("card", "Box around it", "card"), Element("title", "He
 BLOCKS = Items("json", "Added elements", "element", ".hs-block", (
     *BLOCK_FIELDS, Field("extras:place", "Place", "select", choices=(("", "Below the section's content"), ("above", "Above the section's content")))),
     elements=BLOCK_ELEMENTS)
+
+PART_FIELDS = (
+    Field("section:background_colour", "Background colour", "colour"), Field("section:background_image", "Background picture", "image"),
+    Field("section:text_colour", "Text colour", "colour", help="For all texts and links, unless they have a colour of their own."))
+HEADER_BLOCKS = Items("json", "Added elements", "element", ".hs-block", BLOCK_FIELDS, elements=BLOCK_ELEMENTS, limit=10, help="Shown above the top bar.")
+CONTACT_HELP = "Used everywhere on the website, also under Site settings."
+
+
+def links(name, label, where, card, style="link", selector="> a", singular="link"):
+    return (name, Items("links", label, singular, card, (
+        Field("row:label", "Text", required=True, max=60, default="New link"), Field("row:url", "Opens", "url", required=True, max=200, default="/shop/"),
+        Field("row:open_in_new_tab", "Open in a new tab", "bool"), ACTIVE),
+        elements=(Element("link", "Link", style, selector),), limit=30, where=where, prefix="link-"))
+
+
+def tool(key, label, icon, selector, *fields, style="tool"):
+    return Element(key, label, style, selector, (*fields, Field(f"extras:{key}_icon", "Icon", "icon", default=icon)))
+
 
 KINDS = {
     "hero": Kind("Hero banner", "fa-panorama", (
@@ -532,6 +592,74 @@ KINDS = {
     "custom_content": Kind("Custom content", "fa-puzzle-piece", items=Items("json", "Elements", "element", ".cs-block", BLOCK_FIELDS, elements=BLOCK_ELEMENTS),
         main=".custom-content", top=".custom-content", bottom=".custom-content", sides=".custom-content",
         description="Any order of headings, texts, pictures and buttons."),
+    # ----- header and footer of every page -----
+    "site_header": Kind("Header", "fa-window-maximize", (
+        Element("topbar", "Top bar", "bar", "> .navbar", help="Tablets and phones don't show this bar; its texts are in the menu there."),
+        words("site:announcement_left", "Top bar: text on the left", "> .navbar > p:nth-of-type(1)", key="text_left", style="line"),
+        words("site:announcement_center", "Top bar: text in the middle", "> .navbar > p:nth-of-type(2)", key="text_centre", style="line"),
+        Element("phone", "Top bar: phone number", "line", "> .navbar > p:nth-of-type(3)", (Field("site:phone", "Phone number", required=True, help=CONTACT_HELP),)),
+        Element("bar", "Logo bar", "bar", "> .nav-bar"),
+        Element("button", "Button", "button_in_row", ".nav-bar > .book", (
+            Field("site:header_button_text", "Button text", required=True), Field("extras:button_short", "Text on tablets and phones", max=12, default="Book"),
+            Field("site:header_button_url", "Opens", "url", required=True),
+            Field("extras:button_new_tab", "Open in a new tab", "bool"), Field("extras:button_icon", "Icon", "icon"))),
+        Element("logo", "Logo", "picture", ".nav-bar > .logo img", (
+            Field("site:logo", "Logo", "image"), Field("extras:logo_alt", "Description (alt text)", max=200, help="Empty = the name of the website."))),
+        Element("icons", "Icons: spacing", "strip", ".nav-bar > .icon-box"),
+        tool("search", "Search", "fa-solid fa-magnifying-glass", ".icon-box > .search > i", style="glyph"),
+        tool("wish", "Wishlist", "fa-regular fa-heart", ".icon-box > .wish", Field("extras:wish_label", "Text", max=30, default="wishlist")),
+        tool("account", "Account", "fa-regular fa-user", ".icon-box > .acount", Field("extras:account_label", "Text", max=30, default="Account")),
+        tool("bag", "Bag", "fa-solid fa-basket-shopping", ".icon-box > .bag", Field("extras:bag_label", "Text", max=30, default="bag")),
+        Element("count", "Number on the icons", "badge", ".icon-count, .row-bag > b", help="How many pieces are in the bag or on the wishlist. In this preview it is an example."),
+        Element("search_box", "Search field", "button_in_row", ".header-search > button", (
+            Field("extras:search_placeholder", "Text in the empty field", max=60, default="Search rings, diamonds…"),
+            Field("extras:search_button", "Button text", max=20, default="Search")), help="The design is for its button."),
+        Element("menu_button", "Menu button (tablets and phones)", "glyph", ".nav-bar > .menu-toggle"),
+        Element("menu_row", "Menu row", "menu_bar", "> .nav-menu-box", help="This row stays at the top of the window while the page scrolls."),
+        Element("menu_gap", "Menu links: spacing", "strip", ".nav-menu > ul"),
+        Element("menu_links", "All menu links", "menu_link", ".nav-menu > ul > li > a", help="A link's own design wins over this one."),
+        Element("row_logo", "Small logo in the menu row", "picture", ".row-logo img", (
+            Field("extras:row_logo", "Other picture", "image", help="Empty = the logo. Shown after scrolling down."),)),
+        Element("row_bag", "Bag in the menu row", "glyph", ".row-bag", help="Shown after scrolling down."),
+        words("extras:account_menu", "Account link in the phone menu", ".nav-menu > ul > li.m-only > a", key="account_menu", style="line"),
+        Element("menu_note", "Notes in the phone menu", "text", ".nav-menu .menu-note", help="The two texts of the top bar.")),
+        lists=(links("menu", "Menu links", "header", ".nav-menu > ul > li", "menu_link", singular="menu link"),),
+        order=("search", "wish", "account", "bag"), blocks=HEADER_BLOCKS, section_fields=PART_FIELDS, section_style="part"),
+    "site_footer": Kind("Footer", "fa-window-minimize", (
+        Element("main", "Link columns", "bar", ".pannel1"),
+        Element("titles", "All column titles", "text", ":where(.pannel1 > ul) > p", help="A title's own design wins over this one."),
+        Element("links", "All links of the columns", "link", ".pannel1 > ul > li > a", help="A link's own design wins over this one."),
+        words("site:footer_col1_title", "Column 1: title", ".footer-col-1 > p", key="title1"), words("site:footer_col2_title", "Column 2: title", ".footer-col-2 > p", key="title2"),
+        words("site:footer_col3_title", "Column 3: title", ".footer-col-3 > p", key="title3"),
+        Element("column1", "Column 1", "card", ".footer-col-1"), Element("column2", "Column 2", "card", ".footer-col-2"), Element("column3", "Column 3", "card", ".footer-col-3"),
+        Element("contact", "Contact box", "card", ".footer-contact"),
+        words("site:footer_contact_title", "Contact box: title", ".footer-contact > ul > span", key="contact_title", inline=True),
+        Element("hours", "Opening hours", "line", ".footer-contact li.at-hours > a", (Field("site:opening_hours", "Text", required=True, help=CONTACT_HELP),)),
+        words("site:opening_hours_note", "Opening hours: note", ".footer-contact li.at-hours > pre", key="hours_note", style="line"),
+        Element("address", "Address", "line", ".footer-contact li.at-address > a", (Field("site:address", "Text", required=True, help=CONTACT_HELP),)),
+        Element("phone", "Phone number", "line", ".footer-contact li.at-phone > a", (Field("site:phone", "Text", required=True, help=CONTACT_HELP),)),
+        Element("email", "Email address", "line", ".footer-contact li.at-email > a", (Field("site:email", "Text", "email", required=True, help=CONTACT_HELP),)),
+        Element("contact_icons", "Contact icons", "glyph", ".footer-contact li > a > i"),
+        Element("button", "Button", "button", ".footer-contact > button", (
+            Field("site:footer_button_text", "Button text", required=True), Field("extras:button_url", "Opens", "url", max=200, default="/book-appointment/"),
+            Field("extras:button_new_tab", "Open in a new tab", "bool"), Field("extras:button_icon", "Icon", "icon"))),
+        words("site:footer_note", "Note", ".foot-p", key="note", long=True),
+        Element("legal", "Bottom row", "bar", ".footer-legal"), Element("legal_gap", "Bottom row: spacing", "strip", ".footer-legal > ul"),
+        words("site:copyright_text", "Copyright", ".footer-legal > ul > li.at-copyright > a", key="copyright", required=True, style="link"),
+        Element("social", "Social media icons", "glyph", ".footer-social > a > i", tuple(
+            Field(f"site:{name}_url", label, "web", help="Empty = no icon." if name == "facebook" else "") for name, label in (
+                ("facebook", "Facebook"), ("instagram", "Instagram"), ("tiktok", "TikTok"), ("pinterest", "Pinterest"), ("youtube", "YouTube")))),
+        Element("social_row", "Social media: row", "bar", ".footer-social"),
+        words("site:credit_text", "Credit line", ".footer-price-p > p", key="credit", style="line"),
+        Element("payments", "Payment icons: row", "bar", ".footer-price2"), Element("payments_gap", "Payment icons: spacing", "strip", ".footer-price2-image")),
+        lists=(links("links1", "Links of column 1", "footer_1", ".footer-col-1 > li"), links("links2", "Links of column 2", "footer_2", ".footer-col-2 > li"),
+               links("links3", "Links of column 3", "footer_3", ".footer-col-3 > li"),
+               links("legal_links", "Links of the bottom row", "footer_bottom", ".footer-legal > ul > li", selector=""),
+               ("payment_icons", Items("icons", "Payment icons", "icon", ".footer-price2-image > img", (
+                   Field("row:image", "Picture", "image", help="Without a picture the icon isn't shown."), Field("row:name", "Name", required=True, max=60, default="Card"), ACTIVE),
+                   elements=(Element("image", "Icon", "picture"),), limit=20, prefix="icon-"))),
+        clear=".footer-main, .pannel1, .foot-p, .footer-price, .footer-price > ul, .footer-social, .footer-price-p, .footer-price2",
+        order=("column1", "column2", "column3", "contact"), section_fields=PART_FIELDS, section_style="part"),
     # ----- the design of the whole homepage: not a section, stored in HomePage.design -----
     "global": Kind("Whole homepage", "fa-swatchbook", (
         Element("headings", "All headings", "text", "h1, h2", help="A section's own setting wins over these."),
@@ -556,9 +684,10 @@ ADDABLE = ["custom_hero", "custom_image_text", "custom_text", "custom_gallery", 
 
 def collections(kind):
     """The lists of a document: the section's own items, and the elements added to it."""
-    out = {"items": KINDS[kind].items} if KINDS[kind].items else {}
+    k = KINDS[kind]
+    out = {"items": k.items} if k.items else dict(k.lists)
     if kind not in ("global", "custom_content"):  # there the items are such elements already
-        out["blocks"] = BLOCKS
+        out["blocks"] = k.blocks or BLOCKS
     return out
 
 
@@ -586,11 +715,11 @@ def content_fields(kind):
     if kind == "global":
         return []
     k = KINDS[kind]
-    return [f for e in k.elements for f in e.fields] + list(k.settings) + list(SECTION_FIELDS) + list(ADVANCED_FIELDS)
+    return [f for e in k.elements for f in e.fields] + list(k.settings) + list(k.section_fields or SECTION_FIELDS) + list(ADVANCED_FIELDS)
 
 
 def db_field(field):
-    model = {"home": HomePage, "section": HomeSection}.get(field.place)
+    model = {"home": HomePage, "section": HomeSection, "site": SiteSettings}.get(field.place)
     return model._meta.get_field(field.name) if model else None
 
 
@@ -607,7 +736,7 @@ def _field_info(f):
         info["choices"] = [list(c) for c in f.choices]
     if f.type == "number":
         info.update(min=f.min, max=f.max)
-    elif f.type in ("text", "textarea", "url", "slug", "classes", "css"):
+    elif f.type in ("text", "textarea", "url", "slug", "classes", "css", "email", "web"):
         info["maxlength"] = max_length(f)
     if f.default is not None:
         info["default"] = f.default
@@ -644,7 +773,7 @@ def for_editor(kind):
         "kind": kind, "label": k.label, "style": STYLE, "icons": list(ICONS.items()), "lineIcons": list(LINE_ICONS.items()),
         "elements": [_element_info(e, parent=parents.get(e.key, "")) for e in every if e.key in own],
         "settings": [_field_info(f) for f in k.settings],
-        "section": [_field_info(f) for f in SECTION_FIELDS] if section else [],
+        "section": [_field_info(f) for f in k.section_fields or SECTION_FIELDS] if section else [], "sectionStyle": k.section_style,
         "advanced": [_field_info(f) for f in ADVANCED_FIELDS] if section else [],
         "grid": next((_element_info(e) for e in every if e.key == "grid"), None),
         "shared": [_element_info(e) for e in every if e.key.startswith("items_")],
@@ -653,4 +782,5 @@ def for_editor(kind):
     }
 
 
-SECTION_ELEMENT = Element("section", "Section", "section")
+def section_element(kind):
+    return Element("section", "Section", KINDS[kind].section_style)

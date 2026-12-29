@@ -48,7 +48,7 @@ class HomeView(TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         HomeSection.ensure_builtins()
-        sections = list(HomeSection.objects.filter(is_visible=True, is_draft=False).select_related("category")
+        sections = list(HomeSection.on_page.filter(is_visible=True, is_draft=False).select_related("category")
                         .prefetch_related("images"))
         ctx.update(home_context(self.request.user, sections))
         return ctx

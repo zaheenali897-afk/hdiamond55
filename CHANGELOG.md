@@ -1,5 +1,19 @@
 # Changelog
 
+## V16 — Header and footer in the visual editor (29 December 2026)
+
+Migration: `website 0015` (one new column each on menu links and payment icons). No new packages or environment variables.
+- Dashboard › Header and Dashboard › Footer (also in Homepage management) open the same editor as the homepage sections: click an
+  element in the preview, change its text, link, picture, icon, colours, sizes, spacing, border, effects and "Show on", per screen.
+- Links and payment icons can be added, removed, sorted, hidden and designed one by one; texts, pictures and buttons can be added.
+- Draft, preview, publish, earlier versions and "Publish all" work as for the homepage. Customers see nothing before publishing.
+- The data stays where it was: Site settings, Footer settings, Appearance, Menus and Payment icons show the same values.
+- A menu link that opens a mega menu can be hidden, not deleted. The panels themselves are still edited under Mega menu.
+- Staff need the permissions for site settings, menu links and payment icons as well as for homepage sections.
+- The homepage editor's preview now also shows the header, footer, brand colours and custom CSS.
+- Until something is published, the header and footer look exactly as before.
+- Code: `apps/website/homepage/parts.py`; the elements are the kinds `site_header` and `site_footer` in `schema.py`.
+
 ## V15.1 — Error pages (28 December 2026)
 
 No migration, no new Python packages, no new environment variables.

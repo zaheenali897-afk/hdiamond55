@@ -29,11 +29,13 @@ def json_media():
         HomeRevision,
         HomeSection,
         HomeSectionImage,
+        NavLink,
+        PaymentIcon,
     )
     found = set()
     for queryset in (HomeSection.objects.values_list("extras", flat=True), ContentCard.objects.values_list("extras", flat=True),
                      HomeDraft.objects.values_list("data", flat=True), HomeRevision.objects.values_list("data", flat=True),
-                     *(m.objects.exclude(design={}).values_list("design", flat=True) for m in (HomeSection, ContentCard, FAQ, HomeSectionImage, HomeProductCard))):
+                     *(m.objects.exclude(design={}).values_list("design", flat=True) for m in (HomeSection, ContentCard, FAQ, HomeSectionImage, HomeProductCard, NavLink, PaymentIcon))):
         for data in queryset:
             found.update(picture_names(data))
     return found

@@ -5,6 +5,8 @@ closed until a rule is added. The owner ticks the permissions in Django admin â€
 
 A rule is (to open the page, to send it). "view" is also satisfied by "change", as in Django admin. Variations and photos
 are parts of their product, so they follow the product's permissions."""
+from apps.website.models import HomeSection
+
 from .resources import REGISTRY
 
 
@@ -69,7 +71,10 @@ MEGA_MODELS = {"menu": "megamenu.{}_megamenu", "column": "megamenu.{}_megamenuco
                "link": "website.{}_navlink"}
 ORDER_ACTIONS = {"payment": ("orders.change_order", "orders.add_payment"), "refund": ("orders.process_refund",),
                  "note": ("orders.add_ordernote",), "delete_note": ("orders.add_ordernote",)}
-BY_REQUEST = {*RESOURCE_ACTIONS, *MEGA_ACTIONS, "order_detail", "message_detail", "product_bulk", "home_media"}
+BY_REQUEST = {*RESOURCE_ACTIONS, *MEGA_ACTIONS, "order_detail", "message_detail", "product_bulk", "home_media", "home_header", "home_footer"}
+# The header and the footer are the same data as Site settings, Menus and Payment icons
+PARTS = (SECTION, SETTINGS, *(f"website.{do}_{model}" for model in ("navlink", "paymenticon") for do in ("add", "change", "delete")))
+PART_PAGES = {"home_section_edit", "home_section_draft", "home_section_preview"}
 
 
 def _by_request(name, kwargs, sending, data):
@@ -89,9 +94,16 @@ def _by_request(name, kwargs, sending, data):
         return ("website.delete_contactmessage" if action == "delete" else "website.change_contactmessage",)
     if name == "product_bulk":
         return ("products.delete_product" if (action or data.get("action2")) == "delete" else PRODUCT,)
+    if name in ("home_header", "home_footer"):
+        return PARTS
     if name == "home_media":
         return (SECTION, *(("website.delete_mediaasset",) if sending and data.get("delete") else ()))
     return None
+
+
+def may_edit_parts(user):
+    """Header and footer."""
+    return user.is_superuser or all(has(user, permission) for permission in PARTS)
 
 
 def has(user, permission):
@@ -108,4 +120,6 @@ def allowed(user, name, kwargs=None, sending=False, data=None):
         needed = _by_request(name, kwargs or {}, sending, data or {})
     else:
         needed = (RULES[name][sending],) if name in RULES else None
+        if name in PART_PAGES and HomeSection.objects.filter(pk=(kwargs or {}).get("pk"), kind__in=HomeSection.PARTS).exists():
+            needed = PARTS
     return bool(needed) and all(has(user, permission) for permission in needed)

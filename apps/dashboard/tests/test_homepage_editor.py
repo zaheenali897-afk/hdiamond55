@@ -144,6 +144,7 @@ class SectionTests(EditorBase):
     def test_every_type_opens_previews_publishes_and_stays_the_same(self):
         for kind in schema.ADDABLE:
             self.added(kind)
+        HomeSection.ensure_parts()
         self.assertEqual({k for k in schema.KINDS if k != "global"}, set(HomeSection.objects.values_list("kind", flat=True)))
         for section in HomeSection.objects.all():
             with self.subTest(kind=section.kind):
@@ -455,7 +456,8 @@ class IndependenceTests(EditorBase):
         data = r.json()
         self.assertEqual((data["kind"], len(data["document"]["items"])), ("promo", 2))
         self.assertEqual([e["key"] for e in data["collections"]["items"]["elements"]], ["card", "image", "title", "text", "button"])
-        self.assertEqual(len(data["sections"]), HomeSection.objects.count())
+        self.assertEqual(len(data["sections"]), HomeSection.on_page.count())
+        self.assertEqual([p["title"] for p in data["parts"]], ["Header", "Footer"])
         self.assertEqual(self.shopper.get(reverse("dashboard:home_section_edit", args=[self.promo.pk]), headers={"accept": "application/json"}).status_code, 403)
 
 

@@ -34,6 +34,8 @@
         .hero-content p, .hero-content h2, .blogs p, .made h2, .shape-box, .short-content p, .A-content span, .banner span { color: var(--gold); }
         .icon-list button, .icon-list a.cta, .banner button, .banner a.cta { background-color: var(--gold); }
     </style>
+    {# Elements added to the header or footer in the dashboard look like those of the homepage #}
+    {% if site_header.blocks_above or site_footer.blocks_above or site_footer.blocks_below %}<link rel="stylesheet" href="{% static 'css/home-editor.css' %}">{% endif %}
     {% block extra_head %}{% endblock %}
     {# Custom CSS from Dashboard › Custom CSS — loaded last, only on the pages it belongs to. #}
     {% for block in custom_css %}<style data-custom-css="{{ block.scope }}">{{ block.css|safe }}</style>
@@ -41,7 +43,7 @@
 </head>
 
 <body class="{% block body_class %}{% endblock %}">
-    {% block site_header %}{% include 'frontend/_header.html' %}{% endblock %}
+    {% block site_header %}{% include 'frontend/_header.html' with site=site_header.site|default:site %}{% endblock %}
 
     {% if css_preview %}<div class="preview-note">Previewing draft CSS — only you can see this. Publish it in the dashboard to make it live.</div>{% endif %}
     {% if messages %}
@@ -50,7 +52,7 @@
 
     {% block content %}{% endblock %}
 
-    {% block site_footer %}{% include 'frontend/_footer.html' %}{% endblock %}
+    {% block site_footer %}{% include 'frontend/_footer.html' with site=site_footer.site|default:site %}{% endblock %}
     {# Tablets and phones only. The number is the one in Dashboard › Site settings; empty = no WhatsApp button. #}
     <div class="float-buttons m-only">
         <button type="button" class="float-top" id="backToTop" aria-label="Back to top" hidden><i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>

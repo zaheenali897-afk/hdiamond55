@@ -59,6 +59,17 @@ def home_icon(name, css=""):
     return format_html('<i class="{}"></i>', f"{name} {css}".strip())
 
 
+@register.simple_tag
+def site_icon(name, attributes=""):
+    """An icon of the header or footer, always inside <i> (the original stylesheets size and place it by that)."""
+    if not name:
+        return ""
+    attributes = mark_safe(f" {attributes}" if attributes else "")  # noqa: S308 — written in the template
+    if name.startswith("line-"):
+        return format_html('<i class="line-icon"{}>{}</i>', attributes, home_icon(name))
+    return format_html('<i class="{}"{}></i>', name, attributes)
+
+
 @register.simple_tag(takes_context=True)
 def section_button(context, key, text, url, css="", icon="", link=False):
     """A button of a section, with its icon and “open in a new tab” choice. `icon` = the original design's icon."""
